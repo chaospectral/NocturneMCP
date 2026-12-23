@@ -1107,7 +1107,7 @@ return {scaler_track=reaper.GetTrackGUID(sc), fx_guid=reaper.TrackFX_GetFXGUID(s
     def arranger_setup_in_reaper(self, parts: Optional[list[dict]] = None, chain: Optional[list[dict]] = None,
                                  colorize: bool = True, sws_playlist: bool = True) -> dict:
         from .reaper import arranger
-        tx = self.tx.begin("arranger setup in REAPER", snapshot=True)
+        tx = self.tx.begin("arranger setup in REAPER", snapshot=True, require_snapshot=True)
         res = self.tx.step("arranger_set", lambda: arranger.setup(self._b(), self.project, parts=parts, chain=chain,
                                                                    colorize=colorize, sws_playlist=sws_playlist), None)
         self.tx.commit()
@@ -1123,12 +1123,15 @@ return {scaler_track=reaper.GetTrackGUID(sc), fx_guid=reaper.TrackFX_GetFXGUID(s
     def arranger_edit_reaper(self, edit: str, part: Optional[str] = None, to: Optional[str] = None,
                              order: Optional[list[str]] = None, recolor: bool = True) -> dict:
         from .reaper import arranger
-        tx = self.tx.begin(f"arranger {edit} {part or order}", snapshot=True)
+        tx = self.tx.begin(f"arranger {edit} {part or order}", snapshot=True, require_snapshot=True)
         res = self.tx.step("arranger_edit", lambda: self._b().lua("arranger_edit", timeout_s=120, edit=edit, part=part, to=to,
                                                                   order=order or []), None)
-        if recolor:
-            res["colors"] = arranger.colorize_project(self._b(), self.project)
         self.tx.commit()
+        if recolor:
+            try:
+                res["colors"] = arranger.colorize_project(self._b(), self.project)
+            except Exception as e:  # noqa: BLE001 - the edit itself is done; report the colour problem separately
+                res["colors"] = {"error": str(e)}
         res["note"] = "REAPER changed; the RMIM IR keeps the previous section order until the project is read back."
         return {"transaction": tx.id, **res}
 
