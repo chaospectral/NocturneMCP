@@ -1,0 +1,11 @@
+{
+ "genre":"symphonic-black","bpm":160,"tuning":"E-standard","doubles":2,"solo":"tapping",
+ "palette":{"ready":false,"evidence":"","guitar":"","drums":"","preview_or_kemper":""},
+ "drum_map":{"confirmed":false,"source":"","notes":{}},
+ "guitar_tracks":{
+ "Rhythm L":{"instrument":"hydra","version":"","preset":"","tuning_confirmed":false,"tuning":[30,35,40,45,50,55,59,64],"guitar_map":{"instrument":"hydra","confirmed":false,"source":"","articulations":{}},"native_expressionmap":null},
+ "Rhythm R":{"instrument":"odin3","version":"","preset":"","tuning_confirmed":false,"tuning":[30,35,40,45,50,55,59,64],"guitar_map":{"instrument":"odin3","confirmed":false,"source":"","articulations":{}},"native_expressionmap":null},
+ "Melodic Counterpoint":{"instrument":"hydra","version":"","preset":"","tuning_confirmed":false,"tuning":[30,35,40,45,50,55,59,64],"guitar_map":{"instrument":"hydra","confirmed":false,"source":"","articulations":{}},"native_expressionmap":null},
+ "Lead Tapping Solo":{"instrument":"custom","version":"","preset":"","tuning_confirmed":false,"tuning":[25,30,35,40,45,50,55,59,64],"guitar_map":{"instrument":"custom","confirmed":false,"source":"","articulations":{}},"native_expressionmap":null}
+ }
+}

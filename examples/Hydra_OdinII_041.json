@@ -1,0 +1,29 @@
+{
+  "genre": "death",
+  "bpm": 140,
+  "seed": 42,
+  "doubles": 2,
+  "solo": "none",
+  "studio_diagnostic": true,
+  "tuning": "E-standard",
+  "sections": [
+    {
+      "name": "Riff",
+      "bars": 4,
+      "pattern": "riff",
+      "root": 40,
+      "scale": "phrygian"
+    }
+  ],
+  "guitar_tracks": {
+    "Rhythm L": {
+      "instrument": "hydra"
+    },
+    "Rhythm R": {
+      "instrument": "odin2"
+    },
+    "Melodic Counterpoint": {
+      "instrument": "hydra"
+    }
+  }
+}

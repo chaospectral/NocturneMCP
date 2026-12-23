@@ -1,0 +1,8 @@
+{
+  "name": "musicai",
+  "version": "1.1.6",
+  "description": "MusicAI: AI-композитор и аранжировщик для Cubase 16 Pro — гармония, контрапункт, аранжировка, MIDI, Scaler, анализ аудио, мост к Cubase (NeoCP).",
+  "author": { "name": "Konstantin (MusicAI local build)" },
+  "license": "MIT",
+  "keywords": ["music", "cubase", "midi", "composition"]
+}

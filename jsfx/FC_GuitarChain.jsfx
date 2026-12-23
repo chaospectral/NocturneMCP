@@ -1,0 +1,107 @@
+desc:FC Guitar Chain (amp -> cab -> EQ -> slow stereo chorus) [RMIM / Frozen Cathedral]
+//tags: guitar amp cabinet chorus
+//author: RMIM (generated for Konstantin's FROZEN CATHEDRAL studio)
+// Insert after a guitar instrument (e.g. UVI Falcon). Stages can be bypassed one by one so that the
+// "Dry", "Amp/Cab" and "Processed" renders come from the same chain. Delay and reverb are track sends.
+
+slider1:amp_on=1<0,1,1{Off,On}>Amp stage
+slider2:drive=0.15<0,1,0.001>Drive
+slider3:asym=0.2<0,1,0.001>Asymmetry (even harmonics)
+slider4:bass=0<-12,12,0.1>Amp bass (dB @ 120 Hz)
+slider5:mid=-2<-12,12,0.1>Amp mid (dB @ 650 Hz)
+slider6:treble=-1<-12,12,0.1>Amp treble (dB @ 2.8 kHz)
+slider7:cab_on=1<0,1,1{Off,On}>Cab stage
+slider8:cab_lp=5500<2000,12000,10>Cab roll-off (Hz)
+slider9:cab_res=2.5<0,9,0.1>Cab resonance peak (dB @ 2.2 kHz)
+slider10:cab_low=110<60,200,1>Cab low resonance (Hz)
+slider11:eq_on=1<0,1,1{Off,On}>EQ stage
+slider12:hp=110<20,300,1>High-pass (Hz)
+slider13:lp=7000<2000,16000,10>Low-pass (Hz)
+slider14:cold=0<-6,6,0.1>Coldness (dB tilt: + = thinner lows/brighter 3-5 kHz)
+slider15:ch_on=1<0,1,1{Off,On}>Chorus stage
+slider16:ch_rate=0.18<0.02,2,0.001>Chorus rate (Hz)
+slider17:ch_depth=3<0.2,8,0.01>Chorus depth (ms)
+slider18:ch_mix=22<0,60,0.1>Chorus mix (%)
+slider19:width=1<0,2,0.01>Stereo width (1 = unchanged)
+slider20:out_db=0<-24,12,0.1>Output (dB)
+
+@init
+ext_noinit = 1;
+CHL = 16384; cbl = 0; cbr = 20000;
+memset(0, 0, 40000);
+cw = 0; ph = 0;
+function bqpk(f, q, gdb) instance(a0, a1, a2, b1, b2) local(w, al, A, c) (
+  A = 10 ^ (gdb / 40); w = 2 * $pi * f / srate; al = sin(w) / (2 * q);
+  c = 1 + al / A; a0 = (1 + al * A) / c; a1 = (-2 * cos(w)) / c; a2 = (1 - al * A) / c; b1 = a1; b2 = (1 - al / A) / c;
+);
+function bqlp(f, q) instance(a0, a1, a2, b1, b2) local(w, al, c, cs) (
+  w = 2 * $pi * f / srate; al = sin(w) / (2 * q); cs = cos(w); c = 1 + al;
+  a0 = (1 - cs) / 2 / c; a1 = (1 - cs) / c; a2 = a0; b1 = (-2 * cs) / c; b2 = (1 - al) / c;
+);
+function bqhp(f, q) instance(a0, a1, a2, b1, b2) local(w, al, c, cs) (
+  w = 2 * $pi * f / srate; al = sin(w) / (2 * q); cs = cos(w); c = 1 + al;
+  a0 = (1 + cs) / 2 / c; a1 = -(1 + cs) / c; a2 = a0; b1 = (-2 * cs) / c; b2 = (1 - al) / c;
+);
+function bqls(f, gdb) instance(a0, a1, a2, b1, b2) local(w, A, al, cs, sq, c) (
+  A = 10 ^ (gdb / 40); w = 2 * $pi * f / srate; cs = cos(w); al = sin(w) / 2 * sqrt(2); sq = 2 * sqrt(A) * al;
+  c = (A + 1) + (A - 1) * cs + sq;
+  a0 = A * ((A + 1) - (A - 1) * cs + sq) / c; a1 = 2 * A * ((A - 1) - (A + 1) * cs) / c; a2 = A * ((A + 1) - (A - 1) * cs - sq) / c;
+  b1 = -2 * ((A - 1) + (A + 1) * cs) / c; b2 = ((A + 1) + (A - 1) * cs - sq) / c;
+);
+function run(x) instance(a0, a1, a2, b1, b2, x1, x2, y1, y2) local(y) (
+  y = a0 * x + a1 * x1 + a2 * x2 - b1 * y1 - b2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; y;
+);
+function setup() (
+  g = 1 + 24 * drive * drive;
+  comp = 1 / (0.6 + 0.4 * sqrt(g));
+  aBL.bqpk(120, 0.7, bass); aBR.bqpk(120, 0.7, bass);
+  aML.bqpk(650, 0.8, mid); aMR.bqpk(650, 0.8, mid);
+  aTL.bqpk(2800, 0.7, treble); aTR.bqpk(2800, 0.7, treble);
+  c1L.bqlp(cab_lp, 0.8); c1R.bqlp(cab_lp, 0.8); c2L.bqlp(cab_lp * 1.3, 0.6); c2R.bqlp(cab_lp * 1.3, 0.6);
+  cpL.bqpk(2200, 1.4, cab_res); cpR.bqpk(2200, 1.4, cab_res);
+  clL.bqpk(cab_low, 1.2, 2); clR.bqpk(cab_low, 1.2, 2);
+  hpL.bqhp(hp, 0.707); hpR.bqhp(hp, 0.707);
+  lpL.bqlp(lp, 0.707); lpR.bqlp(lp, 0.707);
+  coL.bqls(300, -cold); coR.bqls(300, -cold);
+  ctL.bqpk(4000, 0.9, cold * 0.8); ctR.bqpk(4000, 0.9, cold * 0.8);
+  gout = 10 ^ (out_db / 20);
+  dep = ch_depth * 0.001 * srate; base = 0.009 * srate; mix = ch_mix / 100;
+);
+setup();
+
+@slider
+setup();
+
+@sample
+xL = spl0; xR = spl1;
+amp_on ? (
+  xL = aBL.run(xL); xR = aBR.run(xR);
+  yL = xL * g + asym * 0.3 * xL * xL * g; yR = xR * g + asym * 0.3 * xR * xR * g;
+  yL = (yL > 0) ? (yL / (1 + yL)) : (yL / (1 - yL));
+  yR = (yR > 0) ? (yR / (1 + yR)) : (yR / (1 - yR));
+  dcL = yL - dcxL + 0.999 * dcL; dcxL = yL; dcR = yR - dcxR + 0.999 * dcR; dcxR = yR;
+  xL = dcL * comp * 1.5; xR = dcR * comp * 1.5;
+  xL = aML.run(xL); xR = aMR.run(xR); xL = aTL.run(xL); xR = aTR.run(xR);
+);
+cab_on ? (
+  xL = c1L.run(xL); xR = c1R.run(xR); xL = c2L.run(xL); xR = c2R.run(xR);
+  xL = cpL.run(xL); xR = cpR.run(xR); xL = clL.run(xL); xR = clR.run(xR);
+);
+eq_on ? (
+  xL = hpL.run(xL); xR = hpR.run(xR); xL = lpL.run(xL); xR = lpR.run(xR);
+  xL = coL.run(xL); xR = coR.run(xR); xL = ctL.run(xL); xR = ctR.run(xR);
+);
+ch_on ? (
+  ph += ch_rate / srate; (ph >= 1) ? (ph -= 1;);
+  cbl[cw] = xL; cbr[cw] = xR;
+  dl = base + dep * (0.5 + 0.5 * sin(2 * $pi * ph));
+  dr = base + dep * (0.5 + 0.5 * sin(2 * $pi * ph + 2.1));
+  rp = cw - dl; (rp < 0) ? (rp += CHL;); ri = floor(rp); fr = rp - ri; r2 = (ri + 1) % CHL;
+  wl = cbl[ri] * (1 - fr) + cbl[r2] * fr;
+  rp = cw - dr; (rp < 0) ? (rp += CHL;); ri = floor(rp); fr = rp - ri; r2 = (ri + 1) % CHL;
+  wr = cbr[ri] * (1 - fr) + cbr[r2] * fr;
+  cw = (cw + 1) % CHL;
+  xL = xL * (1 - 0.5 * mix) + wr * mix; xR = xR * (1 - 0.5 * mix) + wl * mix;
+);
+m = (xL + xR) * 0.5; s = (xL - xR) * 0.5 * width;
+spl0 = (m + s) * gout; spl1 = (m - s) * gout;

@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rmim"
+dynamic = ["version"]
+description = "REAPER Music Intelligence MCP — composition-first MCP server for REAPER with Cubase 16 Pro export"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = [
+  "mcp>=1.25",
+  "pydantic>=2.7",
+  "mido>=1.3",
+  "numpy>=1.26",
+  "scipy>=1.11",
+  "soundfile>=0.12",
+  "lxml>=5.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "lupa>=2.0"]
+
+[project.scripts]
+rmim-server = "rmim.gateway.server:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "rmim.__version__"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"rmim.export" = ["*.xsd", "*.txt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["reaper: needs a running REAPER with reaper-daemon (integration)", "cubase: needs Cubase (manual)"]
+addopts = "-m 'not reaper and not cubase'"

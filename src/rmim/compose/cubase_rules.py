@@ -1,0 +1,207 @@
+"""Standing RMIM rules for every project that goes from REAPER to Cubase (user rules, 2026-12-16).
+
+1. REAPER: every project has a muted MIDI track with the chords ("CHORDS to Cubase (muted)", role harmony_guide):
+   block chords, no instrument, one MIDI item per composition block (= future Arranger Track part).
+2. Cubase Chord Track: scales are set explicitly, not left to Automatic Scales. The plan below gives, for every
+   chord span, the mode on the section's tonal centre that contains all chord tones (base mode first).
+3. MIDI events are split at the starts of the Arranger Track parts (composition blocks).
+"""
+from __future__ import annotations
+
+from typing import Any
+
+from ..ir.model import Clip, NoteEv, Project, Track
+from ..theory.core import CHORD_TEMPLATES, MODES, mode_intervals
+
+CHORDS_TRACK_NAME = "CHORDS to Cubase (muted)"
+CHORDS_ROLE = "harmony_guide"
+
+# Cubase 16 scale-type labels (as shown in the Chord Track scale list)
+CUBASE_SCALE = {"major": "Major", "ionian": "Major", "natural_minor": "Aeolian (nat. minor)", "aeolian": "Aeolian (nat. minor)",
+                "minor": "Aeolian (nat. minor)", "harmonic_minor": "Harmonic Minor", "melodic_minor": "Melodic Minor",
+                "dorian": "Dorian", "phrygian": "Phrygian", "lydian": "Lydian", "mixolydian": "Mixolydian", "locrian": "Locrian"}
+# candidates tried when the base mode does not contain all chord tones (closest first is decided by distance)
+CANDIDATES = ["natural_minor", "dorian", "phrygian", "harmonic_minor", "melodic_minor", "major", "mixolydian", "lydian", "locrian"]
+PC_NAMES_SHARP = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]  # Cubase root list uses sharps
+
+
+def _letter(i: int) -> str:
+    s = ""
+    i += 1
+    while i:
+        i, r = divmod(i - 1, 26)
+        s = chr(65 + r) + s
+    return s
+
+
+def _chord_pcs(ch) -> set[int]:
+    pcs = {(ch.root_pc + i) % 12 for i in CHORD_TEMPLATES.get(ch.quality, (0, 7))}
+    if ch.bass_pc is not None:
+        pcs.add(ch.bass_pc % 12)
+    if ch.voicing:
+        pcs |= {p % 12 for p in ch.voicing}
+    return pcs
+
+
+def _voicing(ch) -> list[int]:
+    if ch.voicing:
+        return sorted(set(ch.voicing))
+    root = 48 + ch.root_pc
+    v = [root + i for i in CHORD_TEMPLATES.get(ch.quality, (0, 7))]
+    if ch.bass_pc is not None and ch.bass_pc != ch.root_pc:
+        v = [36 + ch.bass_pc] + v
+    return v
+
+
+def _block_chords(prj: Project, blk) -> list:
+    chords = [h for h in prj.harmony if blk.start - 1e-6 <= h.start < blk.end - 1e-6]
+    return chords or [h for h in blk.harmony]
+
+
+# ---------------------------------------------------------------------------- rule 1 (+3 inside REAPER)
+def ensure_chords_track(prj: Project) -> Track:
+    """Create/refresh the muted chords track: one clip per block, named '<letter> <block> - <chords>'."""
+    tr = next((t for t in prj.tracks if t.role == CHORDS_ROLE), None)
+    if tr is None:
+        tr = Track(name=CHORDS_TRACK_NAME, role=CHORDS_ROLE, color="#6E6E6E", order=max([t.order for t in prj.tracks] + [-1]) + 1)
+        prj.tracks.append(tr)
+    tr.name, tr.mute, tr.kind, tr.instrument = CHORDS_TRACK_NAME, True, "midi", None
+    clips: list[Clip] = []
+    blocks = sorted(prj.blocks, key=lambda b: b.start) or []
+    if not blocks and prj.harmony:
+        end = max(h.start + h.duration for h in prj.harmony)
+        blocks = [type("B", (), {"id": None, "name": "Song", "start": 0.0, "end": end, "harmony": []})()]
+    for i, b in enumerate(blocks):
+        chords = _block_chords(prj, b)
+        if not chords:
+            continue
+        syms = " ".join(c.symbol for c in chords)
+        notes = [NoteEv(pitch=p, start=round(c.start - b.start, 6), duration=round(min(c.duration, b.end - c.start), 6), velocity=80)
+                 for c in chords for p in _voicing(c)]
+        clips.append(Clip(name=f"{_letter(i)} {b.name} - {syms}"[:120], start=b.start, length=b.end - b.start, notes=notes,
+                          source="generated", block_id=b.id, generator={"engine": "cubase_rules.chords_track"}))
+    tr.clips = clips
+    return tr
+
+
+# ---------------------------------------------------------------------------- rule 2
+def _base(prj: Project, blk) -> tuple[int, str]:
+    if blk is not None and blk.tonal_center is not None and blk.mode:
+        return blk.tonal_center % 12, blk.mode
+    at = blk.start if blk is not None else 0.0
+    sc = next((s for s in prj.scales if s.start - 1e-6 <= at < s.end), prj.scales[0] if prj.scales else None)
+    if sc:
+        return sc.root_pc % 12, sc.mode
+    raise ValueError("no tonal centre: set block.tonal_center/mode or project scales")
+
+
+def choose_mode(root: int, base_mode: str, pcs: set[int]) -> str:
+    """Mode on `root` that contains all chord pitch classes; base mode wins, then fewest altered degrees."""
+    def fits(m):
+        return pcs <= {(root + i) % 12 for i in mode_intervals(m)}
+    if fits(base_mode):
+        return base_mode
+    base = set(mode_intervals(base_mode))
+    ok = [m for m in CANDIDATES if fits(m)]
+    if not ok:
+        return base_mode
+    return min(ok, key=lambda m: (len(set(MODES[m]) ^ base), CANDIDATES.index(m)))
+
+
+def scale_plan(prj: Project) -> list[dict[str, Any]]:
+    """Explicit Cubase Chord Track scale events (Automatic Scales OFF), merged where consecutive spans agree."""
+    spans = []
+    blocks = sorted(prj.blocks, key=lambda b: b.start) or [None]
+    for b in blocks:
+        root, base_mode = _base(prj, b)
+        chords = _block_chords(prj, b) if b is not None else sorted(prj.harmony, key=lambda h: h.start)
+        for c in chords:
+            m = choose_mode(root, base_mode, _chord_pcs(c))
+            spans.append({"start": c.start, "end": c.start + c.duration, "root_pc": root, "mode": m, "chord": c.symbol})
+    merged: list[dict] = []
+    for s in spans:
+        if merged and merged[-1]["root_pc"] == s["root_pc"] and merged[-1]["mode"] == s["mode"] and abs(merged[-1]["end"] - s["start"]) < 1e-6:
+            merged[-1]["end"] = s["end"]
+            merged[-1]["chords"].append(s["chord"])
+        else:
+            merged.append({**{k: s[k] for k in ("start", "end", "root_pc", "mode")}, "chords": [s["chord"]]})
+    tm = prj.tempo_map
+    for m in merged:
+        m["start_bar"] = tm.beat_to_bar(m["start"])
+        m["end_bar"] = tm.beat_to_bar(m["end"])
+        m["cubase_root"] = PC_NAMES_SHARP[m["root_pc"]]
+        m["cubase_scale"] = CUBASE_SCALE.get(m["mode"], m["mode"])
+    return merged
+
+
+# ---------------------------------------------------------------------------- rule 3
+def arranger_plan(prj: Project) -> dict[str, Any]:
+    tm = prj.tempo_map
+    parts = []
+    for i, b in enumerate(sorted(prj.blocks, key=lambda b: b.start)):
+        syms = " ".join(c.symbol for c in _block_chords(prj, b))
+        parts.append({"letter": _letter(i), "name": f"{b.name}", "event_name": f"{_letter(i)} {b.name}", "chords": syms,
+                      "start_beat": b.start, "end_beat": b.end, "start_bar": tm.beat_to_bar(b.start)[0], "end_bar": tm.beat_to_bar(b.end)[0]})
+    splits = sorted({p["start_bar"] for p in parts[1:]})
+    return {"parts": parts, "split_midi_at_bars": splits,
+            "note": "Arranger Track events = parts; add all to Arranger Chain 1; split every MIDI part at split_midi_at_bars"}
+
+
+def split_clips_at_blocks(prj: Project) -> int:
+    """Rule 3 inside the IR/REAPER: cut every MIDI clip that spans a block boundary. Returns number of new clips."""
+    bounds = sorted({b.start for b in prj.blocks} | {b.end for b in prj.blocks})
+    added = 0
+    for t in prj.tracks:
+        if t.kind != "midi":
+            continue
+        out = []
+        for c in t.clips:
+            cuts = [x for x in bounds if c.start + 1e-6 < x < c.start + c.length - 1e-6]
+            if not cuts or c.audio_file:
+                out.append(c)
+                continue
+            edges = [c.start] + cuts + [c.start + c.length]
+            for a, z in zip(edges, edges[1:]):
+                part = c.model_copy(deep=True, update={"start": a, "length": z - a, "reaper_item_guid": None})
+                part.id = f"{c.id}_{int(round(a * 1000))}"
+                part.notes = [NoteEv(**{**n.model_dump(), "start": round(c.start + n.start - a, 6)})
+                              for n in c.notes if a - 1e-6 <= c.start + n.start < z - 1e-6]
+                part.cc = [x.model_copy(update={"time": round(c.start + x.time - a, 6)}) for x in c.cc if a - 1e-6 <= c.start + x.time < z - 1e-6]
+                part.pitch_bend = [x.model_copy(update={"time": round(c.start + x.time - a, 6)}) for x in c.pitch_bend
+                                   if a - 1e-6 <= c.start + x.time < z - 1e-6]
+                blk = next((b for b in prj.blocks if b.start - 1e-6 <= a < b.end - 1e-6), None)
+                part.block_id = blk.id if blk else c.block_id
+                out.append(part)
+            added += len(edges) - 2
+        t.clips = out
+    return added
+
+
+def apply_all(prj: Project) -> dict[str, Any]:
+    """Apply rules 1 and 3 to the IR (before push/export) and return the rule-2/3 plans."""
+    added = split_clips_at_blocks(prj)
+    tr = ensure_chords_track(prj)
+    return {"chords_track": {"name": tr.name, "muted": tr.mute, "items": [c.name for c in tr.clips]},
+            "clips_split": added, "scale_plan": scale_plan(prj) if (prj.blocks or prj.scales) else [], "arranger": arranger_plan(prj)}
+
+
+def cubase_steps_md(prj: Project) -> str:
+    sp = scale_plan(prj) if (prj.blocks or prj.scales) else []
+    ap = arranger_plan(prj)
+    L = [f"# {prj.title} — Cubase: Chord Track, гаммы, Arranger Track", "",
+         "Правила RMIM для всех проектов. Выполнять после импорта MIDI (Full_Project.mid).", "",
+         "## 1. Chord Track из дорожки «CHORDS to Cubase (muted)»",
+         "- Выделить все MIDI-события этой дорожки → Project → Chord Track → Create Chord Events;",
+         "  включить Include Bass Notes и Include Tensions.", "- Дорожку CHORDS оставить заглушённой (или удалить после создания аккордов).", "",
+         "## 2. Гаммы Chord Track (Automatic Scales выключить в инспекторе Chord Track)", "",
+         "| Такты | Root | Scale (Cubase) | Аккорды |", "|---|---|---|---|"]
+    for s in sp:
+        a, z = s['start_bar'][0], s['end_bar'][0] - (1 if s['end_bar'][1] == 0 else 0)
+        L.append(f"| {a if a >= z else f'{a}–{z}'} | {s['cubase_root']} | {s['cubase_scale']} | {' '.join(s['chords'])} |")
+    L += ["", "## 3. Arranger Track и разрезы MIDI", "", "| Часть | Такты | Аккорды |", "|---|---|---|"]
+    for p in ap["parts"]:
+        L.append(f"| {p['event_name']} | {p['start_bar']}–{p['end_bar'] - 1} | {p['chords']} |")
+    L += ["", f"- Добавить все части в Arranger Chain 1 по порядку.",
+          f"- Разрезать все MIDI-события на тактах: {', '.join(map(str, ap['split_midi_at_bars'])) or '—'} "
+          "(выделить MIDI-события рамкой → курсор на такт → Edit → Split at Cursor; аудио не трогать).", ""]
+    return "\n".join(L)

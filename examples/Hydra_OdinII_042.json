@@ -1,0 +1,58 @@
+{
+  "genre": "death",
+  "bpm": 140,
+  "seed": 42,
+  "doubles": 2,
+  "solo": "none",
+  "studio_diagnostic": true,
+  "tuning": "E-standard",
+  "sections": [
+    {
+      "name": "Riff",
+      "bars": 4,
+      "pattern": "riff",
+      "root": 40,
+      "scale": "phrygian"
+    }
+  ],
+  "guitar_tracks": {
+    "Rhythm L": {
+      "instrument": "hydra"
+    },
+    "Rhythm R": {
+      "instrument": "odin2_keys",
+      "articulation_overrides": [
+        {
+          "bar": 3,
+          "step": 1,
+          "articulation": "tap"
+        },
+        {
+          "bar": 3,
+          "step": 2,
+          "articulation": "tap"
+        },
+        {
+          "bar": 3,
+          "step": 3,
+          "articulation": "tap"
+        },
+        {
+          "bar": 3,
+          "step": 5,
+          "articulation": "tap"
+        },
+        {
+          "bar": 3,
+          "step": 6,
+          "articulation": "tap"
+        },
+        {
+          "bar": 3,
+          "step": 7,
+          "articulation": "tap"
+        }
+      ]
+    }
+  }
+}

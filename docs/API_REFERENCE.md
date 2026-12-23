@@ -1,0 +1,5759 @@
+# API_REFERENCE — JSON Schemas of all RMIM operations
+
+
+## `arpeggio_generate`
+
+Arpeggiator over chords (up/down/updown/random/order, octaves, gate, ratchets, accents).
+
+```json
+{
+ "properties": {
+  "chords": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Chords",
+   "type": "array"
+  },
+  "rate": {
+   "default": 0.25,
+   "title": "Rate",
+   "type": "number"
+  },
+  "direction": {
+   "default": "up",
+   "title": "Direction",
+   "type": "string"
+  },
+  "octaves": {
+   "default": 1,
+   "title": "Octaves",
+   "type": "integer"
+  },
+  "gate": {
+   "default": 0.8,
+   "title": "Gate",
+   "type": "number"
+  },
+  "ratchet_prob": {
+   "default": 0.0,
+   "title": "Ratchet Prob",
+   "type": "number"
+  },
+  "seed": {
+   "default": 0,
+   "title": "Seed",
+   "type": "integer"
+  },
+  "pitch_range": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "integer"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Pitch Range"
+  }
+ },
+ "required": [
+  "chords"
+ ],
+ "type": "object"
+}
+```
+
+## `arrangement_analyze`
+
+Dramaturgy analysis: intensity curve, entries/exits, climax position, contrast, verbatim repetition.
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `arrangement_compare_variants`
+
+Compare stored arrangement/harmony variants of the project.
+
+```json
+{
+ "properties": {
+  "family": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Family"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `arrangement_create`
+
+Create a full arrangement (form A/B/C/D…, intensity curve, instrument entries/exits, transitions) — alias of composition_generate with an explicit section plan.
+
+```json
+{
+ "properties": {
+  "sections": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Sections",
+   "type": "array"
+  },
+  "title": {
+   "default": "RMIM Arrangement",
+   "title": "Title",
+   "type": "string"
+  },
+  "style": {
+   "default": "dark_ambient",
+   "title": "Style",
+   "type": "string"
+  },
+  "root": {
+   "default": "D",
+   "title": "Root",
+   "type": "string"
+  },
+  "mode": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Mode"
+  },
+  "tempo": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Tempo"
+  },
+  "seed": {
+   "default": 1,
+   "title": "Seed",
+   "type": "integer"
+  },
+  "roles": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Roles"
+  }
+ },
+ "required": [
+  "sections"
+ ],
+ "type": "object"
+}
+```
+
+## `arrangement_develop_section`
+
+Develop one section (new seed / intensity / mode), keeping user-edited parts.
+
+```json
+{
+ "properties": {
+  "block": {
+   "title": "Block",
+   "type": "string"
+  },
+  "seed": {
+   "default": 3,
+   "title": "Seed",
+   "type": "integer"
+  },
+  "intensity": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Intensity"
+  },
+  "mode": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Mode"
+  }
+ },
+ "required": [
+  "block"
+ ],
+ "type": "object"
+}
+```
+
+## `arrangement_orchestrate`
+
+Show orchestration per section (which roles play, registers, densities) and role thresholds.
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `arrangement_suggest_improvements`
+
+Concrete improvement suggestions for the arrangement.
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `audio_analyze`
+
+Full measurement of an audio file (loudness, true peak, dynamics, spectrum, MFCC, chroma, HPSS, onsets, stereo, clipping, DC).
+
+```json
+{
+ "properties": {
+  "path": {
+   "title": "Path",
+   "type": "string"
+  },
+  "pitch": {
+   "default": false,
+   "title": "Pitch",
+   "type": "boolean"
+  }
+ },
+ "required": [
+  "path"
+ ],
+ "type": "object"
+}
+```
+
+## `audio_analyze_dynamics`
+
+Dynamics: LUFS-I/short-term/momentary, LRA, RMS, peak, true peak, crest, dynamic range.
+
+```json
+{
+ "properties": {
+  "path": {
+   "title": "Path",
+   "type": "string"
+  }
+ },
+ "required": [
+  "path"
+ ],
+ "type": "object"
+}
+```
+
+## `audio_analyze_spectrum`
+
+Spectral analysis only (centroid, roll-off, flatness, flux, bands, MFCC, chroma).
+
+```json
+{
+ "properties": {
+  "path": {
+   "title": "Path",
+   "type": "string"
+  }
+ },
+ "required": [
+  "path"
+ ],
+ "type": "object"
+}
+```
+
+## `audio_analyze_stereo`
+
+Stereo: correlation, balance, side/mid, mono compatibility.
+
+```json
+{
+ "properties": {
+  "path": {
+   "title": "Path",
+   "type": "string"
+  }
+ },
+ "required": [
+  "path"
+ ],
+ "type": "object"
+}
+```
+
+## `audio_compare`
+
+Compare two renders (before/after or A/B): loudness, peak, spectrum bands, MFCC timbre distance, correlation.
+
+```json
+{
+ "properties": {
+  "path_a": {
+   "title": "Path A",
+   "type": "string"
+  },
+  "path_b": {
+   "title": "Path B",
+   "type": "string"
+  }
+ },
+ "required": [
+  "path_a",
+  "path_b"
+ ],
+ "type": "object"
+}
+```
+
+## `audio_detect_masking`
+
+Spectral masking between two renders (per band overlap and dominance).
+
+```json
+{
+ "properties": {
+  "path_a": {
+   "title": "Path A",
+   "type": "string"
+  },
+  "path_b": {
+   "title": "Path B",
+   "type": "string"
+  }
+ },
+ "required": [
+  "path_a",
+  "path_b"
+ ],
+ "type": "object"
+}
+```
+
+## `audio_render`
+
+Render tracks (stems of selected tracks, or master) to WAV 32-bit float; render settings and selection are restored.
+
+```json
+{
+ "properties": {
+  "track_guids": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Track Guids"
+  },
+  "start_beat": {
+   "default": 0.0,
+   "title": "Start Beat",
+   "type": "number"
+  },
+  "end_beat": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "End Beat"
+  },
+  "tail_s": {
+   "default": 2.0,
+   "title": "Tail S",
+   "type": "number"
+  },
+  "master": {
+   "default": false,
+   "title": "Master",
+   "type": "boolean"
+  },
+  "label": {
+   "default": "render",
+   "title": "Label",
+   "type": "string"
+  },
+  "sample_rate": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Sample Rate"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `automation_analyze`
+
+Read real envelopes of a REAPER track.
+
+```json
+{
+ "properties": {
+  "track_guid": {
+   "title": "Track Guid",
+   "type": "string"
+  }
+ },
+ "required": [
+  "track_guid"
+ ],
+ "type": "object"
+}
+```
+
+## `automation_apply`
+
+Write a lane to REAPER (volume/pan/bound plugin param) and verify the real envelope points.
+
+```json
+{
+ "properties": {
+  "track": {
+   "title": "Track",
+   "type": "string"
+  },
+  "lane_id": {
+   "title": "Lane Id",
+   "type": "string"
+  }
+ },
+ "required": [
+  "track",
+  "lane_id"
+ ],
+ "type": "object"
+}
+```
+
+## `automation_bind`
+
+Bind a semantic lane (e.g. filter_cutoff) to a real plugin parameter found by scan (never invented).
+
+```json
+{
+ "properties": {
+  "track": {
+   "title": "Track",
+   "type": "string"
+  },
+  "lane_id": {
+   "title": "Lane Id",
+   "type": "string"
+  },
+  "fx_guid": {
+   "title": "Fx Guid",
+   "type": "string"
+  }
+ },
+ "required": [
+  "track",
+  "lane_id",
+  "fx_guid"
+ ],
+ "type": "object"
+}
+```
+
+## `automation_create`
+
+Create an automation lane in the IR (volume, pan, plugin param) with musical curve shapes (linear, s-curve, exponential, LFO, tempo-synced, slow evolution).
+
+```json
+{
+ "properties": {
+  "track": {
+   "title": "Track",
+   "type": "string"
+  },
+  "target": {
+   "enum": [
+    "volume",
+    "pan",
+    "plugin_param",
+    "send",
+    "width"
+   ],
+   "title": "Target",
+   "type": "string"
+  },
+  "start_beat": {
+   "title": "Start Beat",
+   "type": "number"
+  },
+  "end_beat": {
+   "title": "End Beat",
+   "type": "number"
+  },
+  "shape": {
+   "default": "linear",
+   "enum": [
+    "linear",
+    "s_curve",
+    "exponential",
+    "step",
+    "lfo",
+    "slow_evolution"
+   ],
+   "title": "Shape",
+   "type": "string"
+  },
+  "start_value": {
+   "default": 0.3,
+   "title": "Start Value",
+   "type": "number"
+  },
+  "end_value": {
+   "default": 0.8,
+   "title": "End Value",
+   "type": "number"
+  },
+  "cycles": {
+   "default": 4.0,
+   "title": "Cycles",
+   "type": "number"
+  },
+  "param_name": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Param Name"
+  },
+  "param_index": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Param Index"
+  },
+  "resolution_beats": {
+   "default": 1.0,
+   "title": "Resolution Beats",
+   "type": "number"
+  },
+  "seed": {
+   "default": 0,
+   "title": "Seed",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "track",
+  "target",
+  "start_beat",
+  "end_beat"
+ ],
+ "type": "object"
+}
+```
+
+## `automation_generate_evolution`
+
+Slow evolving modulation across a block for a track (macro/filter/width).
+
+```json
+{
+ "properties": {
+  "track": {
+   "title": "Track",
+   "type": "string"
+  },
+  "block": {
+   "title": "Block",
+   "type": "string"
+  },
+  "target": {
+   "default": "plugin_param",
+   "enum": [
+    "plugin_param",
+    "volume",
+    "pan"
+   ],
+   "title": "Target",
+   "type": "string"
+  },
+  "param_name": {
+   "default": "filter_cutoff",
+   "title": "Param Name",
+   "type": "string"
+  },
+  "depth": {
+   "default": 0.3,
+   "title": "Depth",
+   "type": "number"
+  },
+  "seed": {
+   "default": 0,
+   "title": "Seed",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "track",
+  "block"
+ ],
+ "type": "object"
+}
+```
+
+## `automation_generate_transition`
+
+Transition automation between two blocks (filter/reverb/volume).
+
+```json
+{
+ "properties": {
+  "from_block": {
+   "title": "From Block",
+   "type": "string"
+  },
+  "to_block": {
+   "title": "To Block",
+   "type": "string"
+  },
+  "kind": {
+   "default": "filter_sweep",
+   "enum": [
+    "filter_sweep",
+    "reverb_tail",
+    "timbral_morph"
+   ],
+   "title": "Kind",
+   "type": "string"
+  }
+ },
+ "required": [
+  "from_block",
+  "to_block"
+ ],
+ "type": "object"
+}
+```
+
+## `automation_verify`
+
+Verify IR lanes against REAPER envelopes for a track.
+
+```json
+{
+ "properties": {
+  "track": {
+   "title": "Track",
+   "type": "string"
+  }
+ },
+ "required": [
+  "track"
+ ],
+ "type": "object"
+}
+```
+
+## `bassline_generate`
+
+Bass part from chords (pedal, root, root_fifth, ostinato, arpeggiated, berlin_sequence, synthwave, modal_walk, drone).
+
+```json
+{
+ "properties": {
+  "chords": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Chords",
+   "type": "array"
+  },
+  "root": {
+   "title": "Root",
+   "type": "string"
+  },
+  "mode": {
+   "title": "Mode",
+   "type": "string"
+  },
+  "kind": {
+   "default": "root",
+   "title": "Kind",
+   "type": "string"
+  },
+  "meter": {
+   "default": 4,
+   "title": "Meter",
+   "type": "integer"
+  },
+  "seed": {
+   "default": 0,
+   "title": "Seed",
+   "type": "integer"
+  },
+  "pitch_range": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "integer"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Pitch Range"
+  },
+  "timbre_profile": {
+   "anyOf": [
+    {
+     "additionalProperties": true,
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Timbre Profile"
+  },
+  "tempo_bpm": {
+   "default": 90,
+   "title": "Tempo Bpm",
+   "type": "number"
+  }
+ },
+ "required": [
+  "chords",
+  "root",
+  "mode"
+ ],
+ "type": "object"
+}
+```
+
+## `composition_analyze`
+
+Analyse material (notes or current block): modes with confidence, phrases, motifs, contour.
+
+```json
+{
+ "properties": {
+  "notes": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Notes"
+  },
+  "block": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Block"
+  },
+  "meter": {
+   "default": 4,
+   "title": "Meter",
+   "type": "integer"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `composition_create_block`
+
+Create a CompositionBlock (section/phrase/motif) with tonal centre, mode, function and intensity.
+
+```json
+{
+ "properties": {
+  "name": {
+   "title": "Name",
+   "type": "string"
+  },
+  "start_bar": {
+   "title": "Start Bar",
+   "type": "integer"
+  },
+  "bars": {
+   "title": "Bars",
+   "type": "integer"
+  },
+  "function": {
+   "default": "theme_a",
+   "title": "Function",
+   "type": "string"
+  },
+  "root": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Root"
+  },
+  "mode": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Mode"
+  },
+  "intensity": {
+   "default": 0.5,
+   "title": "Intensity",
+   "type": "number"
+  },
+  "level": {
+   "default": "section",
+   "enum": [
+    "composition",
+    "section",
+    "phrase",
+    "motif"
+   ],
+   "title": "Level",
+   "type": "string"
+  },
+  "parent": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Parent"
+  }
+ },
+ "required": [
+  "name",
+  "start_bar",
+  "bars"
+ ],
+ "type": "object"
+}
+```
+
+## `composition_develop_block`
+
+Regenerate the generated (unlocked) parts of a block with a new seed / intensity / mode; user parts are kept.
+
+```json
+{
+ "properties": {
+  "block": {
+   "title": "Block",
+   "type": "string"
+  },
+  "seed": {
+   "default": 2,
+   "title": "Seed",
+   "type": "integer"
+  },
+  "intensity": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Intensity"
+  },
+  "mode": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Mode"
+  },
+  "root": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Root"
+  }
+ },
+ "required": [
+  "block"
+ ],
+ "type": "object"
+}
+```
+
+## `composition_generate`
+
+Compose a complete multi-section piece (harmony, melody, counterpoint, bass, rhythm, transitions, modulations, automation) into the IR.
+
+```json
+{
+ "properties": {
+  "title": {
+   "default": "RMIM Piece",
+   "title": "Title",
+   "type": "string"
+  },
+  "style": {
+   "default": "dark_ambient",
+   "title": "Style",
+   "type": "string"
+  },
+  "root": {
+   "default": "D",
+   "title": "Root",
+   "type": "string"
+  },
+  "mode": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Mode"
+  },
+  "tempo": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Tempo"
+  },
+  "meter": {
+   "default": 4,
+   "title": "Meter",
+   "type": "integer"
+  },
+  "bars": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Bars"
+  },
+  "sections": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Sections"
+  },
+  "roles": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Roles"
+  },
+  "seed": {
+   "default": 1,
+   "title": "Seed",
+   "type": "integer"
+  },
+  "style_params": {
+   "anyOf": [
+    {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Style Params"
+  },
+  "use_timbre_profiles": {
+   "default": true,
+   "title": "Use Timbre Profiles",
+   "type": "boolean"
+  },
+  "concept": {
+   "default": "",
+   "title": "Concept",
+   "type": "string"
+  },
+  "melody": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Melody"
+  },
+  "style_blend": {
+   "anyOf": [
+    {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Style Blend"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `composition_generate_variants`
+
+Generate and store alternative versions (harmony / melody) of a block as A/B variants in project memory.
+
+```json
+{
+ "properties": {
+  "block": {
+   "title": "Block",
+   "type": "string"
+  },
+  "family": {
+   "default": "harmony",
+   "enum": [
+    "harmony",
+    "melody"
+   ],
+   "title": "Family",
+   "type": "string"
+  },
+  "count": {
+   "default": 3,
+   "title": "Count",
+   "type": "integer"
+  },
+  "seed": {
+   "default": 10,
+   "title": "Seed",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "block"
+ ],
+ "type": "object"
+}
+```
+
+## `composition_import_melody`
+
+Import a melody (notes or a .mid file) into a block; analyses modes with confidence when none is given.
+
+```json
+{
+ "properties": {
+  "block": {
+   "title": "Block",
+   "type": "string"
+  },
+  "notes": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Notes"
+  },
+  "midi_path": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Midi Path"
+  },
+  "track_index": {
+   "default": 1,
+   "title": "Track Index",
+   "type": "integer"
+  },
+  "harmonize": {
+   "default": true,
+   "title": "Harmonize",
+   "type": "boolean"
+  },
+  "style": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Style"
+  }
+ },
+ "required": [
+  "block"
+ ],
+ "type": "object"
+}
+```
+
+## `composition_switch_variant`
+
+Activate a stored variant (harmony/melody) in the IR; the original is preserved.
+
+```json
+{
+ "properties": {
+  "variant_id": {
+   "title": "Variant Id",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "variant_id"
+ ],
+ "type": "object"
+}
+```
+
+## `composition_validate`
+
+Validate musical quality: ranges, counterpoint metrics, voice-leading, dissonance per block.
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `counterpoint_check`
+
+Check two lines: motion types, parallels, crossings, strong-beat dissonance, rhythmic independence.
+
+```json
+{
+ "properties": {
+  "upper": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Upper",
+   "type": "array"
+  },
+  "lower": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Lower",
+   "type": "array"
+  },
+  "meter": {
+   "default": 4,
+   "title": "Meter",
+   "type": "integer"
+  },
+  "allow_parallels": {
+   "default": false,
+   "title": "Allow Parallels",
+   "type": "boolean"
+  }
+ },
+ "required": [
+  "upper",
+  "lower"
+ ],
+ "type": "object"
+}
+```
+
+## `counterpoint_generate`
+
+Generate counterpoint variants (roles: atmospheric_slow, active, ostinato, pedal, imitation, canon, rhythmic_independent).
+
+```json
+{
+ "properties": {
+  "melody": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Melody",
+   "type": "array"
+  },
+  "root": {
+   "title": "Root",
+   "type": "string"
+  },
+  "mode": {
+   "title": "Mode",
+   "type": "string"
+  },
+  "role": {
+   "default": "atmospheric_slow",
+   "title": "Role",
+   "type": "string"
+  },
+  "position": {
+   "default": "below",
+   "enum": [
+    "below",
+    "above"
+   ],
+   "title": "Position",
+   "type": "string"
+  },
+  "style": {
+   "default": "dark_ambient",
+   "title": "Style",
+   "type": "string"
+  },
+  "chords": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Chords"
+  },
+  "meter": {
+   "default": 4,
+   "title": "Meter",
+   "type": "integer"
+  },
+  "variants": {
+   "default": 3,
+   "title": "Variants",
+   "type": "integer"
+  },
+  "seed": {
+   "default": 0,
+   "title": "Seed",
+   "type": "integer"
+  },
+  "tempo_bpm": {
+   "default": 80.0,
+   "title": "Tempo Bpm",
+   "type": "number"
+  },
+  "melody_timbre": {
+   "anyOf": [
+    {
+     "additionalProperties": true,
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Melody Timbre"
+  },
+  "counter_timbre": {
+   "anyOf": [
+    {
+     "additionalProperties": true,
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Counter Timbre"
+  },
+  "pitch_range": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "integer"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Pitch Range"
+  }
+ },
+ "required": [
+  "melody",
+  "root",
+  "mode"
+ ],
+ "type": "object"
+}
+```
+
+## `counterpoint_generate_timbre_aware`
+
+Timbre-aware counterpoint: uses stored TimbreProfiles of the melody and counter instruments (attack, release, spectral overlap).
+
+```json
+{
+ "properties": {
+  "melody": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Melody",
+   "type": "array"
+  },
+  "root": {
+   "title": "Root",
+   "type": "string"
+  },
+  "mode": {
+   "title": "Mode",
+   "type": "string"
+  },
+  "melody_role": {
+   "default": "lead",
+   "title": "Melody Role",
+   "type": "string"
+  },
+  "counter_role": {
+   "default": "counter",
+   "title": "Counter Role",
+   "type": "string"
+  },
+  "role": {
+   "default": "atmospheric_slow",
+   "title": "Role",
+   "type": "string"
+  },
+  "position": {
+   "default": "below",
+   "enum": [
+    "below",
+    "above"
+   ],
+   "title": "Position",
+   "type": "string"
+  },
+  "style": {
+   "default": "dark_ambient",
+   "title": "Style",
+   "type": "string"
+  },
+  "tempo_bpm": {
+   "default": 80.0,
+   "title": "Tempo Bpm",
+   "type": "number"
+  },
+  "variants": {
+   "default": 3,
+   "title": "Variants",
+   "type": "integer"
+  },
+  "seed": {
+   "default": 0,
+   "title": "Seed",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "melody",
+  "root",
+  "mode"
+ ],
+ "type": "object"
+}
+```
+
+## `cubase_check_dependencies`
+
+Run the Import Assistant checks (integrity, plugins, libraries) on an export folder.
+
+```json
+{
+ "properties": {
+  "export_root": {
+   "title": "Export Root",
+   "type": "string"
+  }
+ },
+ "required": [
+  "export_root"
+ ],
+ "type": "object"
+}
+```
+
+## `cubase_compare_projects`
+
+Compare a MIDI file exported back from Cubase with the RMIM project (note-exact per track name).
+
+```json
+{
+ "properties": {
+  "cubase_midi_path": {
+   "title": "Cubase Midi Path",
+   "type": "string"
+  }
+ },
+ "required": [
+  "cubase_midi_path"
+ ],
+ "type": "object"
+}
+```
+
+## `cubase_export_arrangement`
+
+Export arrangement maps (sections, markers, transitions, track structure).
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `cubase_export_articulations`
+
+Export articulation tables for Expression Maps.
+
+```json
+{
+ "properties": {
+  "maps": {
+   "additionalProperties": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Maps",
+   "type": "object"
+  }
+ },
+ "required": [
+  "maps"
+ ],
+ "type": "object"
+}
+```
+
+## `cubase_export_automation`
+
+Export automation (JSON/CSV, CC only for confirmed mappings).
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `cubase_export_harmony`
+
+Export harmony (guide MIDI, chord/scale/modulation maps, Scaler blocks).
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `cubase_export_incremental`
+
+INCREMENTAL export against a previous manifest: only changed objects, new versions, diff report; never overwrites Cubase edits.
+
+```json
+{
+ "properties": {
+  "previous_manifest": {
+   "title": "Previous Manifest",
+   "type": "string"
+  }
+ },
+ "required": [
+  "previous_manifest"
+ ],
+ "type": "object"
+}
+```
+
+## `cubase_export_midi`
+
+Export only MIDI (COMPOSITION_ONLY).
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `cubase_export_presets`
+
+Export plugin descriptors/presets and timbre profiles (SOUND_DESIGN).
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `cubase_export_project`
+
+Export the project for Cubase 16 Pro (default FULL_HYBRID) and verify the package (EXPORT_VERIFIED).
+
+```json
+{
+ "properties": {
+  "mode": {
+   "default": "FULL_HYBRID",
+   "title": "Mode",
+   "type": "string"
+  },
+  "tracks": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Tracks"
+  },
+  "regions": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Regions"
+  },
+  "stems": {
+   "anyOf": [
+    {
+     "additionalProperties": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Stems"
+  },
+  "reference_mix": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Reference Mix"
+  },
+  "previous_manifest": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Previous Manifest"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `cubase_export_selected_regions`
+
+SELECTED_REGIONS export (blocks by name).
+
+```json
+{
+ "properties": {
+  "regions": {
+   "items": {
+    "type": "string"
+   },
+   "title": "Regions",
+   "type": "array"
+  }
+ },
+ "required": [
+  "regions"
+ ],
+ "type": "object"
+}
+```
+
+## `cubase_export_selected_tracks`
+
+SELECTED_TRACKS export.
+
+```json
+{
+ "properties": {
+  "tracks": {
+   "items": {
+    "type": "string"
+   },
+   "title": "Tracks",
+   "type": "array"
+  }
+ },
+ "required": [
+  "tracks"
+ ],
+ "type": "object"
+}
+```
+
+## `cubase_export_stems`
+
+Render and export stems (dry/wet/group/FX) — pass rendered files, or let RMIM render per track first.
+
+```json
+{
+ "properties": {
+  "render": {
+   "default": true,
+   "title": "Render",
+   "type": "boolean"
+  },
+  "kinds": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Kinds"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `cubase_export_tempo_map`
+
+Tempo map as SMF conductor + JSON (ramps approximated with measured error).
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `cubase_generate_import_report`
+
+Regenerate the human-readable import report for an export folder.
+
+```json
+{
+ "properties": {
+  "export_root": {
+   "title": "Export Root",
+   "type": "string"
+  }
+ },
+ "required": [
+  "export_root"
+ ],
+ "type": "object"
+}
+```
+
+## `cubase_plan_export`
+
+Plan an export (what goes into the package for a mode).
+
+```json
+{
+ "properties": {
+  "mode": {
+   "default": "FULL_HYBRID",
+   "title": "Mode",
+   "type": "string"
+  },
+  "tracks": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Tracks"
+  },
+  "regions": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Regions"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `cubase_prepare_import`
+
+Prepare import (= dependency check + checklist).
+
+```json
+{
+ "properties": {
+  "export_root": {
+   "title": "Export Root",
+   "type": "string"
+  }
+ },
+ "required": [
+  "export_root"
+ ],
+ "type": "object"
+}
+```
+
+## `cubase_restore_project`
+
+Restore in Cubase: returns the ordered checklist; fully automatic restoration is not available (no verified Cubase API path).
+
+```json
+{
+ "properties": {
+  "export_root": {
+   "title": "Export Root",
+   "type": "string"
+  }
+ },
+ "required": [
+  "export_root"
+ ],
+ "type": "object"
+}
+```
+
+## `cubase_scan_capabilities`
+
+What the Cubase export can and cannot transfer (formats, verified status).
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `cubase_verify_export`
+
+Re-verify an export package (checksums, MIDI round-trip, tempo/meter/markers, DAWproject XSD, stems).
+
+```json
+{
+ "properties": {
+  "export_root": {
+   "title": "Export Root",
+   "type": "string"
+  }
+ },
+ "required": [
+  "export_root"
+ ],
+ "type": "object"
+}
+```
+
+## `harmony_analyze`
+
+Identify chords in polyphonic notes (per onset window) with roman numerals and functions.
+
+```json
+{
+ "properties": {
+  "notes": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Notes",
+   "type": "array"
+  },
+  "root": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Root"
+  },
+  "mode": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Mode"
+  },
+  "window_beats": {
+   "default": 1.0,
+   "title": "Window Beats",
+   "type": "number"
+  }
+ },
+ "required": [
+  "notes"
+ ],
+ "type": "object"
+}
+```
+
+## `harmony_analyze_voice_leading`
+
+Voice-leading analysis of voicings (parallels, crossings, leaps, motion, common tones).
+
+```json
+{
+ "properties": {
+  "voicings": {
+   "items": {
+    "items": {
+     "type": "integer"
+    },
+    "type": "array"
+   },
+   "title": "Voicings",
+   "type": "array"
+  },
+  "allow_parallels": {
+   "default": false,
+   "title": "Allow Parallels",
+   "type": "boolean"
+  }
+ },
+ "required": [
+  "voicings"
+ ],
+ "type": "object"
+}
+```
+
+## `harmony_detect_scale`
+
+Detect scale/mode candidates with confidence (metric accents, durations, phrase endings).
+
+```json
+{
+ "properties": {
+  "notes": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Notes",
+   "type": "array"
+  },
+  "meter": {
+   "default": 4,
+   "title": "Meter",
+   "type": "integer"
+  },
+  "top": {
+   "default": 5,
+   "title": "Top",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "notes"
+ ],
+ "type": "object"
+}
+```
+
+## `harmony_generate_modulation`
+
+Plan a modulation (pivot, common-tone pedal, modal degree substitution, chromatic voice-leading, mediant).
+
+```json
+{
+ "properties": {
+  "from_root": {
+   "title": "From Root",
+   "type": "string"
+  },
+  "from_mode": {
+   "title": "From Mode",
+   "type": "string"
+  },
+  "to_root": {
+   "title": "To Root",
+   "type": "string"
+  },
+  "to_mode": {
+   "title": "To Mode",
+   "type": "string"
+  },
+  "bars": {
+   "default": 2,
+   "title": "Bars",
+   "type": "integer"
+  },
+  "meter": {
+   "default": 4,
+   "title": "Meter",
+   "type": "integer"
+  },
+  "style": {
+   "default": "dark_ambient",
+   "title": "Style",
+   "type": "string"
+  }
+ },
+ "required": [
+  "from_root",
+  "from_mode",
+  "to_root",
+  "to_mode"
+ ],
+ "type": "object"
+}
+```
+
+## `harmony_generate_progression`
+
+Generate chord progressions (several variants) for a mode/style/length.
+
+```json
+{
+ "properties": {
+  "root": {
+   "title": "Root",
+   "type": "string"
+  },
+  "mode": {
+   "title": "Mode",
+   "type": "string"
+  },
+  "bars": {
+   "default": 8,
+   "title": "Bars",
+   "type": "integer"
+  },
+  "style": {
+   "default": "dark_ambient",
+   "title": "Style",
+   "type": "string"
+  },
+  "meter": {
+   "default": 4,
+   "title": "Meter",
+   "type": "integer"
+  },
+  "beats_per_chord": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Beats Per Chord"
+  },
+  "count": {
+   "default": 3,
+   "title": "Count",
+   "type": "integer"
+  },
+  "seed": {
+   "default": 0,
+   "title": "Seed",
+   "type": "integer"
+  },
+  "pedal": {
+   "default": false,
+   "title": "Pedal",
+   "type": "boolean"
+  },
+  "complexity": {
+   "default": 0.5,
+   "title": "Complexity",
+   "type": "number"
+  }
+ },
+ "required": [
+  "root",
+  "mode"
+ ],
+ "type": "object"
+}
+```
+
+## `harmony_harmonize_melody`
+
+Harmonise a melody: ranked distinct variants with voicings, roman numerals, borrowed chords and melody-fit scores.
+
+```json
+{
+ "properties": {
+  "notes": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Notes",
+   "type": "array"
+  },
+  "root": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Root"
+  },
+  "mode": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Mode"
+  },
+  "style": {
+   "default": "dark_ambient",
+   "title": "Style",
+   "type": "string"
+  },
+  "meter": {
+   "default": 4,
+   "title": "Meter",
+   "type": "integer"
+  },
+  "beats_per_chord": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Beats Per Chord"
+  },
+  "variants": {
+   "default": 3,
+   "title": "Variants",
+   "type": "integer"
+  },
+  "seed": {
+   "default": 0,
+   "title": "Seed",
+   "type": "integer"
+  },
+  "borrow": {
+   "default": true,
+   "title": "Borrow",
+   "type": "boolean"
+  },
+  "complexity": {
+   "default": 0.5,
+   "title": "Complexity",
+   "type": "number"
+  },
+  "fixed": {
+   "anyOf": [
+    {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Fixed"
+  }
+ },
+ "required": [
+  "notes"
+ ],
+ "type": "object"
+}
+```
+
+## `harmony_register_mode`
+
+Register a user-defined mode (any number of steps).
+
+```json
+{
+ "properties": {
+  "name": {
+   "title": "Name",
+   "type": "string"
+  },
+  "intervals": {
+   "items": {
+    "type": "integer"
+   },
+   "title": "Intervals",
+   "type": "array"
+  }
+ },
+ "required": [
+  "name",
+  "intervals"
+ ],
+ "type": "object"
+}
+```
+
+## `harmony_suggest`
+
+Suggest next chords after a progression in a mode/style.
+
+```json
+{
+ "properties": {
+  "chords": {
+   "items": {
+    "type": "string"
+   },
+   "title": "Chords",
+   "type": "array"
+  },
+  "root": {
+   "title": "Root",
+   "type": "string"
+  },
+  "mode": {
+   "title": "Mode",
+   "type": "string"
+  },
+  "style": {
+   "default": "dark_ambient",
+   "title": "Style",
+   "type": "string"
+  },
+  "top": {
+   "default": 6,
+   "title": "Top",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "chords",
+  "root",
+  "mode"
+ ],
+ "type": "object"
+}
+```
+
+## `mastering_analyze`
+
+Master analysis: loudness, LRA, true peak, tonal balance, stereo, clipping.
+
+```json
+{
+ "properties": {
+  "path": {
+   "title": "Path",
+   "type": "string"
+  }
+ },
+ "required": [
+  "path"
+ ],
+ "type": "object"
+}
+```
+
+## `mastering_create_preview`
+
+Offline pre-master preview: gain to a style-appropriate (or chosen) LUFS target with a true-peak limiter; reports before/after.
+
+```json
+{
+ "properties": {
+  "path": {
+   "title": "Path",
+   "type": "string"
+  },
+  "style": {
+   "default": "dark_ambient",
+   "title": "Style",
+   "type": "string"
+  },
+  "target_lufs": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Target Lufs"
+  },
+  "ceiling_dbtp": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Ceiling Dbtp"
+  }
+ },
+ "required": [
+  "path"
+ ],
+ "type": "object"
+}
+```
+
+## `melody_develop_motif`
+
+Develop a motif: inversion, retrograde, augmentation, diminution, sequence, interval expand/contract, rhythmic transforms, extension, truncation, question-answer.
+
+```json
+{
+ "properties": {
+  "notes": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Notes",
+   "type": "array"
+  },
+  "root": {
+   "title": "Root",
+   "type": "string"
+  },
+  "mode": {
+   "title": "Mode",
+   "type": "string"
+  },
+  "operation": {
+   "title": "Operation",
+   "type": "string"
+  },
+  "steps": {
+   "default": -1,
+   "title": "Steps",
+   "type": "integer"
+  },
+  "repeats": {
+   "default": 2,
+   "title": "Repeats",
+   "type": "integer"
+  },
+  "factor": {
+   "default": 2.0,
+   "title": "Factor",
+   "type": "number"
+  },
+  "beats": {
+   "default": 4.0,
+   "title": "Beats",
+   "type": "number"
+  },
+  "seed": {
+   "default": 0,
+   "title": "Seed",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "notes",
+  "root",
+  "mode",
+  "operation"
+ ],
+ "type": "object"
+}
+```
+
+## `melody_generate`
+
+Generate a phrase-planned motivic melody (seeded, register/chord/timbre aware).
+
+```json
+{
+ "properties": {
+  "root": {
+   "title": "Root",
+   "type": "string"
+  },
+  "mode": {
+   "title": "Mode",
+   "type": "string"
+  },
+  "bars": {
+   "default": 8,
+   "title": "Bars",
+   "type": "integer"
+  },
+  "meter": {
+   "default": 4,
+   "title": "Meter",
+   "type": "integer"
+  },
+  "style": {
+   "default": "dark_ambient",
+   "title": "Style",
+   "type": "string"
+  },
+  "seed": {
+   "default": 0,
+   "title": "Seed",
+   "type": "integer"
+  },
+  "pitch_range": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "integer"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Pitch Range"
+  },
+  "chords": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Chords"
+  },
+  "motif": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Motif"
+  },
+  "timbre_profile": {
+   "anyOf": [
+    {
+     "additionalProperties": true,
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Timbre Profile"
+  }
+ },
+ "required": [
+  "root",
+  "mode"
+ ],
+ "type": "object"
+}
+```
+
+## `melody_generate_variation`
+
+Variations of a melody: alternative endings + a set of developments for comparison.
+
+```json
+{
+ "properties": {
+  "notes": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Notes",
+   "type": "array"
+  },
+  "root": {
+   "title": "Root",
+   "type": "string"
+  },
+  "mode": {
+   "title": "Mode",
+   "type": "string"
+  },
+  "count": {
+   "default": 3,
+   "title": "Count",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "notes",
+  "root",
+  "mode"
+ ],
+ "type": "object"
+}
+```
+
+## `memory_context`
+
+Full musical context of the current project for a newly connected client.
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `memory_recall`
+
+Recall project memory (by kind/key); include_history shows superseded decisions.
+
+```json
+{
+ "properties": {
+  "kind": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Kind"
+  },
+  "key": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Key"
+  },
+  "include_history": {
+   "default": false,
+   "title": "Include History",
+   "type": "boolean"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `memory_remember`
+
+Store a project fact/decision (concept, motif, decision with reason, rejected option…). Secrets are refused.
+
+```json
+{
+ "properties": {
+  "kind": {
+   "title": "Kind",
+   "type": "string"
+  },
+  "key": {
+   "title": "Key",
+   "type": "string"
+  },
+  "value": {
+   "title": "Value"
+  },
+  "reason": {
+   "default": "",
+   "title": "Reason",
+   "type": "string"
+  }
+ },
+ "required": [
+  "kind",
+  "key",
+  "value"
+ ],
+ "type": "object"
+}
+```
+
+## `midi_analyze`
+
+Analyse MIDI (notes or .mid file): modes, phrases, motifs, chords.
+
+```json
+{
+ "properties": {
+  "notes": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Notes"
+  },
+  "midi_path": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Midi Path"
+  },
+  "track_index": {
+   "default": 1,
+   "title": "Track Index",
+   "type": "integer"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `midi_edit`
+
+Edit notes: transpose, diatonic shift, velocity scale/offset, length scale, legato.
+
+```json
+{
+ "properties": {
+  "notes": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Notes",
+   "type": "array"
+  },
+  "transpose": {
+   "default": 0,
+   "title": "Transpose",
+   "type": "integer"
+  },
+  "diatonic_steps": {
+   "default": 0,
+   "title": "Diatonic Steps",
+   "type": "integer"
+  },
+  "root": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Root"
+  },
+  "mode": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Mode"
+  },
+  "velocity_scale": {
+   "default": 1.0,
+   "title": "Velocity Scale",
+   "type": "number"
+  },
+  "velocity_add": {
+   "default": 0,
+   "title": "Velocity Add",
+   "type": "integer"
+  },
+  "length_scale": {
+   "default": 1.0,
+   "title": "Length Scale",
+   "type": "number"
+  },
+  "legato": {
+   "default": false,
+   "title": "Legato",
+   "type": "boolean"
+  },
+  "humanize": {
+   "default": 0.0,
+   "title": "Humanize",
+   "type": "number"
+  },
+  "seed": {
+   "default": 0,
+   "title": "Seed",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "notes"
+ ],
+ "type": "object"
+}
+```
+
+## `midi_enable_input_quantization`
+
+Input quantization on the armed track (adds latency up to one grid step).
+
+```json
+{
+ "properties": {
+  "track_guid": {
+   "title": "Track Guid",
+   "type": "string"
+  },
+  "grid": {
+   "default": "1/16",
+   "title": "Grid",
+   "type": "string"
+  },
+  "device_index": {
+   "default": 62,
+   "title": "Device Index",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "track_guid"
+ ],
+ "type": "object"
+}
+```
+
+## `midi_enable_scale_lock`
+
+Set live scale lock on an armed track (JSFX input FX).
+
+```json
+{
+ "properties": {
+  "track_guid": {
+   "title": "Track Guid",
+   "type": "string"
+  },
+  "root": {
+   "title": "Root",
+   "type": "string"
+  },
+  "mode": {
+   "title": "Mode",
+   "type": "string"
+  },
+  "strategy": {
+   "default": "lock_nearest",
+   "enum": [
+    "lock_nearest",
+    "lock_down",
+    "lock_up",
+    "lock_block"
+   ],
+   "title": "Strategy",
+   "type": "string"
+  },
+  "device_index": {
+   "default": 62,
+   "title": "Device Index",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "track_guid",
+  "root",
+  "mode"
+ ],
+ "type": "object"
+}
+```
+
+## `midi_enable_white_keys_mode`
+
+White Keys Mode: white keys play consecutive degrees of any mode (incl. non-7-note modes); C4 = tonal centre.
+
+```json
+{
+ "properties": {
+  "track_guid": {
+   "title": "Track Guid",
+   "type": "string"
+  },
+  "root": {
+   "title": "Root",
+   "type": "string"
+  },
+  "mode": {
+   "title": "Mode",
+   "type": "string"
+  },
+  "device_index": {
+   "default": 62,
+   "title": "Device Index",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "track_guid",
+  "root",
+  "mode"
+ ],
+ "type": "object"
+}
+```
+
+## `midi_export`
+
+Export the current project (or selected tracks) as SMF type 1.
+
+```json
+{
+ "properties": {
+  "filename": {
+   "default": "",
+   "title": "Filename",
+   "type": "string"
+  },
+  "tracks": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Tracks"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `midi_list_devices`
+
+List MIDI input/output devices as REAPER sees them.
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `midi_map_to_mode`
+
+Map notes into a mode (white-keys mapping / scale lock) offline — same logic as the live JSFX.
+
+```json
+{
+ "properties": {
+  "notes": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Notes",
+   "type": "array"
+  },
+  "root": {
+   "title": "Root",
+   "type": "string"
+  },
+  "mode": {
+   "title": "Mode",
+   "type": "string"
+  },
+  "map_mode": {
+   "default": "white_keys",
+   "title": "Map Mode",
+   "type": "string"
+  },
+  "anchor": {
+   "default": 60,
+   "title": "Anchor",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "notes",
+  "root",
+  "mode"
+ ],
+ "type": "object"
+}
+```
+
+## `midi_prepare_input`
+
+Prepare MIDI recording on a track: input device, arm, monitoring, optional live scale mapping (JSFX on input FX).
+
+```json
+{
+ "properties": {
+  "track_guid": {
+   "title": "Track Guid",
+   "type": "string"
+  },
+  "device_index": {
+   "default": 62,
+   "title": "Device Index",
+   "type": "integer"
+  },
+  "channel": {
+   "default": 0,
+   "title": "Channel",
+   "type": "integer"
+  },
+  "map_mode": {
+   "default": "chromatic",
+   "enum": [
+    "chromatic",
+    "lock_nearest",
+    "lock_down",
+    "lock_up",
+    "lock_block",
+    "white_keys"
+   ],
+   "title": "Map Mode",
+   "type": "string"
+  },
+  "root": {
+   "default": "D",
+   "title": "Root",
+   "type": "string"
+  },
+  "mode": {
+   "default": "phrygian",
+   "title": "Mode",
+   "type": "string"
+  },
+  "input_quantize": {
+   "default": "off",
+   "title": "Input Quantize",
+   "type": "string"
+  }
+ },
+ "required": [
+  "track_guid"
+ ],
+ "type": "object"
+}
+```
+
+## `midi_quantize`
+
+Quantize notes (grid incl. triplets/dotted, strength, swing, window, groove, duration quantize); on a REAPER track if track_guid is given.
+
+```json
+{
+ "properties": {
+  "notes": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Notes"
+  },
+  "track_guid": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Track Guid"
+  },
+  "grid": {
+   "default": "1/16",
+   "title": "Grid",
+   "type": "string"
+  },
+  "strength": {
+   "default": 1.0,
+   "title": "Strength",
+   "type": "number"
+  },
+  "swing": {
+   "default": 0.0,
+   "title": "Swing",
+   "type": "number"
+  },
+  "quantize_ends": {
+   "default": false,
+   "title": "Quantize Ends",
+   "type": "boolean"
+  },
+  "duration_grid": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Duration Grid"
+  },
+  "window": {
+   "default": 1.0,
+   "title": "Window",
+   "type": "number"
+  },
+  "groove": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "number"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Groove"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `midi_record`
+
+Start recording (transport record). Stop with midi_stop_recording.
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `midi_stop_recording`
+
+Stop recording and read back what was recorded on the track.
+
+```json
+{
+ "properties": {
+  "track_guid": {
+   "title": "Track Guid",
+   "type": "string"
+  }
+ },
+ "required": [
+  "track_guid"
+ ],
+ "type": "object"
+}
+```
+
+## `mixing_analyze`
+
+Analyse rendered stems: loudness per role, spectrum, stereo, pairwise masking.
+
+```json
+{
+ "properties": {
+  "stems": {
+   "additionalProperties": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Stems",
+   "type": "object"
+  }
+ },
+ "required": [
+  "stems"
+ ],
+ "type": "object"
+}
+```
+
+## `mixing_apply`
+
+Apply gain moves of a mix plan to REAPER tracks (track volume) and verify by reading back.
+
+```json
+{
+ "properties": {
+  "moves": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Moves",
+   "type": "array"
+  },
+  "track_map": {
+   "additionalProperties": {
+    "type": "string"
+   },
+   "title": "Track Map",
+   "type": "object"
+  }
+ },
+ "required": [
+  "moves",
+  "track_map"
+ ],
+ "type": "object"
+}
+```
+
+## `mixing_compare`
+
+Compare two mix renders (before/after).
+
+```json
+{
+ "properties": {
+  "before": {
+   "title": "Before",
+   "type": "string"
+  },
+  "after": {
+   "title": "After",
+   "type": "string"
+  }
+ },
+ "required": [
+  "before",
+  "after"
+ ],
+ "type": "object"
+}
+```
+
+## `mixing_create_plan`
+
+Mix plan: gain staging by role, EQ cuts where masking is measured, phase checks (style-aware, no generic presets).
+
+```json
+{
+ "properties": {
+  "analysis": {
+   "additionalProperties": true,
+   "title": "Analysis",
+   "type": "object"
+  },
+  "style": {
+   "default": "dark_ambient",
+   "title": "Style",
+   "type": "string"
+  },
+  "lead": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Lead"
+  }
+ },
+ "required": [
+  "analysis"
+ ],
+ "type": "object"
+}
+```
+
+## `plugin_get_parameters`
+
+Real parameter scan (names, normalized + display values, steps/toggles, VST3 param idents) of a loaded plugin.
+
+```json
+{
+ "properties": {
+  "track_guid": {
+   "title": "Track Guid",
+   "type": "string"
+  },
+  "fx_guid": {
+   "title": "Fx Guid",
+   "type": "string"
+  },
+  "first": {
+   "default": 0,
+   "title": "First",
+   "type": "integer"
+  },
+  "limit": {
+   "default": 4096,
+   "title": "Limit",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "track_guid",
+  "fx_guid"
+ ],
+ "type": "object"
+}
+```
+
+## `plugin_list_presets`
+
+List presets: REAPER-enumerable programs and .vstpreset files found on disk.
+
+```json
+{
+ "properties": {
+  "track_guid": {
+   "title": "Track Guid",
+   "type": "string"
+  },
+  "fx_guid": {
+   "title": "Fx Guid",
+   "type": "string"
+  },
+  "plugin_name": {
+   "title": "Plugin Name",
+   "type": "string"
+  },
+  "enumerate_programs": {
+   "default": false,
+   "title": "Enumerate Programs",
+   "type": "boolean"
+  }
+ },
+ "required": [
+  "track_guid",
+  "fx_guid",
+  "plugin_name"
+ ],
+ "type": "object"
+}
+```
+
+## `plugin_load`
+
+Load a plugin on a track (by name as in REAPER's FX browser) and return its GUID.
+
+```json
+{
+ "properties": {
+  "track_guid": {
+   "title": "Track Guid",
+   "type": "string"
+  },
+  "name": {
+   "title": "Name",
+   "type": "string"
+  },
+  "input_fx": {
+   "default": false,
+   "title": "Input Fx",
+   "type": "boolean"
+  }
+ },
+ "required": [
+  "track_guid",
+  "name"
+ ],
+ "type": "object"
+}
+```
+
+## `plugin_load_preset`
+
+Load a preset by REAPER name/index or by .vstpreset file path; reads back the active preset name.
+
+```json
+{
+ "properties": {
+  "track_guid": {
+   "title": "Track Guid",
+   "type": "string"
+  },
+  "fx_guid": {
+   "title": "Fx Guid",
+   "type": "string"
+  },
+  "name_or_path": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Name Or Path"
+  },
+  "index": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Index"
+  }
+ },
+ "required": [
+  "track_guid",
+  "fx_guid"
+ ],
+ "type": "object"
+}
+```
+
+## `plugin_restore_state`
+
+Restore a saved parameter snapshot and verify every value.
+
+```json
+{
+ "properties": {
+  "track_guid": {
+   "title": "Track Guid",
+   "type": "string"
+  },
+  "fx_guid": {
+   "title": "Fx Guid",
+   "type": "string"
+  },
+  "label": {
+   "title": "Label",
+   "type": "string"
+  }
+ },
+ "required": [
+  "track_guid",
+  "fx_guid",
+  "label"
+ ],
+ "type": "object"
+}
+```
+
+## `plugin_save_state`
+
+Save the plugin state (REAPER FX chunk, clearly labelled as NOT a VST3 preset) + parameter snapshot into project memory.
+
+```json
+{
+ "properties": {
+  "track_guid": {
+   "title": "Track Guid",
+   "type": "string"
+  },
+  "fx_guid": {
+   "title": "Fx Guid",
+   "type": "string"
+  },
+  "label": {
+   "title": "Label",
+   "type": "string"
+  }
+ },
+ "required": [
+  "track_guid",
+  "fx_guid",
+  "label"
+ ],
+ "type": "object"
+}
+```
+
+## `plugin_scan`
+
+Inventory of installed plugins as REAPER reports them (format, vendor, ident, adapter).
+
+```json
+{
+ "properties": {
+  "instruments_only": {
+   "default": false,
+   "title": "Instruments Only",
+   "type": "boolean"
+  },
+  "query": {
+   "default": "",
+   "title": "Query",
+   "type": "string"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `plugin_scan_capabilities`
+
+Capability profile from real scans: semantic parameter map, presets (REAPER programs + .vstpreset files), adapter limits.
+
+```json
+{
+ "properties": {
+  "track_guid": {
+   "title": "Track Guid",
+   "type": "string"
+  },
+  "fx_guid": {
+   "title": "Fx Guid",
+   "type": "string"
+  },
+  "plugin_name": {
+   "default": "",
+   "title": "Plugin Name",
+   "type": "string"
+  }
+ },
+ "required": [
+  "track_guid",
+  "fx_guid"
+ ],
+ "type": "object"
+}
+```
+
+## `plugin_set_parameters`
+
+Set parameters (normalized) and verify by reading them back (STATE_VERIFIED).
+
+```json
+{
+ "properties": {
+  "track_guid": {
+   "title": "Track Guid",
+   "type": "string"
+  },
+  "fx_guid": {
+   "title": "Fx Guid",
+   "type": "string"
+  },
+  "values": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Values",
+   "type": "array"
+  }
+ },
+ "required": [
+  "track_guid",
+  "fx_guid",
+  "values"
+ ],
+ "type": "object"
+}
+```
+
+## `project_analyze`
+
+Analyse the current project: form/dramaturgy, harmony, counterpoint quality, repetition.
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `project_create`
+
+Create a new RMIM project (IR + memory). Optionally opens a fresh REAPER tab and writes tempo/meter.
+
+```json
+{
+ "properties": {
+  "title": {
+   "title": "Title",
+   "type": "string"
+  },
+  "style": {
+   "default": "dark_ambient",
+   "title": "Style",
+   "type": "string"
+  },
+  "root": {
+   "default": "D",
+   "title": "Root",
+   "type": "string"
+  },
+  "mode": {
+   "default": "phrygian",
+   "title": "Mode",
+   "type": "string"
+  },
+  "tempo": {
+   "default": 60.0,
+   "title": "Tempo",
+   "type": "number"
+  },
+  "meter": {
+   "default": 4,
+   "title": "Meter",
+   "type": "integer"
+  },
+  "concept": {
+   "default": "",
+   "title": "Concept",
+   "type": "string"
+  },
+  "style_params": {
+   "anyOf": [
+    {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Style Params"
+  },
+  "open_in_reaper": {
+   "default": false,
+   "title": "Open In Reaper",
+   "type": "boolean"
+  }
+ },
+ "required": [
+  "title"
+ ],
+ "type": "object"
+}
+```
+
+## `project_get_capabilities`
+
+What this installation can really do right now (verified vs. not).
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `project_get_state`
+
+Current project state: IR summary and (if connected) the REAPER project's real state.
+
+```json
+{
+ "properties": {
+  "include_reaper": {
+   "default": true,
+   "title": "Include Reaper",
+   "type": "boolean"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `project_list`
+
+List stored RMIM projects.
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `project_load`
+
+Load a stored project by id or title and make it current (memory context included).
+
+```json
+{
+ "properties": {
+  "key": {
+   "title": "Key",
+   "type": "string"
+  }
+ },
+ "required": [
+  "key"
+ ],
+ "type": "object"
+}
+```
+
+## `project_push_to_reaper`
+
+Push the IR (tracks, clips, tempo, regions, volume automation) into REAPER and verify by reading notes back.
+
+```json
+{
+ "properties": {
+  "new_tab": {
+   "default": true,
+   "title": "New Tab",
+   "type": "boolean"
+  },
+  "instruments": {
+   "anyOf": [
+    {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Instruments"
+  },
+  "verify": {
+   "default": true,
+   "title": "Verify",
+   "type": "boolean"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `project_restore`
+
+Restore the IR from a stored snapshot/variant id (REAPER .rpp snapshots are restored by opening the backup file).
+
+```json
+{
+ "properties": {
+  "variant_id": {
+   "title": "Variant Id",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "variant_id"
+ ],
+ "type": "object"
+}
+```
+
+## `project_save`
+
+Persist the IR project + memory; optionally save the REAPER project (gated by reaper-daemon allow_project_save).
+
+```json
+{
+ "properties": {
+  "save_reaper": {
+   "default": false,
+   "title": "Save Reaper",
+   "type": "boolean"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `project_snapshot`
+
+Snapshot: write a copy of the REAPER project (.rpp) + IR version into backups.
+
+```json
+{
+ "properties": {
+  "label": {
+   "default": "",
+   "title": "Label",
+   "type": "string"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `reference_analyze`
+
+Analyse a reference: tempo, key/mode hypotheses, sections, dynamics, spectrum, space, tension (all with confidence).
+
+```json
+{
+ "properties": {
+  "path": {
+   "title": "Path",
+   "type": "string"
+  },
+  "max_seconds": {
+   "default": 600,
+   "title": "Max Seconds",
+   "type": "number"
+  }
+ },
+ "required": [
+  "path"
+ ],
+ "type": "object"
+}
+```
+
+## `reference_analyze_structure`
+
+Structure only: section boundaries and form labels with confidence.
+
+```json
+{
+ "properties": {
+  "path": {
+   "title": "Path",
+   "type": "string"
+  }
+ },
+ "required": [
+  "path"
+ ],
+ "type": "object"
+}
+```
+
+## `reference_compare_project`
+
+Compare a project render with a reference (loudness, spectrum, stereo, dynamics).
+
+```json
+{
+ "properties": {
+  "project_render": {
+   "title": "Project Render",
+   "type": "string"
+  },
+  "reference_path": {
+   "title": "Reference Path",
+   "type": "string"
+  }
+ },
+ "required": [
+  "project_render",
+  "reference_path"
+ ],
+ "type": "object"
+}
+```
+
+## `reference_extract_style_profile`
+
+Build a ReferenceStyleProfile from one or more references (principles only, never notes).
+
+```json
+{
+ "properties": {
+  "paths": {
+   "items": {
+    "type": "string"
+   },
+   "title": "Paths",
+   "type": "array"
+  }
+ },
+ "required": [
+  "paths"
+ ],
+ "type": "object"
+}
+```
+
+## `reference_generate_composition_plan`
+
+Turn a ReferenceStyleProfile into a composition plan (style blend, tempo, modes, section plan).
+
+```json
+{
+ "properties": {
+  "style_profile": {
+   "additionalProperties": true,
+   "title": "Style Profile",
+   "type": "object"
+  },
+  "bars": {
+   "default": 64,
+   "title": "Bars",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "style_profile"
+ ],
+ "type": "object"
+}
+```
+
+## `reference_import`
+
+Import a local reference file (audio/MIDI/RPP) into the workspace (links/streams: only with permitted local copies).
+
+```json
+{
+ "properties": {
+  "path": {
+   "title": "Path",
+   "type": "string"
+  }
+ },
+ "required": [
+  "path"
+ ],
+ "type": "object"
+}
+```
+
+## `rhythm_analyze_drum_mapping`
+
+Discover the real note map of a loaded drum instrument (reaper-daemon discover_drum_map) and store it.
+
+```json
+{
+ "properties": {
+  "track_guid": {
+   "title": "Track Guid",
+   "type": "string"
+  },
+  "role": {
+   "default": "rhythm",
+   "title": "Role",
+   "type": "string"
+  }
+ },
+ "required": [
+  "track_guid"
+ ],
+ "type": "object"
+}
+```
+
+## `rhythm_create_variation`
+
+Variation of a drum part: density change, accent shift, ghost notes, humanize.
+
+```json
+{
+ "properties": {
+  "notes": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Notes",
+   "type": "array"
+  },
+  "density": {
+   "default": 1.0,
+   "title": "Density",
+   "type": "number"
+  },
+  "shift_accents": {
+   "default": 0,
+   "title": "Shift Accents",
+   "type": "integer"
+  },
+  "humanize": {
+   "default": 0.3,
+   "title": "Humanize",
+   "type": "number"
+  },
+  "seed": {
+   "default": 0,
+   "title": "Seed",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "notes"
+ ],
+ "type": "object"
+}
+```
+
+## `rhythm_euclidean`
+
+Euclidean rhythm pattern (pulses over steps with rotation).
+
+```json
+{
+ "properties": {
+  "pulses": {
+   "title": "Pulses",
+   "type": "integer"
+  },
+  "steps": {
+   "title": "Steps",
+   "type": "integer"
+  },
+  "rotate": {
+   "default": 0,
+   "title": "Rotate",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "pulses",
+  "steps"
+ ],
+ "type": "object"
+}
+```
+
+## `rhythm_generate`
+
+Rhythm part (ritual, four_floor, halftime, cinematic, march, sequencer, polyrhythm, euclidean, sparse) with swing, humanize, ghost notes, fills.
+
+```json
+{
+ "properties": {
+  "kind": {
+   "default": "ritual",
+   "title": "Kind",
+   "type": "string"
+  },
+  "bars": {
+   "default": 4,
+   "title": "Bars",
+   "type": "integer"
+  },
+  "meter": {
+   "default": 4,
+   "title": "Meter",
+   "type": "integer"
+  },
+  "seed": {
+   "default": 0,
+   "title": "Seed",
+   "type": "integer"
+  },
+  "density": {
+   "default": 0.5,
+   "title": "Density",
+   "type": "number"
+  },
+  "swing": {
+   "default": 0.0,
+   "title": "Swing",
+   "type": "number"
+  },
+  "humanize": {
+   "default": 0.3,
+   "title": "Humanize",
+   "type": "number"
+  },
+  "drum_map": {
+   "anyOf": [
+    {
+     "additionalProperties": {
+      "type": "integer"
+     },
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Drum Map"
+  },
+  "fill_last_bar": {
+   "default": true,
+   "title": "Fill Last Bar",
+   "type": "boolean"
+  },
+  "accent_pattern": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "integer"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Accent Pattern"
+  },
+  "timbre_profile": {
+   "anyOf": [
+    {
+     "additionalProperties": true,
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Timbre Profile"
+  },
+  "tempo_bpm": {
+   "default": 90,
+   "title": "Tempo Bpm",
+   "type": "number"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `rhythm_generate_fill`
+
+Fill-in for transitions.
+
+```json
+{
+ "properties": {
+  "length_beats": {
+   "default": 2.0,
+   "title": "Length Beats",
+   "type": "number"
+  },
+  "kind": {
+   "default": "cinematic",
+   "title": "Kind",
+   "type": "string"
+  },
+  "seed": {
+   "default": 0,
+   "title": "Seed",
+   "type": "integer"
+  },
+  "drum_map": {
+   "anyOf": [
+    {
+     "additionalProperties": {
+      "type": "integer"
+     },
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Drum Map"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `rhythm_generate_timbre_aware`
+
+Rhythm using the stored drum TimbreProfile and the discovered drum map of the loaded kit (never assumes GM).
+
+```json
+{
+ "properties": {
+  "kind": {
+   "default": "ritual",
+   "title": "Kind",
+   "type": "string"
+  },
+  "bars": {
+   "default": 4,
+   "title": "Bars",
+   "type": "integer"
+  },
+  "role": {
+   "default": "rhythm",
+   "title": "Role",
+   "type": "string"
+  },
+  "seed": {
+   "default": 0,
+   "title": "Seed",
+   "type": "integer"
+  },
+  "density": {
+   "default": 0.5,
+   "title": "Density",
+   "type": "number"
+  },
+  "tempo_bpm": {
+   "default": 90,
+   "title": "Tempo Bpm",
+   "type": "number"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `scaler_capture_midi`
+
+Capture MIDI produced by Scaler: read the recorded/rendered MIDI on the target track and store it as an editable IR clip.
+
+```json
+{
+ "properties": {
+  "target_track_guid": {
+   "title": "Target Track Guid",
+   "type": "string"
+  },
+  "block": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Block"
+  }
+ },
+ "required": [
+  "target_track_guid"
+ ],
+ "type": "object"
+}
+```
+
+## `scaler_configure_routing`
+
+Create a Scaler track with MIDI routing: source track -> Scaler (MIDI send) and Scaler MIDI out -> target instrument track.
+
+```json
+{
+ "properties": {
+  "source_track_guid": {
+   "title": "Source Track Guid",
+   "type": "string"
+  },
+  "target_track_guid": {
+   "title": "Target Track Guid",
+   "type": "string"
+  }
+ },
+ "required": [
+  "source_track_guid",
+  "target_track_guid"
+ ],
+ "type": "object"
+}
+```
+
+## `scaler_import_harmony`
+
+Prepare harmony for Scaler: per-section chord MIDI (and melody) exported as plain MIDI blocks.
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `scaler_save_state`
+
+Save Scaler's state (REAPER FX chunk + params) to project memory.
+
+```json
+{
+ "properties": {
+  "track_guid": {
+   "title": "Track Guid",
+   "type": "string"
+  },
+  "fx_guid": {
+   "title": "Fx Guid",
+   "type": "string"
+  },
+  "label": {
+   "default": "scaler_state",
+   "title": "Label",
+   "type": "string"
+  }
+ },
+ "required": [
+  "track_guid",
+  "fx_guid"
+ ],
+ "type": "object"
+}
+```
+
+## `scaler_scan_capabilities`
+
+What RMIM can verifiably do with Scaler on this machine.
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `sequence_generate`
+
+Step sequencer (probability, ratchets, octave jumps, accents, direction, gradual mutation).
+
+```json
+{
+ "properties": {
+  "root": {
+   "title": "Root",
+   "type": "string"
+  },
+  "mode": {
+   "title": "Mode",
+   "type": "string"
+  },
+  "bars": {
+   "default": 4,
+   "title": "Bars",
+   "type": "integer"
+  },
+  "steps": {
+   "default": 16,
+   "title": "Steps",
+   "type": "integer"
+  },
+  "rate": {
+   "default": 0.25,
+   "title": "Rate",
+   "type": "number"
+  },
+  "seed": {
+   "default": 0,
+   "title": "Seed",
+   "type": "integer"
+  },
+  "pattern": {
+   "anyOf": [
+    {
+     "items": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Pattern"
+  },
+  "probability": {
+   "default": 1.0,
+   "title": "Probability",
+   "type": "number"
+  },
+  "gate": {
+   "default": 0.7,
+   "title": "Gate",
+   "type": "number"
+  },
+  "mutation": {
+   "default": 0.0,
+   "title": "Mutation",
+   "type": "number"
+  },
+  "ratchet_prob": {
+   "default": 0.0,
+   "title": "Ratchet Prob",
+   "type": "number"
+  },
+  "octave_jump_prob": {
+   "default": 0.0,
+   "title": "Octave Jump Prob",
+   "type": "number"
+  },
+  "direction": {
+   "default": "forward",
+   "title": "Direction",
+   "type": "string"
+  },
+  "accents": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "integer"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Accents"
+  },
+  "octave_base": {
+   "default": 48,
+   "title": "Octave Base",
+   "type": "integer"
+  },
+  "meter": {
+   "default": 4,
+   "title": "Meter",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "root",
+  "mode"
+ ],
+ "type": "object"
+}
+```
+
+## `sequence_polymetric`
+
+Polymetric sequence layers (different step counts phasing).
+
+```json
+{
+ "properties": {
+  "root": {
+   "title": "Root",
+   "type": "string"
+  },
+  "mode": {
+   "title": "Mode",
+   "type": "string"
+  },
+  "layers": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Layers",
+   "type": "array"
+  },
+  "bars": {
+   "default": 8,
+   "title": "Bars",
+   "type": "integer"
+  },
+  "seed": {
+   "default": 0,
+   "title": "Seed",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "root",
+  "mode",
+  "layers"
+ ],
+ "type": "object"
+}
+```
+
+## `sound_design_analyze_timbre`
+
+Render a timbre test on a track (instrument already loaded) and build a TimbreProfile from the real audio.
+
+```json
+{
+ "properties": {
+  "track_guid": {
+   "title": "Track Guid",
+   "type": "string"
+  },
+  "role": {
+   "title": "Role",
+   "type": "string"
+  },
+  "label": {
+   "title": "Label",
+   "type": "string"
+  },
+  "pitch_range": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "integer"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Pitch Range"
+  },
+  "gap_s": {
+   "default": 4.0,
+   "title": "Gap S",
+   "type": "number"
+  }
+ },
+ "required": [
+  "track_guid",
+  "role",
+  "label"
+ ],
+ "type": "object"
+}
+```
+
+## `sound_design_audition_presets`
+
+PRESET_FIRST audition: load each candidate preset, render, profile, score against the spec, pick the best.
+
+```json
+{
+ "properties": {
+  "track_guid": {
+   "title": "Track Guid",
+   "type": "string"
+  },
+  "fx_guid": {
+   "title": "Fx Guid",
+   "type": "string"
+  },
+  "kind": {
+   "title": "Kind",
+   "type": "string"
+  },
+  "candidates": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Candidates",
+   "type": "array"
+  },
+  "role": {
+   "default": "pad",
+   "title": "Role",
+   "type": "string"
+  },
+  "max_candidates": {
+   "default": 4,
+   "title": "Max Candidates",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "track_guid",
+  "fx_guid",
+  "kind",
+  "candidates"
+ ],
+ "type": "object"
+}
+```
+
+## `sound_design_create_patch`
+
+Create a patch (PRESET_FIRST or CUSTOM_SYNTHESIS) — dispatches to audition/refine.
+
+```json
+{
+ "properties": {
+  "track_guid": {
+   "title": "Track Guid",
+   "type": "string"
+  },
+  "fx_guid": {
+   "title": "Fx Guid",
+   "type": "string"
+  },
+  "kind": {
+   "title": "Kind",
+   "type": "string"
+  },
+  "role": {
+   "default": "pad",
+   "title": "Role",
+   "type": "string"
+  },
+  "mode": {
+   "default": "PRESET_FIRST",
+   "enum": [
+    "PRESET_FIRST",
+    "CUSTOM_SYNTHESIS"
+   ],
+   "title": "Mode",
+   "type": "string"
+  },
+  "candidates": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Candidates"
+  }
+ },
+ "required": [
+  "track_guid",
+  "fx_guid",
+  "kind"
+ ],
+ "type": "object"
+}
+```
+
+## `sound_design_create_plan`
+
+Create a timbre plan (spec with measurable targets) for a role and timbre type.
+
+```json
+{
+ "properties": {
+  "role": {
+   "title": "Role",
+   "type": "string"
+  },
+  "kind": {
+   "title": "Kind",
+   "type": "string"
+  },
+  "description": {
+   "default": "",
+   "title": "Description",
+   "type": "string"
+  },
+  "mode": {
+   "default": "PRESET_FIRST",
+   "enum": [
+    "PRESET_FIRST",
+    "CUSTOM_SYNTHESIS"
+   ],
+   "title": "Mode",
+   "type": "string"
+  },
+  "overrides": {
+   "anyOf": [
+    {
+     "additionalProperties": true,
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Overrides"
+  }
+ },
+ "required": [
+  "role",
+  "kind"
+ ],
+ "type": "object"
+}
+```
+
+## `sound_design_find_presets`
+
+Find candidate presets by keywords from the timbre spec among .vstpreset files / REAPER programs.
+
+```json
+{
+ "properties": {
+  "plugin_name": {
+   "title": "Plugin Name",
+   "type": "string"
+  },
+  "kind": {
+   "title": "Kind",
+   "type": "string"
+  },
+  "limit": {
+   "default": 10,
+   "title": "Limit",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "plugin_name",
+  "kind"
+ ],
+ "type": "object"
+}
+```
+
+## `sound_design_refine_patch`
+
+CUSTOM_SYNTHESIS: iterative parameter refinement in small groups with render/analyze/keep-or-revert.
+
+```json
+{
+ "properties": {
+  "track_guid": {
+   "title": "Track Guid",
+   "type": "string"
+  },
+  "fx_guid": {
+   "title": "Fx Guid",
+   "type": "string"
+  },
+  "kind": {
+   "title": "Kind",
+   "type": "string"
+  },
+  "role": {
+   "default": "pad",
+   "title": "Role",
+   "type": "string"
+  },
+  "max_iterations": {
+   "default": 4,
+   "title": "Max Iterations",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "track_guid",
+  "fx_guid",
+  "kind"
+ ],
+ "type": "object"
+}
+```
+
+## `sound_design_save_patch`
+
+Save the current patch state (parameter snapshot + REAPER chunk) and verify that it reloads.
+
+```json
+{
+ "properties": {
+  "track_guid": {
+   "title": "Track Guid",
+   "type": "string"
+  },
+  "fx_guid": {
+   "title": "Fx Guid",
+   "type": "string"
+  },
+  "label": {
+   "title": "Label",
+   "type": "string"
+  }
+ },
+ "required": [
+  "track_guid",
+  "fx_guid",
+  "label"
+ ],
+ "type": "object"
+}
+```
+
+## `transaction_list`
+
+List RMIM transactions.
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `transaction_undo`
+
+Undo the last committed RMIM transaction by compensating actions (reports anything irreversible).
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `transition_analyze`
+
+Analyse two adjacent sections (keys, common tones, density, entering/leaving instruments).
+
+```json
+{
+ "properties": {
+  "from_block": {
+   "title": "From Block",
+   "type": "string"
+  },
+  "to_block": {
+   "title": "To Block",
+   "type": "string"
+  }
+ },
+ "required": [
+  "from_block",
+  "to_block"
+ ],
+ "type": "object"
+}
+```
+
+## `transition_generate`
+
+Realise a transition option in the IR (clips/automation). Audition it in REAPER with project_push_to_reaper before keeping.
+
+```json
+{
+ "properties": {
+  "from_block": {
+   "title": "From Block",
+   "type": "string"
+  },
+  "to_block": {
+   "title": "To Block",
+   "type": "string"
+  },
+  "kind": {
+   "title": "Kind",
+   "type": "string"
+  },
+  "bars": {
+   "default": 2,
+   "title": "Bars",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "from_block",
+  "to_block",
+  "kind"
+ ],
+ "type": "object"
+}
+```
+
+## `transition_generate_automation`
+
+Transition automation only (filter sweep / reverb tail / volume cross-fade).
+
+```json
+{
+ "properties": {
+  "from_block": {
+   "title": "From Block",
+   "type": "string"
+  },
+  "to_block": {
+   "title": "To Block",
+   "type": "string"
+  },
+  "kind": {
+   "default": "filter_sweep",
+   "enum": [
+    "filter_sweep",
+    "reverb_tail",
+    "timbral_morph"
+   ],
+   "title": "Kind",
+   "type": "string"
+  },
+  "bars": {
+   "default": 2,
+   "title": "Bars",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "from_block",
+  "to_block"
+ ],
+ "type": "object"
+}
+```
+
+## `transition_generate_modulation`
+
+Transition by modulation between the sections' scales (pivot / common tone / modal / chromatic / mediant).
+
+```json
+{
+ "properties": {
+  "from_block": {
+   "title": "From Block",
+   "type": "string"
+  },
+  "to_block": {
+   "title": "To Block",
+   "type": "string"
+  },
+  "strategy": {
+   "default": "pivot_chord",
+   "title": "Strategy",
+   "type": "string"
+  },
+  "bars": {
+   "default": 2,
+   "title": "Bars",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "from_block",
+  "to_block"
+ ],
+ "type": "object"
+}
+```
+
+## `transition_suggest`
+
+Several transition options with logic, duration, contrast, harmony changes, parts, automation and emotional effect.
+
+```json
+{
+ "properties": {
+  "from_block": {
+   "title": "From Block",
+   "type": "string"
+  },
+  "to_block": {
+   "title": "To Block",
+   "type": "string"
+  }
+ },
+ "required": [
+  "from_block",
+  "to_block"
+ ],
+ "type": "object"
+}
+```
+
+## `verify_audio`
+
+Verify an audio file: exists, readable, not silent, duration, peak/true peak, clipping.
+
+```json
+{
+ "properties": {
+  "path": {
+   "title": "Path",
+   "type": "string"
+  },
+  "min_duration_s": {
+   "default": 0.5,
+   "title": "Min Duration S",
+   "type": "number"
+  }
+ },
+ "required": [
+  "path"
+ ],
+ "type": "object"
+}
+```
+
+## `verify_automation`
+
+Verify automation lanes of a track against REAPER.
+
+```json
+{
+ "properties": {
+  "track": {
+   "title": "Track",
+   "type": "string"
+  }
+ },
+ "required": [
+  "track"
+ ],
+ "type": "object"
+}
+```
+
+## `verify_change`
+
+Generic verify_change on a plugin parameter: read before -> set -> read after -> compare.
+
+```json
+{
+ "properties": {
+  "track_guid": {
+   "title": "Track Guid",
+   "type": "string"
+  },
+  "fx_guid": {
+   "title": "Fx Guid",
+   "type": "string"
+  },
+  "values": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Values",
+   "type": "array"
+  }
+ },
+ "required": [
+  "track_guid",
+  "fx_guid",
+  "values"
+ ],
+ "type": "object"
+}
+```
+
+## `verify_export`
+
+Verify an export folder (alias of cubase_verify_export).
+
+```json
+{
+ "properties": {
+  "export_root": {
+   "title": "Export Root",
+   "type": "string"
+  }
+ },
+ "required": [
+  "export_root"
+ ],
+ "type": "object"
+}
+```
+
+## `verify_midi`
+
+Verify every IR MIDI track against REAPER's real notes (MIDI_VERIFIED).
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `verify_plugin_state`
+
+Verify a plugin's parameters against a saved snapshot.
+
+```json
+{
+ "properties": {
+  "track_guid": {
+   "title": "Track Guid",
+   "type": "string"
+  },
+  "fx_guid": {
+   "title": "Fx Guid",
+   "type": "string"
+  },
+  "label": {
+   "title": "Label",
+   "type": "string"
+  },
+  "tol": {
+   "default": 0.001,
+   "title": "Tol",
+   "type": "number"
+  }
+ },
+ "required": [
+  "track_guid",
+  "fx_guid",
+  "label"
+ ],
+ "type": "object"
+}
+```
+
+## `verify_project`
+
+Project-level verification: MIDI vs REAPER + musical validation.
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `workflow_compose_from_harmony`
+
+Chord progression -> melody -> counterpoint -> arrangement.
+
+```json
+{
+ "properties": {
+  "chords": {
+   "items": {
+    "type": "string"
+   },
+   "title": "Chords",
+   "type": "array"
+  },
+  "root": {
+   "title": "Root",
+   "type": "string"
+  },
+  "mode": {
+   "title": "Mode",
+   "type": "string"
+  },
+  "style": {
+   "default": "dark_ambient",
+   "title": "Style",
+   "type": "string"
+  },
+  "beats_per_chord": {
+   "default": 4,
+   "title": "Beats Per Chord",
+   "type": "number"
+  },
+  "title": {
+   "default": "From harmony",
+   "title": "Title",
+   "type": "string"
+  },
+  "seed": {
+   "default": 1,
+   "title": "Seed",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "chords",
+  "root",
+  "mode"
+ ],
+ "type": "object"
+}
+```
+
+## `workflow_compose_from_melody`
+
+Melody -> modes -> harmonisations -> counterpoint -> bass -> arrangement -> (optional) REAPER push + verify.
+
+```json
+{
+ "properties": {
+  "notes": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Notes",
+   "type": "array"
+  },
+  "title": {
+   "default": "From melody",
+   "title": "Title",
+   "type": "string"
+  },
+  "style": {
+   "default": "dark_ambient",
+   "title": "Style",
+   "type": "string"
+  },
+  "bars_per_section": {
+   "default": 8,
+   "title": "Bars Per Section",
+   "type": "integer"
+  },
+  "push_to_reaper": {
+   "default": false,
+   "title": "Push To Reaper",
+   "type": "boolean"
+  },
+  "seed": {
+   "default": 1,
+   "title": "Seed",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "notes"
+ ],
+ "type": "object"
+}
+```
+
+## `workflow_compose_from_reference`
+
+Reference (local file) -> style profile -> composition plan -> composition.
+
+```json
+{
+ "properties": {
+  "path": {
+   "title": "Path",
+   "type": "string"
+  },
+  "title": {
+   "default": "From reference",
+   "title": "Title",
+   "type": "string"
+  },
+  "bars": {
+   "default": 64,
+   "title": "Bars",
+   "type": "integer"
+  },
+  "seed": {
+   "default": 1,
+   "title": "Seed",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "path"
+ ],
+ "type": "object"
+}
+```
+
+## `workflow_create_complete_composition`
+
+End-to-end: compose -> validate -> push to REAPER -> verify MIDI -> export for Cubase.
+
+```json
+{
+ "properties": {
+  "title": {
+   "title": "Title",
+   "type": "string"
+  },
+  "style": {
+   "title": "Style",
+   "type": "string"
+  },
+  "root": {
+   "default": "D",
+   "title": "Root",
+   "type": "string"
+  },
+  "mode": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Mode"
+  },
+  "bars": {
+   "default": 64,
+   "title": "Bars",
+   "type": "integer"
+  },
+  "tempo": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Tempo"
+  },
+  "sections": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Sections"
+  },
+  "seed": {
+   "default": 1,
+   "title": "Seed",
+   "type": "integer"
+  },
+  "push_to_reaper": {
+   "default": true,
+   "title": "Push To Reaper",
+   "type": "boolean"
+  },
+  "instruments": {
+   "anyOf": [
+    {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Instruments"
+  },
+  "export": {
+   "default": true,
+   "title": "Export",
+   "type": "boolean"
+  }
+ },
+ "required": [
+  "title",
+  "style"
+ ],
+ "type": "object"
+}
+```
+
+## `workflow_create_full_arrangement`
+
+Full arrangement from a style and a section plan, then validation and (optionally) REAPER push.
+
+```json
+{
+ "properties": {
+  "style": {
+   "title": "Style",
+   "type": "string"
+  },
+  "root": {
+   "default": "D",
+   "title": "Root",
+   "type": "string"
+  },
+  "mode": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Mode"
+  },
+  "bars": {
+   "default": 64,
+   "title": "Bars",
+   "type": "integer"
+  },
+  "title": {
+   "default": "Arrangement",
+   "title": "Title",
+   "type": "string"
+  },
+  "seed": {
+   "default": 1,
+   "title": "Seed",
+   "type": "integer"
+  },
+  "push_to_reaper": {
+   "default": false,
+   "title": "Push To Reaper",
+   "type": "boolean"
+  }
+ },
+ "required": [
+  "style"
+ ],
+ "type": "object"
+}
+```
+
+## `workflow_create_transition`
+
+Create a transition between two blocks: analyse -> options -> realise chosen option.
+
+```json
+{
+ "properties": {
+  "from_block": {
+   "title": "From Block",
+   "type": "string"
+  },
+  "to_block": {
+   "title": "To Block",
+   "type": "string"
+  },
+  "option_index": {
+   "default": 0,
+   "title": "Option Index",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "from_block",
+  "to_block"
+ ],
+ "type": "object"
+}
+```
+
+## `workflow_design_instrument`
+
+Design an instrument for a role: load plugin -> capability scan -> timbre test -> (preset audition | refinement) -> save -> profile.
+
+```json
+{
+ "properties": {
+  "track_guid": {
+   "title": "Track Guid",
+   "type": "string"
+  },
+  "plugin_name": {
+   "title": "Plugin Name",
+   "type": "string"
+  },
+  "role": {
+   "title": "Role",
+   "type": "string"
+  },
+  "kind": {
+   "title": "Kind",
+   "type": "string"
+  },
+  "mode": {
+   "default": "ANALYZE_ONLY",
+   "enum": [
+    "PRESET_FIRST",
+    "CUSTOM_SYNTHESIS",
+    "ANALYZE_ONLY"
+   ],
+   "title": "Mode",
+   "type": "string"
+  }
+ },
+ "required": [
+  "track_guid",
+  "plugin_name",
+  "role",
+  "kind"
+ ],
+ "type": "object"
+}
+```
+
+## `workflow_export_to_cubase`
+
+Export to Cubase (FULL_HYBRID): optional stem render, package, verification, import assistant.
+
+```json
+{
+ "properties": {
+  "render_stems": {
+   "default": false,
+   "title": "Render Stems",
+   "type": "boolean"
+  },
+  "mode": {
+   "default": "FULL_HYBRID",
+   "title": "Mode",
+   "type": "string"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `workflow_generate_timbre_aware_counterpoint`
+
+Timbre-aware counterpoint for a block using measured profiles.
+
+```json
+{
+ "properties": {
+  "block": {
+   "title": "Block",
+   "type": "string"
+  },
+  "role": {
+   "default": "atmospheric_slow",
+   "title": "Role",
+   "type": "string"
+  }
+ },
+ "required": [
+  "block"
+ ],
+ "type": "object"
+}
+```
+
+## `workflow_mix_project`
+
+Mix workflow: render stems -> analyse -> plan -> (optional) apply gains -> render again -> compare.
+
+```json
+{
+ "properties": {
+  "apply": {
+   "default": false,
+   "title": "Apply",
+   "type": "boolean"
+  },
+  "style": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Style"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `workflow_record_and_harmonize`
+
+Record a melody (or pass a synthetic stream), quantize, map to mode, analyse and harmonise.
+
+```json
+{
+ "properties": {
+  "notes": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Notes"
+  },
+  "track_guid": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Track Guid"
+  },
+  "grid": {
+   "default": "1/8",
+   "title": "Grid",
+   "type": "string"
+  },
+  "strength": {
+   "default": 0.8,
+   "title": "Strength",
+   "type": "number"
+  },
+  "map_mode": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Map Mode"
+  },
+  "root": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Root"
+  },
+  "mode": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Mode"
+  },
+  "style": {
+   "default": "dungeon_synth",
+   "title": "Style",
+   "type": "string"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `workflow_refine_composition`
+
+Refinement pass: validate, suggest improvements, regenerate weakest block with a new seed (user parts kept).
+
+```json
+{
+ "properties": {
+  "seed": {
+   "default": 5,
+   "title": "Seed",
+   "type": "integer"
+  }
+ },
+ "type": "object"
+}
+```

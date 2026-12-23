@@ -1,0 +1,9 @@
+mcp>=1.25
+pydantic>=2.7
+mido>=1.3
+numpy>=1.26
+scipy>=1.11
+soundfile>=0.12
+lxml>=5.0
+pytest>=8
+lupa>=2.0  # tests only: runs rmim_ops.lua against the REAPER mock

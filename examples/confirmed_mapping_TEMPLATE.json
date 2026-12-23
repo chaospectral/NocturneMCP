@@ -1,0 +1,7 @@
+{
+  "genre":"symphonic-black","bpm":160,"tuning":"E-standard","solo":"tapping","doubles":2,
+  "palette":{"ready":false,"evidence":"","guitar":"","drums":"","preview_or_kemper":""},
+  "guitar_map":{"confirmed":false,"source":"fill exact installed library, version, TACT preset, verified channel 1","articulations":{}},
+  "drum_map":{"confirmed":false,"source":"fill exact EZX kit, EZdrummer version, MIDI Mapping Layout, channel 10","notes":{}},
+  "sections":[{"name":"Riff","bars":8,"pattern":"riff","root":40,"scale":"phrygian"},{"name":"Tap solo","bars":8,"pattern":"solo","root":40,"scale":"harmonic-minor"}]
+}

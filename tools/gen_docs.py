@@ -1,0 +1,26 @@
+"""Regenerate docs/MCP_TOOLS.md and docs/API_REFERENCE.md from the Tool Registry."""
+import json, os, sys, tempfile
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+os.environ.setdefault("RMIM_HOME", tempfile.mkdtemp())
+from rmim.config import Config  # noqa: E402
+from rmim.gateway.server import build  # noqa: E402
+from rmim import registry  # noqa: E402
+
+build(Config(home=os.environ["RMIM_HOME"], reaper_daemon_root=None))
+R = registry.REGISTRY
+cats = {}
+for s in R.values():
+    cats.setdefault(s.category, []).append(s)
+lines = ["# MCP_TOOLS — RMIM operations\n", f"Total operations: **{len(R)}**, direct tools: **{sum(s.high_level for s in R.values())} + 3 discovery tools**.\n"]
+for c in sorted(cats):
+    lines.append(f"\n## {c}\n\n| Operation | Direct | REAPER | Summary |\n|---|---|---|---|")
+    for s in sorted(cats[c], key=lambda x: x.name):
+        lines.append(f"| `{s.name}` | {'✔' if s.high_level else ''} | {'mutates' if s.mutates_reaper else ('reads' if s.needs_reaper else '')} | {s.summary} |")
+(ROOT / "docs" / "MCP_TOOLS.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+api = ["# API_REFERENCE — JSON Schemas of all RMIM operations\n"]
+for n in sorted(R):
+    api.append(f"\n## `{n}`\n\n{R[n].summary}\n\n```json\n{json.dumps(R[n].schema(), indent=1)}\n```")
+(ROOT / "docs" / "API_REFERENCE.md").write_text("\n".join(api) + "\n", encoding="utf-8")
+print("ok", len(R))

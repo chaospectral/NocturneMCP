@@ -1,0 +1,15 @@
+{
+ "genre":"symphonic-black","bpm":164,"tuning":"E-standard","doubles":2,"solo":"tapping","seed":42,
+ "sections":[
+  {"name":"A Intro","bars":4,"pattern":"intro","root":40,"scale":"minor"},
+  {"name":"B Tremolo","bars":8,"pattern":"riff","root":40,"scale":"phrygian"},
+  {"name":"C Tapping","bars":8,"pattern":"solo","root":47,"scale":"harmonic-minor"},
+  {"name":"D Return","bars":8,"pattern":"return","root":40,"scale":"minor"}
+ ],
+ "guitar_tracks":{
+  "Rhythm L":{"instrument":"hydra","tuning":[30,35,40,45,50,55,59,64],"virtual_take":"separate Hydra instance"},
+  "Rhythm R":{"instrument":"odin3","tuning":[30,35,40,45,50,55,59,64],"virtual_take":"separate Odin instance"},
+  "Melodic Counterpoint":{"instrument":"odin3","tuning":[30,35,40,45,50,55,59,64]},
+  "Lead Tapping Solo":{"instrument":"custom","tuning":[25,30,35,40,45,50,55,59,64]}
+ }
+}

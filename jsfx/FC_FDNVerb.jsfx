@@ -1,0 +1,103 @@
+desc:FC FDN Reverb (8-line feedback delay network, exact RT60, dark/cold voicing) [RMIM / Frozen Cathedral]
+//tags: reverb
+//author: RMIM (generated for Konstantin's FROZEN CATHEDRAL studio)
+// 8 delay lines, Householder feedback matrix, per-line two-band loss set from RT60 (low/mid) and HF ratio,
+// 4 input diffusers, slow delay modulation, pre-delay, low/high cut on the wet signal. Intended 100% wet on returns.
+
+slider1:decay=6<0.3,30,0.01>Decay RT60 (s)
+slider2:hf_ratio=0.45<0.1,1,0.01>HF decay ratio (RT60 at high cut / RT60)
+slider3:predelay=40<0,250,1>Pre-delay (ms)
+slider4:size=0.8<0.2,1.5,0.01>Size
+slider5:diffuse=0.7<0,0.85,0.01>Input diffusion
+slider6:mod_depth=0.3<0,1,0.01>Modulation depth
+slider7:mod_rate=0.25<0.02,2,0.01>Modulation rate (Hz)
+slider8:locut=180<20,1000,1>Wet low cut (Hz)
+slider9:hicut=5500<1000,16000,10>Wet high cut (Hz)
+slider10:damp_f=3000<500,12000,10>Damping crossover (Hz)
+slider11:width=1<0,1,0.01>Width
+slider12:wet_db=0<-60,6,0.1>Wet (dB)
+slider13:dry_db=-120<-120,6,0.1>Dry (dB, -120 = off)
+
+@init
+ext_noinit = 1;
+NL = 8; MAXL = 16384;
+dl = 0;            // 8 * 16384
+dw = 140000;       // write positions
+lp = 140100;       // damping state
+bl = 140200;       // base lengths
+gl = 140300;       // low gain
+gh = 140400;       // high gain
+fbin = 140500;     // outputs
+pdb = 150000; PDL = 16384;
+ad = 170000; ADL = 2048;   // 4 diffusers
+adw = 179000;
+memset(0, 0, 180000);
+bl[0] = 1433; bl[1] = 1601; bl[2] = 1867; bl[3] = 2053; bl[4] = 2251; bl[5] = 2399; bl[6] = 2663; bl[7] = 2851;
+adlen = 179100; adlen[0] = 142; adlen[1] = 107; adlen[2] = 379; adlen[3] = 277;
+pdw = 0; mph = 0; hl = 0; hr = 0; ll = 0; lr = 0;
+
+function calc() local(i, L, ln) (
+  sc = size * srate / 44100;
+  dcoef = exp(-2 * $pi * damp_f / srate);
+  i = 0;
+  loop(NL,
+    L = bl[i] * sc;
+    ln = L / srate;
+    gl[i] = 10 ^ (-3 * ln / decay);
+    gh[i] = 10 ^ (-3 * ln / (decay * hf_ratio));
+    i += 1;
+  );
+  pd = min(PDL - 2, floor(predelay * 0.001 * srate));
+  lc = exp(-2 * $pi * locut / srate);
+  hc = exp(-2 * $pi * hicut / srate);
+  wg = 10 ^ (wet_db / 20);
+  dg = (dry_db <= -119.9) ? 0 : (10 ^ (dry_db / 20));
+  md = mod_depth * 0.0012 * srate;
+);
+calc();
+
+@slider
+calc();
+
+@sample
+in = (spl0 + spl1) * 0.5;
+pdb[pdw] = in; rp = pdw - pd; (rp < 0) ? (rp += PDL;); x = pdb[rp]; pdw = (pdw + 1) % PDL;
+// input diffusion (series allpasses)
+k = 0;
+loop(4,
+  b = ad + k * ADL; w = adw[k]; rd = w - adlen[k]; (rd < 0) ? (rd += ADL;);
+  bo = b[rd]; v = x + diffuse * bo; b[w] = v; x = bo - diffuse * v; adw[k] = (w + 1) % ADL;
+  k += 1;
+);
+mph += mod_rate / srate; (mph >= 1) ? (mph -= 1;);
+// read lines
+sum = 0; i = 0;
+loop(NL,
+  L = bl[i] * sc + md * sin(2 * $pi * (mph + i * 0.125));
+  w = dw[i]; rp = w - L; (rp < 0) ? (rp += MAXL;);
+  ri = floor(rp); fr = rp - ri; ri2 = (ri + 1) % MAXL;
+  b = dl + i * MAXL;
+  o = b[ri] * (1 - fr) + b[ri2] * fr;
+  // two-band loss: split by one-pole lowpass at damp_f
+  lp[i] = o + dcoef * (lp[i] - o);
+  lo = lp[i]; hi = o - lo;
+  o = lo * gl[i] + hi * gh[i];
+  fbin[i] = o; sum += o;
+  i += 1;
+);
+hh = sum * 0.25;   // Householder: y_i = x_i - 2/N * sum
+i = 0;
+loop(NL,
+  w = dw[i]; b = dl + i * MAXL;
+  b[w] = fbin[i] - hh + x * ((i % 2) ? 0.5 : -0.5);
+  dw[i] = (w + 1) % MAXL;
+  i += 1;
+);
+oL = fbin[0] + fbin[2] + fbin[4] + fbin[6];
+oR = fbin[1] + fbin[3] + fbin[5] + fbin[7];
+mid = (oL + oR) * 0.5; sid = (oL - oR) * 0.5 * width;
+oL = mid + sid; oR = mid - sid;
+hl = oL + lc * (hl - oL); oL = oL - hl; hr = oR + lc * (hr - oR); oR = oR - hr;
+ll = oL + hc * (ll - oL); oL = ll; lr = oR + hc * (lr - oR); oR = lr;
+spl0 = spl0 * dg + oL * wg * 0.35;
+spl1 = spl1 * dg + oR * wg * 0.35;

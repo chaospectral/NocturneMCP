@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "rmim": {
+      "command": "{{RMIM_HOME_JSON}}\\.venv\\Scripts\\python.exe",
+      "args": ["-m", "rmim.gateway.server"],
+      "env": {
+        "RMIM_CONFIG": "{{RMIM_HOME_JSON}}\\config\\rmim.json"
+      }
+    }
+  }
+}

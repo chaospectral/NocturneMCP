@@ -1,0 +1,7 @@
+{
+  "genre":"symphonic-black","bpm":160,"tuning":"E-standard","solo":"tapping","doubles":2,"drum_mode":"groove",
+  "sections":[
+    {"name":"Riff","bars":8,"pattern":"riff","root":40,"scale":"phrygian","groove_file":"my_exported_groove.mid","groove_channel":9,"groove_bars":2},
+    {"name":"Solo","bars":8,"pattern":"solo","root":40,"scale":"harmonic-minor","groove_file":"my_exported_solo_groove.mid","groove_channel":9,"groove_bars":4}
+  ]
+}

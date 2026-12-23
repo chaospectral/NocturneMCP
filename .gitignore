@@ -1,0 +1,17 @@
+# runtime data and audio: never versioned
+workspace/
+renders/
+studio/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+*.log
+*.sqlite*
+*.zip
+# manual pre-git backups
+backup_before_*/
+# machine-local
+config/rmim.json
+config/clients/

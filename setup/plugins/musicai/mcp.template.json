@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "musicai": {
+      "command": "{{MUSICAI_HOME_JSON}}\\servers\\musicai\\.venv\\Scripts\\python.exe",
+      "args": ["{{MUSICAI_HOME_JSON}}\\servers\\musicai\\server.py"],
+      "env": {
+        "MUSICAI_HOME": "{{MUSICAI_HOME_JSON}}",
+        "MUSICAI_OUTPUT": "{{MUSICAI_HOME_JSON}}\\midi\\generated",
+        "MUSICAI_BRIDGES": "{{MUSICAI_HOME_JSON}}\\servers\\musicai\\bridges.json",
+        "MUSICAI_LOG_DIR": "{{MUSICAI_HOME_JSON}}\\logs",
+        "MUSICAI_CATALOG": "{{MUSICAI_HOME_JSON}}\\presets\\catalog\\instruments.json",
+        "MUSICAI_CLIENT": "claude-desktop",
+        "PYTHONUTF8": "1"
+      }
+    }
+  }
+}

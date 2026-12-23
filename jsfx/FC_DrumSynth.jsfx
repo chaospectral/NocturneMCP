@@ -1,0 +1,91 @@
+desc:FC Cold Drum Machine (synth kick/snare/hats/toms) [RMIM / Frozen Cathedral]
+//tags: instrument drum synthesizer
+//author: RMIM (generated for Konstantin's FROZEN CATHEDRAL studio)
+// GM-style map: 36 kick, 38 snare, 42 closed hat, 46 open hat, 45/47/50 toms.
+// Outputs 1/2 = full kit, 3/4 = snare only (for the Long Snare Hall send).
+
+slider1:k_tune=48<30,80,0.1>Kick pitch (Hz)
+slider2:k_decay=380<80,1200,1>Kick decay (ms)
+slider3:k_click=0.25<0,1,0.01>Kick click
+slider4:s_tune=185<120,300,1>Snare tone (Hz)
+slider5:s_decay=230<60,800,1>Snare noise decay (ms)
+slider6:s_tone=0.35<0,1,0.01>Snare tone/noise
+slider7:s_color=1900<600,6000,10>Snare noise colour (Hz)
+slider8:h_decay=45<10,200,1>Closed hat decay (ms)
+slider9:oh_decay=320<80,1500,1>Open hat decay (ms)
+slider10:h_color=8000<3000,14000,10>Hat colour (Hz)
+slider11:t_decay=420<100,1500,1>Tom decay (ms)
+slider12:k_lvl=0<-24,6,0.1>Kick level (dB)
+slider13:s_lvl=-2<-24,6,0.1>Snare level (dB)
+slider14:h_lvl=-10<-24,6,0.1>Hats level (dB)
+slider15:t_lvl=-4<-24,6,0.1>Toms level (dB)
+slider16:out_db=-6<-24,6,0.1>Output (dB)
+
+in_pin:none
+out_pin:Kit L
+out_pin:Kit R
+out_pin:Snare L
+out_pin:Snare R
+
+@init
+ext_noinit = 1;
+kph = 0; kenv = 0; kpe = 0; kcl = 0;
+sph = 0; senv = 0; snz = 0; tenv1 = 0;
+henv = 0; ohenv = 0; hz1 = 0; hz2 = 0; hy = 0;
+tph = 0; tenv = 0; tf = 100;
+sb1 = 0; sb2 = 0; seed = 1;
+function rn() ( seed = (seed * 1103515245 + 12345) % 2147483648; seed / 1073741824 - 1; );
+function db2(x) ( 10 ^ (x / 20); );
+
+@slider
+kd = exp(-1 / (k_decay * 0.001 * srate));
+kpd = exp(-1 / (0.035 * srate));
+kcd = exp(-1 / (0.003 * srate));
+sdt = exp(-1 / (0.11 * srate));
+sdn = exp(-1 / (s_decay * 0.001 * srate));
+hd = exp(-1 / (h_decay * 0.001 * srate));
+ohd = exp(-1 / (oh_decay * 0.001 * srate));
+td = exp(-1 / (t_decay * 0.001 * srate));
+// snare noise band-pass (state variable), hat high-pass one-pole
+sf = 2 * sin($pi * min(s_color, srate * 0.2) / srate); sq = 0.6;
+hc = exp(-2 * $pi * h_color / srate);
+kl = db2(k_lvl); sl = db2(s_lvl); hl = db2(h_lvl); tl = db2(t_lvl); go = db2(out_db);
+
+@block
+while (midirecv(ofs, m1, m2, m3)) (
+  (((m1 & 240) == 144) && (m3 > 0)) ? (
+    v = m3 / 127;
+    (m2 == 36) ? ( kenv = v; kpe = 1; kcl = v * k_click; kph = 0; );
+    (m2 == 38) ? ( senv = v; tenv1 = v; sph = 0; );
+    (m2 == 42) ? ( henv = v; ohenv = 0; );
+    (m2 == 46) ? ( ohenv = v; );
+    ((m2 == 45) || (m2 == 47) || (m2 == 50)) ? (
+      tenv = v; tph = 0; tf = (m2 == 45) ? 92 : ((m2 == 47) ? 118 : 150);
+    );
+  );
+  midisend(ofs, m1, m2, m3);
+);
+
+@sample
+// kick: sine with pitch envelope + click
+f = k_tune * (1 + 2.2 * kpe);
+kph += f / srate; (kph >= 1) ? (kph -= 1;);
+k = sin(2 * $pi * kph) * kenv + rn() * kcl * 0.6;
+kenv *= kd; kpe *= kpd; kcl *= kcd;
+// snare: tone + band-passed noise
+sph += s_tune * (1 + 0.15 * tenv1) / srate; (sph >= 1) ? (sph -= 1;);
+nz = rn();
+hp = nz - sb1 * sq - sb2; bp = sf * hp + sb1; lp = sf * bp + sb2; sb1 = bp; sb2 = lp;
+s = (sin(2 * $pi * sph) * tenv1 * s_tone + bp * senv * (1 - s_tone) * 1.4);
+tenv1 *= sdt; senv *= sdn;
+// hats: high-passed noise
+n2 = rn(); hz1 = n2 + hc * (hz1 - n2); hh = n2 - hz1;
+h = hh * (henv + ohenv * 0.8);
+henv *= hd; ohenv *= ohd;
+// toms
+tph += tf * (1 + 0.4 * tenv) / srate; (tph >= 1) ? (tph -= 1;);
+t = sin(2 * $pi * tph) * tenv; tenv *= td;
+kit = k * kl + s * sl + t * tl;
+spl0 = (kit + h * hl * 0.9) * go;
+spl1 = (kit + h * hl * 1.1) * go;
+spl2 = s * sl * go; spl3 = spl2;

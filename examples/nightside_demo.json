@@ -1,0 +1,10 @@
+{
+  "genre":"symphonic-black","bpm":164,"tuning":"E-standard","frets":24,"seed":42,"doubles":2,"solo":"tapping","drum_mode":"generated",
+  "sections":[
+    {"name":"A Intro","bars":4,"pattern":"intro","root":40,"scale":"minor"},
+    {"name":"B Tremolo","bars":8,"pattern":"riff","root":40,"scale":"phrygian"},
+    {"name":"C Tapping Solo","bars":8,"pattern":"solo","root":47,"scale":"harmonic-minor"},
+    {"name":"D Return","bars":8,"pattern":"return","root":40,"scale":"minor"},
+    {"name":"E Outro","bars":4,"pattern":"outro","root":40,"scale":"minor"}
+  ]
+}
