@@ -201,7 +201,8 @@ class RMIMService:
         if rules:
             out["cubase_rules"] = {"chords_track": rules["chords_track"], "clips_split": rules["clips_split"],
                                    "split_midi_at_bars": rules["arranger"]["split_midi_at_bars"],
-                                   "chord_track_scales": [{"bars": [s["start_bar"][0], s["end_bar"][0]], "root": s["cubase_root"], "scale": s["cubase_scale"]}
+                                   "chord_track_scales": [{"bars": [s["start_bar"][0], s["end_bar"][0]], "root": s["cubase_root"], "scale": s["cubase_scale"],
+                                                           **({"check": s["note"]} if s["note"] else {})}
                                                           for s in rules["scale_plan"]]}
         return out
 

@@ -17,10 +17,13 @@ from ..theory.core import CHORD_TEMPLATES, MODES, mode_intervals
 CHORDS_TRACK_NAME = "CHORDS to Cubase (muted)"
 CHORDS_ROLE = "harmony_guide"
 
-# Cubase 16 scale-type labels (as shown in the Chord Track scale list)
+# Cubase 16 scale-type labels exactly as stored in the program ("Myxolydian" is Steinberg's spelling)
 CUBASE_SCALE = {"major": "Major", "ionian": "Major", "natural_minor": "Aeolian (nat. minor)", "aeolian": "Aeolian (nat. minor)",
                 "minor": "Aeolian (nat. minor)", "harmonic_minor": "Harmonic Minor", "melodic_minor": "Melodic Minor",
-                "dorian": "Dorian", "phrygian": "Phrygian", "lydian": "Lydian", "mixolydian": "Mixolydian", "locrian": "Locrian"}
+                "dorian": "Dorian", "phrygian": "Phrygian", "lydian": "Lydian", "mixolydian": "Myxolydian", "locrian": "Locrian",
+                "whole_tone": "Whole Tone"}
+# Cubase also lists Pentatonic, Hungarian, Hungarian 2, Oriental, Arabian, Persian, Blues 1-3 ... Their notes are not documented,
+# so RMIM never claims a match with them: such modes get the nearest scale above, `exact: False` and the list of notes to compare.
 MIN_TAIL = .05  # beats: a shorter rest of a note behind a part boundary is trimmed, not written as a new note
 # candidates tried when the base mode does not contain all chord tones (closest first is decided by distance)
 CANDIDATES = ["natural_minor", "dorian", "phrygian", "harmonic_minor", "melodic_minor", "major", "mixolydian", "lydian", "locrian"]
@@ -95,14 +98,14 @@ def ensure_chords_track(prj: Project) -> Track:
 
 
 # ---------------------------------------------------------------------------- rule 2
-def _base(prj: Project, blk) -> tuple[int, str]:
+def _base(prj: Project, blk) -> tuple[int, str] | None:
     if blk is not None and blk.tonal_center is not None and blk.mode:
         return blk.tonal_center % 12, blk.mode
     at = blk.start if blk is not None else 0.0
     sc = next((s for s in prj.scales if s.start - 1e-6 <= at < s.end), prj.scales[0] if prj.scales else None)
     if sc:
         return sc.root_pc % 12, sc.mode
-    raise ValueError("no tonal centre: set block.tonal_center/mode or project scales")
+    return None  # reported in the plan as a manual step; it must not stop a push or an export
 
 
 def choose_mode(root: int, base_mode: str, pcs: set[int]) -> str:
@@ -118,29 +121,55 @@ def choose_mode(root: int, base_mode: str, pcs: set[int]) -> str:
     return min(ok, key=lambda m: (len(set(MODES[m]) ^ base), CANDIDATES.index(m)))
 
 
+def cubase_label(root: int, mode: str, pcs: set[int]) -> tuple[str, bool]:
+    """(Cubase scale name, exact). Without an exact name: the nearest named scale, preferring one that contains the chord."""
+    if mode in CUBASE_SCALE:
+        return CUBASE_SCALE[mode], True
+    want = set(mode_intervals(mode))
+    rel = {(p - root) % 12 for p in pcs}
+    best = min(CUBASE_SCALE, key=lambda m: (not rel <= set(mode_intervals(m)), len(set(mode_intervals(m)) ^ want)))
+    return CUBASE_SCALE[best], False
+
+
+def _names(pcs) -> str:
+    return " ".join(PC_NAMES_SHARP[p] for p in pcs)
+
+
 def scale_plan(prj: Project) -> list[dict[str, Any]]:
-    """Explicit Cubase Chord Track scale events (Automatic Scales OFF), merged where consecutive spans agree."""
+    """Explicit Cubase Chord Track scale events (Automatic Scales OFF), merged where consecutive spans agree.
+    `exact` is False when Cubase has no such scale or the chord has notes outside it; `note` then says what to check."""
     spans = []
     blocks = sorted(prj.blocks, key=lambda b: b.start) or [None]
     for b in blocks:
-        root, base_mode = _base(prj, b)
+        base = _base(prj, b)
         chords = _block_chords(prj, b) if b is not None else sorted(prj.harmony, key=lambda h: h.start)
         for c in chords:
-            m = choose_mode(root, base_mode, _chord_pcs(c))
-            spans.append({"start": c.start, "end": c.start + c.duration, "root_pc": root, "mode": m, "chord": c.symbol})
+            sp = {"start": c.start, "end": c.start + c.duration, "chord": c.symbol, "root_pc": None, "mode": None, "cubase_scale": None,
+                  "exact": False, "scale_pcs": [], "outside_pcs": [], "note": "no tonal centre in this section: choose the scale by hand"}
+            if base:
+                root, pcs = base[0], _chord_pcs(c)
+                m = choose_mode(root, base[1], pcs)
+                scale = [(root + i) % 12 for i in mode_intervals(m)]
+                label, exact = cubase_label(root, m, pcs)
+                outside = sorted(pcs - set(scale))
+                note = "" if exact else f"Cubase has no confirmed name for {m} ({_names(scale)}); {label} is the nearest"
+                if outside:
+                    note = (note + "; " if note else "") + f"{c.symbol}: {_names(outside)} outside the scale"
+                sp.update(root_pc=root, mode=m, cubase_scale=label, exact=exact and not outside, scale_pcs=scale, outside_pcs=outside, note=note)
+            spans.append(sp)
     merged: list[dict] = []
-    for s in spans:
-        if merged and merged[-1]["root_pc"] == s["root_pc"] and merged[-1]["mode"] == s["mode"] and abs(merged[-1]["end"] - s["start"]) < 1e-6:
-            merged[-1]["end"] = s["end"]
-            merged[-1]["chords"].append(s["chord"])
+    for sp in spans:
+        last = merged[-1] if merged else None
+        if last and all(last[k] == sp[k] for k in ("root_pc", "mode", "cubase_scale", "note")) and abs(last["end"] - sp["start"]) < 1e-6:
+            last["end"] = sp["end"]
+            last["chords"].append(sp["chord"])
         else:
-            merged.append({**{k: s[k] for k in ("start", "end", "root_pc", "mode")}, "chords": [s["chord"]]})
+            merged.append({**{k: v for k, v in sp.items() if k != "chord"}, "chords": [sp["chord"]]})
     tm = prj.tempo_map
     for m in merged:
         m["start_bar"] = tm.beat_to_bar(m["start"])
         m["end_bar"] = tm.beat_to_bar(m["end"])
-        m["cubase_root"] = PC_NAMES_SHARP[m["root_pc"]]
-        m["cubase_scale"] = CUBASE_SCALE.get(m["mode"], m["mode"])
+        m["cubase_root"] = None if m["root_pc"] is None else PC_NAMES_SHARP[m["root_pc"]]
     return merged
 
 
@@ -219,7 +248,11 @@ def cubase_steps_md(prj: Project) -> str:
          "| Такты | Root | Scale (Cubase) | Аккорды |", "|---|---|---|---|"]
     for s in sp:
         a, z = s['start_bar'][0], s['end_bar'][0] - (1 if s['end_bar'][1] == 0 else 0)
-        L.append(f"| {a if a >= z else f'{a}–{z}'} | {s['cubase_root']} | {s['cubase_scale']} | {' '.join(s['chords'])} |")
+        L.append(f"| {a if a >= z else f'{a}–{z}'} | {s['cubase_root'] or '—'} | {s['cubase_scale'] or 'задать вручную'} | {' '.join(s['chords'])} |")
+    todo = [s for s in sp if s["note"]]
+    if todo:
+        L += ["", "Проверить вручную (точного имени лада в Cubase нет или аккорд выходит за лад):"]
+        L += [f"- такт {s['start_bar'][0]}: {s['note']}" for s in todo]
     L += ["", "## 3. Arranger Track и разрезы MIDI", "", "| Часть | Такты | Аккорды |", "|---|---|---|"]
     for p in ap["parts"]:
         L.append(f"| {p['event_name']} | {p['start_bar']}–{p['end_bar'] - 1} | {p['chords']} |")

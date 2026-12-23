@@ -181,6 +181,9 @@ def export(prj: Project, out_root: str | Path, mode: str = "EDITABLE_PRODUCTION"
             (root / "13_Cubase_Import" / "Cubase_Steps.md").write_text(cubase_rules.cubase_steps_md(prj), encoding="utf-8")
             reg(root / "13_Cubase_Import" / "Cubase_Steps.md", "cubase_steps")
             report["manual_restore_required"].append(f"press Mute on '{cubase_rules.CHORDS_TRACK_NAME}' after the MIDI import: MIDI files cannot store mute")
+            loose = [x for x in rules["scale_plan"] if x["note"]]
+            if loose:
+                report["manual_restore_required"].append(f"{len(loose)} scale event(s) without an exact Cubase scale: see Cubase_Steps.md")
             report["manual_restore_required"].append("Cubase Chord Track: Create Chord Events from the muted 'CHORDS to Cubase (muted)' track "
                                                       "(Include Bass Notes + Tensions), then Automatic Scales OFF and scales from "
                                                       "Cubase_Chord_Track_Scales.json — see 13_Cubase_Import/Cubase_Steps.md")
