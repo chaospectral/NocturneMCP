@@ -6,6 +6,7 @@
    automation require manual steps (exact checklist generated). No GUI automation of Cubase is performed.
 2. **Plugin internals:** only parameters a plugin publishes are reachable. Falcon (program tree), Omnisphere (patch browser,
    unmapped automation), HALion zone editing and Scaler's internal chord logic are not controllable from the host.
+   (An open Scaler window can be worked with since 0.7.0, with its own limits: `SCALER_REPORT_RU.md`.)
    Padshop/Arturia factory presets are not enumerated by REAPER; RMIM searches `.vstpreset` files.
 3. **Presets:** a REAPER FX chunk is REAPER-only and is labelled as such. A `.vstpreset` is copied only if one exists.
 4. **Audio key/chord recognition** from mixed audio is a hint (overtones bias chroma); tempo of ambient material has

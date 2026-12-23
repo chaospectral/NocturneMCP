@@ -15,8 +15,9 @@ from .verify.engine import Level, VerificationResult, verify_envelope, verify_pa
 
 
 from .production import Production
+from .scaler.ops import ScalerOps
 
-class RMIMServiceExt(Production, RMIMService):
+class RMIMServiceExt(ScalerOps, Production, RMIMService):
     # ================================================================== arrangement.*
     @op("arrangement", "Create a full arrangement (form A/B/C/D…, intensity curve, instrument entries/exits, transitions) — alias of composition_generate with an explicit section plan.",
         high_level=True)

@@ -38,15 +38,18 @@ MODES: dict[str, tuple[int, ...]] = {
     "major_pentatonic": (0, 2, 4, 7, 9),
     "dorian_b2": (0, 1, 3, 5, 7, 9, 10),
     "lydian_dominant": (0, 2, 4, 6, 7, 9, 10),
+    "neapolitan_minor": (0, 1, 3, 5, 7, 8, 11),
+    "double_harmonic_minor": (0, 2, 3, 6, 7, 8, 11),  # another name of the hungarian minor
 }
 # Canonical names (aliases collapse onto these in reports)
-CANONICAL = {"ionian": "major", "aeolian": "natural_minor", "minor": "natural_minor"}
+CANONICAL = {"ionian": "major", "aeolian": "natural_minor", "minor": "natural_minor",
+             "double_harmonic_minor": "hungarian_minor"}
 
 # Modes that carry a "characteristic" degree that should be emphasised by melody/harmony
 CHARACTERISTIC_DEGREE = {
     "phrygian": 1, "dorian": 9, "lydian": 6, "mixolydian": 10, "locrian": 6,
     "harmonic_minor": 11, "phrygian_dominant": 1, "hungarian_minor": 6, "double_harmonic": 1,
-    "melodic_minor": 9,
+    "melodic_minor": 9, "neapolitan_minor": 1, "double_harmonic_minor": 6,
 }
 
 _USER_MODES: dict[str, tuple[int, ...]] = {}
@@ -290,7 +293,7 @@ def roman_numeral(chord: Chord, scale: Scale) -> str:
         acc = ""
         if rel not in major:
             acc = "b" if (rel + 1) % 12 in major else "#"
-        txt = acc + numerals[deg if scale.size == 7 else major.index(rel) if rel in major else deg]
+        txt = acc + numerals[deg if scale.size == 7 else major.index(rel) if rel in major else major.index((rel + 1) % 12)]
     minorish = chord.quality.startswith("m") and not chord.quality.startswith("maj")
     if minorish or chord.quality in ("dim", "dim7", "m7b5"):
         txt = txt.lower()

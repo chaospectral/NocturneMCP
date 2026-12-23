@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## 0.7.0 — 2026-12-23
+Scaler Intelligence Engine: RMIM works inside a Scaler 3 that is already open and proves every change by reading it back.
+* 31 new `scaler_*` operations; `scaler_compose` is a direct tool, the rest go through `rmim_call`. The five REAPER-based ones are unchanged.
+* Writing: chords to the Main Track, alternatives to empty Sketch lanes, exact voices to User Tracks. Reading: Scaler's own MIDI export.
+* Three harmony variants, three modulations (Seamless, Dark Cinematic, Abyssal), ten voice-leading modes, species/free/imitative counterpoint, scores with reasons.
+* Versions, conflict detection, rollback; `VERIFIED_IN_SCALER` only after a note-by-note comparison.
+* DMPS mode `/scaler`; `scripts/install_scaler.ps1 -DryRun`, `scaler_doctor.ps1`, `rollback_scaler.ps1`.
+* Verified with the standalone Scaler 3.4.0 and, for chords, exact voices and rollback, with the plug-in in Cubase 16 Pro: see `SCALER_REPORT_RU.md`.
+* Fixed: Roman numerals in whole-tone, chromatic and other scales without seven degrees.
+
 ## 0.6.0 — 2026-12-23
 RMIM refines the project that is open in Cubase: no REAPER, no export or import by hand.
 * `cubase_live_open`: reads notes, controllers, tempo and markers of the open project; the next call takes over edits made in Cubase.

@@ -56,3 +56,8 @@ that the Cubase-side import is verified only after `cubase_compare_projects` on 
 
 ## Honesty limits
 Audio key detection is a hint; plugin internals that are not published as parameters are unreachable; no .cpr is created.
+
+## Inside Scaler 3 (mode /scaler)
+Only when the user asks to work in Scaler itself. `scaler_compose` is direct, the other `scaler_*` operations go through `rmim_call`:
+`scaler_connect` -> plan -> show three variants -> the user's yes -> the same operation with `confirm=true`. Report the returned status literally;
+only `VERIFIED_IN_SCALER` means it is there. Undo: `scaler_rollback`. An open Cubase is allowed in this mode only.

@@ -43,7 +43,14 @@ Report these in Cubase as manual steps unless they were done and verified.
    = SWS Region Playlist "Arranger Chain 1" (verified by save/reload). Manage parts with arranger_edit_reaper
    (duplicate/move/delete/reorder with all content); never edit a user's own project without being asked.
 5) Colours: tracks by role (mixer strips follow), items shaded by part, regions by part (arranger_setup_in_reaper,
-   reaper_colorize). Use sws_info for SWS action names; never guess command IDs."""
+   reaper_colorize). Use sws_info for SWS action names; never guess command IDs.
+DMPS mode /scaler (only when the user asks to work INSIDE Scaler 3). scaler_compose is a direct tool; every other scaler_* operation goes through
+rmim_call(name, args), schema via rmim_describe. scaler_connect to the Scaler window that is already open (Cubase may stay
+open in this mode only; the closed-Cubase rule of the REAPER route is unchanged). Order: PLAN (scaler_compose, scaler_plan_modulation,
+scaler_reharmonize, scaler_generate_counterpoint...) -> PREVIEW (show the variants, let the user choose) -> APPLY with confirm=true only after the
+user's yes -> READBACK -> VERIFY (done by the operation). Fill the structured task yourself from the user's words; explicit user values override
+genre defaults. Report the returned status literally: PLAN_ONLY, VERIFIED_IN_SCALER, EXPORTED_MIDI_ONLY, MANUAL_ACTION_REQUIRED or FAILED. MIDI in
+Cubase or in a file is not a result inside Scaler. While SIE writes, the user must not touch Scaler nor switch windows while tracks are made. Undo: scaler_rollback."""
 
 log = logging.getLogger("rmim")
 
@@ -139,6 +146,14 @@ def build(cfg: Config | None = None, bridge=None) -> tuple[Any, RMIMServiceExt]:
         return ("Export the current project with workflow_export_to_cubase (FULL_HYBRID). Report what transfers fully, "
                 "partially, needs manual steps, and what is not verified; give the user the README path and "
                 "13_Cubase_Import/Cubase_Steps.md (Chord Track from the muted chords track, explicit scales, Arranger parts, MIDI splits).")
+
+    @server.prompt(name="scaler")
+    def p_scaler(request: str = "") -> str:
+        return ("DMPS mode /scaler: work inside the Scaler 3 window that is already open. scaler_compose is a direct tool, the other scaler_* operations are called with rmim_call. 1) scaler_connect(mode='SCALER_FIRST'); if it fails, say what the "
+                "user has to open and continue with plans only. 2) scaler_get_state and scaler_analyze when existing material matters. 3) Make a plan and show at "
+                "least three variants with their reasons. 4) Ask which one to write and where (Main Track, Sketch lanes, new User Tracks). 5) Apply with confirm=true "
+                "and report the status exactly as returned. Never replace existing chords unless the user agreed; every change can be undone with scaler_rollback."
+                + (f" The user's request: {request}" if request else ""))
 
     @server.prompt(name="new_dark_piece")
     def p_new(style: str = "dark_ambient", mood: str = "ritual, cavernous") -> str:

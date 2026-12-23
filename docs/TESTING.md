@@ -1,5 +1,9 @@
 # TESTING
 
+0.7.0 (2026-12-23): 444 tests pass, 134 of them for the Scaler engine (`tests/test_060…063`); the 7 REAPER integration tests were not run.
+`tests/scaler_fake.py` is a model of Scaler 3.4.0 with its measured limits: it proves the logic of RMIM, not Scaler. What the real Scaler did
+is in `SCALER_REPORT_RU.md`. Use `--basetemp` with a different folder per process when parts of the suite run in parallel.
+
 State on 2026-12-23 (0.6.0): 305 unit tests pass. Live in Cubase 16.0.5 on a test copy (11 tracks, 68 bars, 78 BPM): replaced bars of a melody, of a
 sequence with controllers and of a bell track, all other tracks unchanged; a forced failure was undone completely. `tests/test_051_cubase_live.py`
 runs the same code against a model of Cubase with the measured quirks.

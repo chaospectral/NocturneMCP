@@ -5272,6 +5272,139 @@ Read running RMIM code and installed distribution versions without contacting RE
 }
 ```
 
+## `scaler_analyze`
+
+Analyse harmony and voices: tonal centres along the piece, chords with functions, tension, voice leading, independence. source = 'scaler' (read now) or a plan_id.
+
+```json
+{
+ "properties": {
+  "source": {
+   "default": "scaler",
+   "title": "Source",
+   "type": "string"
+  },
+  "meter": {
+   "default": 4,
+   "title": "Meter",
+   "type": "integer"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `scaler_apply_arrangement`
+
+Write a plan into Scaler: harmony to the Main Track, each voice to its own User Track, then read back and compare every note. Without confirm it only shows what would happen.
+
+```json
+{
+ "properties": {
+  "plan_id": {
+   "title": "Plan Id",
+   "type": "string"
+  },
+  "confirm": {
+   "default": false,
+   "title": "Confirm",
+   "type": "boolean"
+  },
+  "tracks": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Tracks"
+  },
+  "harmony": {
+   "default": true,
+   "title": "Harmony",
+   "type": "boolean"
+  },
+  "variant": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Variant"
+  },
+  "replace_existing": {
+   "default": false,
+   "title": "Replace Existing",
+   "type": "boolean"
+  },
+  "set_tempo": {
+   "default": true,
+   "title": "Set Tempo",
+   "type": "boolean"
+  }
+ },
+ "required": [
+  "plan_id"
+ ],
+ "type": "object"
+}
+```
+
+## `scaler_apply_modulation`
+
+Write the chosen modulation into Scaler. Appended to the current harmony when it was planned with continue_from_scaler; replaces nothing without replace_existing.
+
+```json
+{
+ "properties": {
+  "plan_id": {
+   "title": "Plan Id",
+   "type": "string"
+  },
+  "variant": {
+   "title": "Variant",
+   "type": "string"
+  },
+  "confirm": {
+   "default": false,
+   "title": "Confirm",
+   "type": "boolean"
+  },
+  "replace_existing": {
+   "default": false,
+   "title": "Replace Existing",
+   "type": "boolean"
+  }
+ },
+ "required": [
+  "plan_id",
+  "variant"
+ ],
+ "type": "object"
+}
+```
+
+## `scaler_capabilities`
+
+Scaler Capability Matrix: what was really proved, reading and writing apart, for the connected host.
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
 ## `scaler_capture_midi`
 
 Capture MIDI produced by Scaler: read the recorded/rendered MIDI on the target track and store it as an editable IR clip.
@@ -5303,6 +5436,331 @@ Capture MIDI produced by Scaler: read the recorded/rendered MIDI on the target t
 }
 ```
 
+## `scaler_compose`
+
+Compose from a Russian or English prompt, or from a structured task: tonal map, harmony in 3 variants, modulations, independent voices, quality scores. Returns a plan; with confirm=true it is also written into the connected Scaler and verified by readback. timbre_profiles = measured TimbreProfiles by role; those of the open RMIM project are used by themselves.
+
+```json
+{
+ "$defs": {
+  "ModulationSpec": {
+   "additionalProperties": false,
+   "properties": {
+    "root": {
+     "title": "Root",
+     "type": "string"
+    },
+    "mode": {
+     "title": "Mode",
+     "type": "string"
+    },
+    "bars": {
+     "default": 16,
+     "description": "length of the transition itself",
+     "maximum": 64,
+     "minimum": 1,
+     "title": "Bars",
+     "type": "integer"
+    },
+    "at_bar": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "1-based first bar of the transition; None = spread evenly",
+     "title": "At Bar"
+    },
+    "variant": {
+     "anyOf": [
+      {
+       "enum": [
+        "seamless",
+        "dark_cinematic",
+        "abyssal"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Variant"
+    }
+   },
+   "required": [
+    "root",
+    "mode"
+   ],
+   "title": "ModulationSpec",
+   "type": "object"
+  },
+  "ScalerTask": {
+   "additionalProperties": false,
+   "description": "What to compose. Every field has a musically sensible default; explicit values override genre advice.",
+   "properties": {
+    "prompt": {
+     "default": "",
+     "title": "Prompt",
+     "type": "string"
+    },
+    "root": {
+     "default": "D",
+     "title": "Root",
+     "type": "string"
+    },
+    "mode": {
+     "default": "phrygian",
+     "title": "Mode",
+     "type": "string"
+    },
+    "styles": {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "title": "Styles",
+     "type": "object"
+    },
+    "bars": {
+     "default": 16,
+     "maximum": 512,
+     "minimum": 1,
+     "title": "Bars",
+     "type": "integer"
+    },
+    "bpm": {
+     "default": 60.0,
+     "maximum": 300,
+     "minimum": 20,
+     "title": "Bpm",
+     "type": "number"
+    },
+    "meter": {
+     "default": 4,
+     "maximum": 12,
+     "minimum": 2,
+     "title": "Meter",
+     "type": "integer"
+    },
+    "voices": {
+     "default": 4,
+     "maximum": 8,
+     "minimum": 2,
+     "title": "Voices",
+     "type": "integer"
+    },
+    "voice_leading": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Voice Leading"
+    },
+    "tracks": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Tracks",
+     "type": "array"
+    },
+    "dials": {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "title": "Dials",
+     "type": "object"
+    },
+    "bars_per_chord": {
+     "anyOf": [
+      {
+       "exclusiveMinimum": 0,
+       "maximum": 16,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Bars Per Chord"
+    },
+    "modulations": {
+     "items": {
+      "$ref": "#/$defs/ModulationSpec"
+     },
+     "title": "Modulations",
+     "type": "array"
+    },
+    "melody": {
+     "anyOf": [
+      {
+       "items": {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "source melody: {pitch,start,duration,velocity} in beats",
+     "title": "Melody"
+    },
+    "chords": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "existing progression as chord symbols, one per slot",
+     "title": "Chords"
+    },
+    "form": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Form"
+    },
+    "counterpoint": {
+     "anyOf": [
+      {
+       "enum": [
+        "free",
+        "imitation",
+        "canon",
+        "inversion",
+        "augmentation",
+        "diminution"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "None = what the style suggests",
+     "title": "Counterpoint"
+    },
+    "variants": {
+     "default": 3,
+     "maximum": 6,
+     "minimum": 1,
+     "title": "Variants",
+     "type": "integer"
+    },
+    "seed": {
+     "default": 0,
+     "title": "Seed",
+     "type": "integer"
+    },
+    "timbres": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "description": "role -> instrument / timbre id",
+     "title": "Timbres",
+     "type": "object"
+    },
+    "assumptions": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Assumptions",
+     "type": "array"
+    }
+   },
+   "title": "ScalerTask",
+   "type": "object"
+  }
+ },
+ "properties": {
+  "prompt": {
+   "default": "",
+   "title": "Prompt",
+   "type": "string"
+  },
+  "task": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/ScalerTask"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "character": {
+   "default": "atmospheric_smooth",
+   "enum": [
+    "atmospheric_smooth",
+    "dark_expressive",
+    "experimental"
+   ],
+   "title": "Character",
+   "type": "string"
+  },
+  "confirm": {
+   "default": false,
+   "title": "Confirm",
+   "type": "boolean"
+  },
+  "replace_existing": {
+   "default": false,
+   "title": "Replace Existing",
+   "type": "boolean"
+  },
+  "timbre_profiles": {
+   "anyOf": [
+    {
+     "additionalProperties": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Timbre Profiles"
+  }
+ },
+ "type": "object"
+}
+```
+
 ## `scaler_configure_routing`
 
 Create a Scaler track with MIDI routing: source track -> Scaler (MIDI send) and Scaler MIDI out -> target instrument track.
@@ -5327,6 +5785,2801 @@ Create a Scaler track with MIDI routing: source track -> Scaler (MIDI send) and 
 }
 ```
 
+## `scaler_connect`
+
+Connect to an ALREADY OPEN Scaler 3 (plug-in window in Cubase 16, or standalone). Reads only. SCALER_FIRST works inside Scaler, SCALER_ASSISTED prepares and checks while the user acts, RMIM_FIRST only plans. Allowed while Cubase is open; the CUBASE_LOCK of REAPER workflows is not affected.
+
+```json
+{
+ "properties": {
+  "mode": {
+   "default": "SCALER_FIRST",
+   "enum": [
+    "SCALER_FIRST",
+    "SCALER_ASSISTED",
+    "RMIM_FIRST"
+   ],
+   "title": "Mode",
+   "type": "string"
+  },
+  "pid": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Pid"
+  },
+  "hwnd": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Hwnd"
+  },
+  "midi_port": {
+   "default": "MusicAI Keys",
+   "title": "Midi Port",
+   "type": "string"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `scaler_create_sketch`
+
+Put alternatives into separate EMPTY Sketch lanes (8 chords each); Main Track and filled lanes are never touched.
+
+```json
+{
+ "properties": {
+  "plan_id": {
+   "title": "Plan Id",
+   "type": "string"
+  },
+  "variants": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Variants"
+  },
+  "confirm": {
+   "default": false,
+   "title": "Confirm",
+   "type": "boolean"
+  }
+ },
+ "required": [
+  "plan_id"
+ ],
+ "type": "object"
+}
+```
+
+## `scaler_create_track`
+
+Create one new User Track with exact notes (given, or one role of a plan).
+
+```json
+{
+ "properties": {
+  "name": {
+   "title": "Name",
+   "type": "string"
+  },
+  "notes": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Notes"
+  },
+  "plan_id": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Plan Id"
+  },
+  "role": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Role"
+  },
+  "confirm": {
+   "default": false,
+   "title": "Confirm",
+   "type": "boolean"
+  }
+ },
+ "required": [
+  "name"
+ ],
+ "type": "object"
+}
+```
+
+## `scaler_disconnect`
+
+End the Scaler session. Scaler and Cubase stay open; versions, backups and plans are kept in the workspace.
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `scaler_doctor`
+
+Check everything the Scaler engine needs: Scaler, windows, MIDI port, UI Automation, interface scale, workspace. Changes nothing.
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `scaler_edit_track`
+
+Change a range of bars of a voice in Scaler and prove that all other bars stayed the same. operation: replace (with notes), transpose (semitones), delete, or rework (new independent, more expressive line). The new version becomes a new track; the old one is removed only if SIE made it or replace_original=true.
+
+```json
+{
+ "properties": {
+  "track": {
+   "title": "Track",
+   "type": "string"
+  },
+  "from_bar": {
+   "title": "From Bar",
+   "type": "integer"
+  },
+  "to_bar": {
+   "title": "To Bar",
+   "type": "integer"
+  },
+  "operation": {
+   "default": "replace",
+   "enum": [
+    "replace",
+    "transpose",
+    "delete",
+    "rework"
+   ],
+   "title": "Operation",
+   "type": "string"
+  },
+  "notes": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Notes"
+  },
+  "semitones": {
+   "default": 0,
+   "title": "Semitones",
+   "type": "integer"
+  },
+  "prompt": {
+   "default": "",
+   "title": "Prompt",
+   "type": "string"
+  },
+  "replace_original": {
+   "default": false,
+   "title": "Replace Original",
+   "type": "boolean"
+  },
+  "confirm": {
+   "default": false,
+   "title": "Confirm",
+   "type": "boolean"
+  }
+ },
+ "required": [
+  "track",
+  "from_bar",
+  "to_bar"
+ ],
+ "type": "object"
+}
+```
+
+## `scaler_export_midi`
+
+Export MIDI: from Scaler itself, or of a plan (EXPORTED_MIDI_ONLY: that is not a change in Scaler).
+
+```json
+{
+ "properties": {
+  "source": {
+   "default": "scaler",
+   "title": "Source",
+   "type": "string"
+  },
+  "path": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Path"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `scaler_generate_bass`
+
+Bass or drone under existing harmony.
+
+```json
+{
+ "$defs": {
+  "ModulationSpec": {
+   "additionalProperties": false,
+   "properties": {
+    "root": {
+     "title": "Root",
+     "type": "string"
+    },
+    "mode": {
+     "title": "Mode",
+     "type": "string"
+    },
+    "bars": {
+     "default": 16,
+     "description": "length of the transition itself",
+     "maximum": 64,
+     "minimum": 1,
+     "title": "Bars",
+     "type": "integer"
+    },
+    "at_bar": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "1-based first bar of the transition; None = spread evenly",
+     "title": "At Bar"
+    },
+    "variant": {
+     "anyOf": [
+      {
+       "enum": [
+        "seamless",
+        "dark_cinematic",
+        "abyssal"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Variant"
+    }
+   },
+   "required": [
+    "root",
+    "mode"
+   ],
+   "title": "ModulationSpec",
+   "type": "object"
+  },
+  "ScalerTask": {
+   "additionalProperties": false,
+   "description": "What to compose. Every field has a musically sensible default; explicit values override genre advice.",
+   "properties": {
+    "prompt": {
+     "default": "",
+     "title": "Prompt",
+     "type": "string"
+    },
+    "root": {
+     "default": "D",
+     "title": "Root",
+     "type": "string"
+    },
+    "mode": {
+     "default": "phrygian",
+     "title": "Mode",
+     "type": "string"
+    },
+    "styles": {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "title": "Styles",
+     "type": "object"
+    },
+    "bars": {
+     "default": 16,
+     "maximum": 512,
+     "minimum": 1,
+     "title": "Bars",
+     "type": "integer"
+    },
+    "bpm": {
+     "default": 60.0,
+     "maximum": 300,
+     "minimum": 20,
+     "title": "Bpm",
+     "type": "number"
+    },
+    "meter": {
+     "default": 4,
+     "maximum": 12,
+     "minimum": 2,
+     "title": "Meter",
+     "type": "integer"
+    },
+    "voices": {
+     "default": 4,
+     "maximum": 8,
+     "minimum": 2,
+     "title": "Voices",
+     "type": "integer"
+    },
+    "voice_leading": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Voice Leading"
+    },
+    "tracks": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Tracks",
+     "type": "array"
+    },
+    "dials": {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "title": "Dials",
+     "type": "object"
+    },
+    "bars_per_chord": {
+     "anyOf": [
+      {
+       "exclusiveMinimum": 0,
+       "maximum": 16,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Bars Per Chord"
+    },
+    "modulations": {
+     "items": {
+      "$ref": "#/$defs/ModulationSpec"
+     },
+     "title": "Modulations",
+     "type": "array"
+    },
+    "melody": {
+     "anyOf": [
+      {
+       "items": {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "source melody: {pitch,start,duration,velocity} in beats",
+     "title": "Melody"
+    },
+    "chords": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "existing progression as chord symbols, one per slot",
+     "title": "Chords"
+    },
+    "form": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Form"
+    },
+    "counterpoint": {
+     "anyOf": [
+      {
+       "enum": [
+        "free",
+        "imitation",
+        "canon",
+        "inversion",
+        "augmentation",
+        "diminution"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "None = what the style suggests",
+     "title": "Counterpoint"
+    },
+    "variants": {
+     "default": 3,
+     "maximum": 6,
+     "minimum": 1,
+     "title": "Variants",
+     "type": "integer"
+    },
+    "seed": {
+     "default": 0,
+     "title": "Seed",
+     "type": "integer"
+    },
+    "timbres": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "description": "role -> instrument / timbre id",
+     "title": "Timbres",
+     "type": "object"
+    },
+    "assumptions": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Assumptions",
+     "type": "array"
+    }
+   },
+   "title": "ScalerTask",
+   "type": "object"
+  }
+ },
+ "properties": {
+  "source": {
+   "default": "scaler",
+   "title": "Source",
+   "type": "string"
+  },
+  "kind": {
+   "default": "modal",
+   "enum": [
+    "modal",
+    "drone",
+    "pedal",
+    "root",
+    "root_fifth",
+    "ostinato",
+    "berlin_sequence",
+    "synthwave",
+    "modal_walk"
+   ],
+   "title": "Kind",
+   "type": "string"
+  },
+  "prompt": {
+   "default": "",
+   "title": "Prompt",
+   "type": "string"
+  },
+  "task": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/ScalerTask"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "seed": {
+   "default": 0,
+   "title": "Seed",
+   "type": "integer"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `scaler_generate_counterpoint`
+
+Independent counterpoint to a voice of the current material: free, imitation, canon, inversion, augmentation, diminution, or strict species 1-4. count=2 writes two complementary lines.
+
+```json
+{
+ "$defs": {
+  "ModulationSpec": {
+   "additionalProperties": false,
+   "properties": {
+    "root": {
+     "title": "Root",
+     "type": "string"
+    },
+    "mode": {
+     "title": "Mode",
+     "type": "string"
+    },
+    "bars": {
+     "default": 16,
+     "description": "length of the transition itself",
+     "maximum": 64,
+     "minimum": 1,
+     "title": "Bars",
+     "type": "integer"
+    },
+    "at_bar": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "1-based first bar of the transition; None = spread evenly",
+     "title": "At Bar"
+    },
+    "variant": {
+     "anyOf": [
+      {
+       "enum": [
+        "seamless",
+        "dark_cinematic",
+        "abyssal"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Variant"
+    }
+   },
+   "required": [
+    "root",
+    "mode"
+   ],
+   "title": "ModulationSpec",
+   "type": "object"
+  },
+  "ScalerTask": {
+   "additionalProperties": false,
+   "description": "What to compose. Every field has a musically sensible default; explicit values override genre advice.",
+   "properties": {
+    "prompt": {
+     "default": "",
+     "title": "Prompt",
+     "type": "string"
+    },
+    "root": {
+     "default": "D",
+     "title": "Root",
+     "type": "string"
+    },
+    "mode": {
+     "default": "phrygian",
+     "title": "Mode",
+     "type": "string"
+    },
+    "styles": {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "title": "Styles",
+     "type": "object"
+    },
+    "bars": {
+     "default": 16,
+     "maximum": 512,
+     "minimum": 1,
+     "title": "Bars",
+     "type": "integer"
+    },
+    "bpm": {
+     "default": 60.0,
+     "maximum": 300,
+     "minimum": 20,
+     "title": "Bpm",
+     "type": "number"
+    },
+    "meter": {
+     "default": 4,
+     "maximum": 12,
+     "minimum": 2,
+     "title": "Meter",
+     "type": "integer"
+    },
+    "voices": {
+     "default": 4,
+     "maximum": 8,
+     "minimum": 2,
+     "title": "Voices",
+     "type": "integer"
+    },
+    "voice_leading": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Voice Leading"
+    },
+    "tracks": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Tracks",
+     "type": "array"
+    },
+    "dials": {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "title": "Dials",
+     "type": "object"
+    },
+    "bars_per_chord": {
+     "anyOf": [
+      {
+       "exclusiveMinimum": 0,
+       "maximum": 16,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Bars Per Chord"
+    },
+    "modulations": {
+     "items": {
+      "$ref": "#/$defs/ModulationSpec"
+     },
+     "title": "Modulations",
+     "type": "array"
+    },
+    "melody": {
+     "anyOf": [
+      {
+       "items": {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "source melody: {pitch,start,duration,velocity} in beats",
+     "title": "Melody"
+    },
+    "chords": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "existing progression as chord symbols, one per slot",
+     "title": "Chords"
+    },
+    "form": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Form"
+    },
+    "counterpoint": {
+     "anyOf": [
+      {
+       "enum": [
+        "free",
+        "imitation",
+        "canon",
+        "inversion",
+        "augmentation",
+        "diminution"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "None = what the style suggests",
+     "title": "Counterpoint"
+    },
+    "variants": {
+     "default": 3,
+     "maximum": 6,
+     "minimum": 1,
+     "title": "Variants",
+     "type": "integer"
+    },
+    "seed": {
+     "default": 0,
+     "title": "Seed",
+     "type": "integer"
+    },
+    "timbres": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "description": "role -> instrument / timbre id",
+     "title": "Timbres",
+     "type": "object"
+    },
+    "assumptions": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Assumptions",
+     "type": "array"
+    }
+   },
+   "title": "ScalerTask",
+   "type": "object"
+  }
+ },
+ "properties": {
+  "source": {
+   "default": "scaler",
+   "title": "Source",
+   "type": "string"
+  },
+  "against": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Against"
+  },
+  "kind": {
+   "default": "free",
+   "enum": [
+    "free",
+    "imitation",
+    "canon",
+    "inversion",
+    "augmentation",
+    "diminution",
+    "species1",
+    "species2",
+    "species3",
+    "species4"
+   ],
+   "title": "Kind",
+   "type": "string"
+  },
+  "count": {
+   "default": 1,
+   "enum": [
+    1,
+    2
+   ],
+   "title": "Count",
+   "type": "integer"
+  },
+  "position": {
+   "default": "below",
+   "enum": [
+    "below",
+    "above"
+   ],
+   "title": "Position",
+   "type": "string"
+  },
+  "prompt": {
+   "default": "",
+   "title": "Prompt",
+   "type": "string"
+  },
+  "task": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/ScalerTask"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "seed": {
+   "default": 0,
+   "title": "Seed",
+   "type": "integer"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `scaler_generate_harmony`
+
+Harmony only, in at least three variants (atmospheric smooth, dark expressive, experimental).
+
+```json
+{
+ "$defs": {
+  "ModulationSpec": {
+   "additionalProperties": false,
+   "properties": {
+    "root": {
+     "title": "Root",
+     "type": "string"
+    },
+    "mode": {
+     "title": "Mode",
+     "type": "string"
+    },
+    "bars": {
+     "default": 16,
+     "description": "length of the transition itself",
+     "maximum": 64,
+     "minimum": 1,
+     "title": "Bars",
+     "type": "integer"
+    },
+    "at_bar": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "1-based first bar of the transition; None = spread evenly",
+     "title": "At Bar"
+    },
+    "variant": {
+     "anyOf": [
+      {
+       "enum": [
+        "seamless",
+        "dark_cinematic",
+        "abyssal"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Variant"
+    }
+   },
+   "required": [
+    "root",
+    "mode"
+   ],
+   "title": "ModulationSpec",
+   "type": "object"
+  },
+  "ScalerTask": {
+   "additionalProperties": false,
+   "description": "What to compose. Every field has a musically sensible default; explicit values override genre advice.",
+   "properties": {
+    "prompt": {
+     "default": "",
+     "title": "Prompt",
+     "type": "string"
+    },
+    "root": {
+     "default": "D",
+     "title": "Root",
+     "type": "string"
+    },
+    "mode": {
+     "default": "phrygian",
+     "title": "Mode",
+     "type": "string"
+    },
+    "styles": {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "title": "Styles",
+     "type": "object"
+    },
+    "bars": {
+     "default": 16,
+     "maximum": 512,
+     "minimum": 1,
+     "title": "Bars",
+     "type": "integer"
+    },
+    "bpm": {
+     "default": 60.0,
+     "maximum": 300,
+     "minimum": 20,
+     "title": "Bpm",
+     "type": "number"
+    },
+    "meter": {
+     "default": 4,
+     "maximum": 12,
+     "minimum": 2,
+     "title": "Meter",
+     "type": "integer"
+    },
+    "voices": {
+     "default": 4,
+     "maximum": 8,
+     "minimum": 2,
+     "title": "Voices",
+     "type": "integer"
+    },
+    "voice_leading": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Voice Leading"
+    },
+    "tracks": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Tracks",
+     "type": "array"
+    },
+    "dials": {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "title": "Dials",
+     "type": "object"
+    },
+    "bars_per_chord": {
+     "anyOf": [
+      {
+       "exclusiveMinimum": 0,
+       "maximum": 16,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Bars Per Chord"
+    },
+    "modulations": {
+     "items": {
+      "$ref": "#/$defs/ModulationSpec"
+     },
+     "title": "Modulations",
+     "type": "array"
+    },
+    "melody": {
+     "anyOf": [
+      {
+       "items": {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "source melody: {pitch,start,duration,velocity} in beats",
+     "title": "Melody"
+    },
+    "chords": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "existing progression as chord symbols, one per slot",
+     "title": "Chords"
+    },
+    "form": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Form"
+    },
+    "counterpoint": {
+     "anyOf": [
+      {
+       "enum": [
+        "free",
+        "imitation",
+        "canon",
+        "inversion",
+        "augmentation",
+        "diminution"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "None = what the style suggests",
+     "title": "Counterpoint"
+    },
+    "variants": {
+     "default": 3,
+     "maximum": 6,
+     "minimum": 1,
+     "title": "Variants",
+     "type": "integer"
+    },
+    "seed": {
+     "default": 0,
+     "title": "Seed",
+     "type": "integer"
+    },
+    "timbres": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "description": "role -> instrument / timbre id",
+     "title": "Timbres",
+     "type": "object"
+    },
+    "assumptions": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Assumptions",
+     "type": "array"
+    }
+   },
+   "title": "ScalerTask",
+   "type": "object"
+  }
+ },
+ "properties": {
+  "prompt": {
+   "default": "",
+   "title": "Prompt",
+   "type": "string"
+  },
+  "task": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/ScalerTask"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  }
+ },
+ "type": "object"
+}
+```
+
+## `scaler_generate_melody`
+
+Main melody over existing harmony, developed from one motif.
+
+```json
+{
+ "$defs": {
+  "ModulationSpec": {
+   "additionalProperties": false,
+   "properties": {
+    "root": {
+     "title": "Root",
+     "type": "string"
+    },
+    "mode": {
+     "title": "Mode",
+     "type": "string"
+    },
+    "bars": {
+     "default": 16,
+     "description": "length of the transition itself",
+     "maximum": 64,
+     "minimum": 1,
+     "title": "Bars",
+     "type": "integer"
+    },
+    "at_bar": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "1-based first bar of the transition; None = spread evenly",
+     "title": "At Bar"
+    },
+    "variant": {
+     "anyOf": [
+      {
+       "enum": [
+        "seamless",
+        "dark_cinematic",
+        "abyssal"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Variant"
+    }
+   },
+   "required": [
+    "root",
+    "mode"
+   ],
+   "title": "ModulationSpec",
+   "type": "object"
+  },
+  "ScalerTask": {
+   "additionalProperties": false,
+   "description": "What to compose. Every field has a musically sensible default; explicit values override genre advice.",
+   "properties": {
+    "prompt": {
+     "default": "",
+     "title": "Prompt",
+     "type": "string"
+    },
+    "root": {
+     "default": "D",
+     "title": "Root",
+     "type": "string"
+    },
+    "mode": {
+     "default": "phrygian",
+     "title": "Mode",
+     "type": "string"
+    },
+    "styles": {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "title": "Styles",
+     "type": "object"
+    },
+    "bars": {
+     "default": 16,
+     "maximum": 512,
+     "minimum": 1,
+     "title": "Bars",
+     "type": "integer"
+    },
+    "bpm": {
+     "default": 60.0,
+     "maximum": 300,
+     "minimum": 20,
+     "title": "Bpm",
+     "type": "number"
+    },
+    "meter": {
+     "default": 4,
+     "maximum": 12,
+     "minimum": 2,
+     "title": "Meter",
+     "type": "integer"
+    },
+    "voices": {
+     "default": 4,
+     "maximum": 8,
+     "minimum": 2,
+     "title": "Voices",
+     "type": "integer"
+    },
+    "voice_leading": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Voice Leading"
+    },
+    "tracks": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Tracks",
+     "type": "array"
+    },
+    "dials": {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "title": "Dials",
+     "type": "object"
+    },
+    "bars_per_chord": {
+     "anyOf": [
+      {
+       "exclusiveMinimum": 0,
+       "maximum": 16,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Bars Per Chord"
+    },
+    "modulations": {
+     "items": {
+      "$ref": "#/$defs/ModulationSpec"
+     },
+     "title": "Modulations",
+     "type": "array"
+    },
+    "melody": {
+     "anyOf": [
+      {
+       "items": {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "source melody: {pitch,start,duration,velocity} in beats",
+     "title": "Melody"
+    },
+    "chords": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "existing progression as chord symbols, one per slot",
+     "title": "Chords"
+    },
+    "form": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Form"
+    },
+    "counterpoint": {
+     "anyOf": [
+      {
+       "enum": [
+        "free",
+        "imitation",
+        "canon",
+        "inversion",
+        "augmentation",
+        "diminution"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "None = what the style suggests",
+     "title": "Counterpoint"
+    },
+    "variants": {
+     "default": 3,
+     "maximum": 6,
+     "minimum": 1,
+     "title": "Variants",
+     "type": "integer"
+    },
+    "seed": {
+     "default": 0,
+     "title": "Seed",
+     "type": "integer"
+    },
+    "timbres": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "description": "role -> instrument / timbre id",
+     "title": "Timbres",
+     "type": "object"
+    },
+    "assumptions": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Assumptions",
+     "type": "array"
+    }
+   },
+   "title": "ScalerTask",
+   "type": "object"
+  }
+ },
+ "properties": {
+  "source": {
+   "default": "scaler",
+   "title": "Source",
+   "type": "string"
+  },
+  "prompt": {
+   "default": "",
+   "title": "Prompt",
+   "type": "string"
+  },
+  "task": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/ScalerTask"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "seed": {
+   "default": 0,
+   "title": "Seed",
+   "type": "integer"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `scaler_generate_motion`
+
+Moving texture from the chords: moving choir or pad voices, arpeggio, ostinato. These are exact notes, not Scaler Motions.
+
+```json
+{
+ "$defs": {
+  "ModulationSpec": {
+   "additionalProperties": false,
+   "properties": {
+    "root": {
+     "title": "Root",
+     "type": "string"
+    },
+    "mode": {
+     "title": "Mode",
+     "type": "string"
+    },
+    "bars": {
+     "default": 16,
+     "description": "length of the transition itself",
+     "maximum": 64,
+     "minimum": 1,
+     "title": "Bars",
+     "type": "integer"
+    },
+    "at_bar": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "1-based first bar of the transition; None = spread evenly",
+     "title": "At Bar"
+    },
+    "variant": {
+     "anyOf": [
+      {
+       "enum": [
+        "seamless",
+        "dark_cinematic",
+        "abyssal"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Variant"
+    }
+   },
+   "required": [
+    "root",
+    "mode"
+   ],
+   "title": "ModulationSpec",
+   "type": "object"
+  },
+  "ScalerTask": {
+   "additionalProperties": false,
+   "description": "What to compose. Every field has a musically sensible default; explicit values override genre advice.",
+   "properties": {
+    "prompt": {
+     "default": "",
+     "title": "Prompt",
+     "type": "string"
+    },
+    "root": {
+     "default": "D",
+     "title": "Root",
+     "type": "string"
+    },
+    "mode": {
+     "default": "phrygian",
+     "title": "Mode",
+     "type": "string"
+    },
+    "styles": {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "title": "Styles",
+     "type": "object"
+    },
+    "bars": {
+     "default": 16,
+     "maximum": 512,
+     "minimum": 1,
+     "title": "Bars",
+     "type": "integer"
+    },
+    "bpm": {
+     "default": 60.0,
+     "maximum": 300,
+     "minimum": 20,
+     "title": "Bpm",
+     "type": "number"
+    },
+    "meter": {
+     "default": 4,
+     "maximum": 12,
+     "minimum": 2,
+     "title": "Meter",
+     "type": "integer"
+    },
+    "voices": {
+     "default": 4,
+     "maximum": 8,
+     "minimum": 2,
+     "title": "Voices",
+     "type": "integer"
+    },
+    "voice_leading": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Voice Leading"
+    },
+    "tracks": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Tracks",
+     "type": "array"
+    },
+    "dials": {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "title": "Dials",
+     "type": "object"
+    },
+    "bars_per_chord": {
+     "anyOf": [
+      {
+       "exclusiveMinimum": 0,
+       "maximum": 16,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Bars Per Chord"
+    },
+    "modulations": {
+     "items": {
+      "$ref": "#/$defs/ModulationSpec"
+     },
+     "title": "Modulations",
+     "type": "array"
+    },
+    "melody": {
+     "anyOf": [
+      {
+       "items": {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "source melody: {pitch,start,duration,velocity} in beats",
+     "title": "Melody"
+    },
+    "chords": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "existing progression as chord symbols, one per slot",
+     "title": "Chords"
+    },
+    "form": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Form"
+    },
+    "counterpoint": {
+     "anyOf": [
+      {
+       "enum": [
+        "free",
+        "imitation",
+        "canon",
+        "inversion",
+        "augmentation",
+        "diminution"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "None = what the style suggests",
+     "title": "Counterpoint"
+    },
+    "variants": {
+     "default": 3,
+     "maximum": 6,
+     "minimum": 1,
+     "title": "Variants",
+     "type": "integer"
+    },
+    "seed": {
+     "default": 0,
+     "title": "Seed",
+     "type": "integer"
+    },
+    "timbres": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "description": "role -> instrument / timbre id",
+     "title": "Timbres",
+     "type": "object"
+    },
+    "assumptions": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Assumptions",
+     "type": "array"
+    }
+   },
+   "title": "ScalerTask",
+   "type": "object"
+  }
+ },
+ "properties": {
+  "source": {
+   "default": "scaler",
+   "title": "Source",
+   "type": "string"
+  },
+  "kind": {
+   "default": "pad_voices",
+   "enum": [
+    "pad_voices",
+    "choir_upper",
+    "choir_lower",
+    "arpeggio",
+    "ostinato"
+   ],
+   "title": "Kind",
+   "type": "string"
+  },
+  "prompt": {
+   "default": "",
+   "title": "Prompt",
+   "type": "string"
+  },
+  "task": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/ScalerTask"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "seed": {
+   "default": 0,
+   "title": "Seed",
+   "type": "integer"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `scaler_generate_sequence`
+
+Berlin School sequence over existing harmony; second=true writes the complementary one in the gaps of the first.
+
+```json
+{
+ "$defs": {
+  "ModulationSpec": {
+   "additionalProperties": false,
+   "properties": {
+    "root": {
+     "title": "Root",
+     "type": "string"
+    },
+    "mode": {
+     "title": "Mode",
+     "type": "string"
+    },
+    "bars": {
+     "default": 16,
+     "description": "length of the transition itself",
+     "maximum": 64,
+     "minimum": 1,
+     "title": "Bars",
+     "type": "integer"
+    },
+    "at_bar": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "1-based first bar of the transition; None = spread evenly",
+     "title": "At Bar"
+    },
+    "variant": {
+     "anyOf": [
+      {
+       "enum": [
+        "seamless",
+        "dark_cinematic",
+        "abyssal"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Variant"
+    }
+   },
+   "required": [
+    "root",
+    "mode"
+   ],
+   "title": "ModulationSpec",
+   "type": "object"
+  },
+  "ScalerTask": {
+   "additionalProperties": false,
+   "description": "What to compose. Every field has a musically sensible default; explicit values override genre advice.",
+   "properties": {
+    "prompt": {
+     "default": "",
+     "title": "Prompt",
+     "type": "string"
+    },
+    "root": {
+     "default": "D",
+     "title": "Root",
+     "type": "string"
+    },
+    "mode": {
+     "default": "phrygian",
+     "title": "Mode",
+     "type": "string"
+    },
+    "styles": {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "title": "Styles",
+     "type": "object"
+    },
+    "bars": {
+     "default": 16,
+     "maximum": 512,
+     "minimum": 1,
+     "title": "Bars",
+     "type": "integer"
+    },
+    "bpm": {
+     "default": 60.0,
+     "maximum": 300,
+     "minimum": 20,
+     "title": "Bpm",
+     "type": "number"
+    },
+    "meter": {
+     "default": 4,
+     "maximum": 12,
+     "minimum": 2,
+     "title": "Meter",
+     "type": "integer"
+    },
+    "voices": {
+     "default": 4,
+     "maximum": 8,
+     "minimum": 2,
+     "title": "Voices",
+     "type": "integer"
+    },
+    "voice_leading": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Voice Leading"
+    },
+    "tracks": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Tracks",
+     "type": "array"
+    },
+    "dials": {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "title": "Dials",
+     "type": "object"
+    },
+    "bars_per_chord": {
+     "anyOf": [
+      {
+       "exclusiveMinimum": 0,
+       "maximum": 16,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Bars Per Chord"
+    },
+    "modulations": {
+     "items": {
+      "$ref": "#/$defs/ModulationSpec"
+     },
+     "title": "Modulations",
+     "type": "array"
+    },
+    "melody": {
+     "anyOf": [
+      {
+       "items": {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "source melody: {pitch,start,duration,velocity} in beats",
+     "title": "Melody"
+    },
+    "chords": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "existing progression as chord symbols, one per slot",
+     "title": "Chords"
+    },
+    "form": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Form"
+    },
+    "counterpoint": {
+     "anyOf": [
+      {
+       "enum": [
+        "free",
+        "imitation",
+        "canon",
+        "inversion",
+        "augmentation",
+        "diminution"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "None = what the style suggests",
+     "title": "Counterpoint"
+    },
+    "variants": {
+     "default": 3,
+     "maximum": 6,
+     "minimum": 1,
+     "title": "Variants",
+     "type": "integer"
+    },
+    "seed": {
+     "default": 0,
+     "title": "Seed",
+     "type": "integer"
+    },
+    "timbres": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "description": "role -> instrument / timbre id",
+     "title": "Timbres",
+     "type": "object"
+    },
+    "assumptions": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Assumptions",
+     "type": "array"
+    }
+   },
+   "title": "ScalerTask",
+   "type": "object"
+  }
+ },
+ "properties": {
+  "source": {
+   "default": "scaler",
+   "title": "Source",
+   "type": "string"
+  },
+  "second": {
+   "default": false,
+   "title": "Second",
+   "type": "boolean"
+  },
+  "against": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Against"
+  },
+  "prompt": {
+   "default": "",
+   "title": "Prompt",
+   "type": "string"
+  },
+  "task": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/ScalerTask"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "seed": {
+   "default": 0,
+   "title": "Seed",
+   "type": "integer"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `scaler_generate_variations`
+
+Alternatives to existing harmony of the same length and scale: atmospheric, dark, experimental.
+
+```json
+{
+ "$defs": {
+  "ModulationSpec": {
+   "additionalProperties": false,
+   "properties": {
+    "root": {
+     "title": "Root",
+     "type": "string"
+    },
+    "mode": {
+     "title": "Mode",
+     "type": "string"
+    },
+    "bars": {
+     "default": 16,
+     "description": "length of the transition itself",
+     "maximum": 64,
+     "minimum": 1,
+     "title": "Bars",
+     "type": "integer"
+    },
+    "at_bar": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "1-based first bar of the transition; None = spread evenly",
+     "title": "At Bar"
+    },
+    "variant": {
+     "anyOf": [
+      {
+       "enum": [
+        "seamless",
+        "dark_cinematic",
+        "abyssal"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Variant"
+    }
+   },
+   "required": [
+    "root",
+    "mode"
+   ],
+   "title": "ModulationSpec",
+   "type": "object"
+  },
+  "ScalerTask": {
+   "additionalProperties": false,
+   "description": "What to compose. Every field has a musically sensible default; explicit values override genre advice.",
+   "properties": {
+    "prompt": {
+     "default": "",
+     "title": "Prompt",
+     "type": "string"
+    },
+    "root": {
+     "default": "D",
+     "title": "Root",
+     "type": "string"
+    },
+    "mode": {
+     "default": "phrygian",
+     "title": "Mode",
+     "type": "string"
+    },
+    "styles": {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "title": "Styles",
+     "type": "object"
+    },
+    "bars": {
+     "default": 16,
+     "maximum": 512,
+     "minimum": 1,
+     "title": "Bars",
+     "type": "integer"
+    },
+    "bpm": {
+     "default": 60.0,
+     "maximum": 300,
+     "minimum": 20,
+     "title": "Bpm",
+     "type": "number"
+    },
+    "meter": {
+     "default": 4,
+     "maximum": 12,
+     "minimum": 2,
+     "title": "Meter",
+     "type": "integer"
+    },
+    "voices": {
+     "default": 4,
+     "maximum": 8,
+     "minimum": 2,
+     "title": "Voices",
+     "type": "integer"
+    },
+    "voice_leading": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Voice Leading"
+    },
+    "tracks": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Tracks",
+     "type": "array"
+    },
+    "dials": {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "title": "Dials",
+     "type": "object"
+    },
+    "bars_per_chord": {
+     "anyOf": [
+      {
+       "exclusiveMinimum": 0,
+       "maximum": 16,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Bars Per Chord"
+    },
+    "modulations": {
+     "items": {
+      "$ref": "#/$defs/ModulationSpec"
+     },
+     "title": "Modulations",
+     "type": "array"
+    },
+    "melody": {
+     "anyOf": [
+      {
+       "items": {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "source melody: {pitch,start,duration,velocity} in beats",
+     "title": "Melody"
+    },
+    "chords": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "existing progression as chord symbols, one per slot",
+     "title": "Chords"
+    },
+    "form": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Form"
+    },
+    "counterpoint": {
+     "anyOf": [
+      {
+       "enum": [
+        "free",
+        "imitation",
+        "canon",
+        "inversion",
+        "augmentation",
+        "diminution"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "None = what the style suggests",
+     "title": "Counterpoint"
+    },
+    "variants": {
+     "default": 3,
+     "maximum": 6,
+     "minimum": 1,
+     "title": "Variants",
+     "type": "integer"
+    },
+    "seed": {
+     "default": 0,
+     "title": "Seed",
+     "type": "integer"
+    },
+    "timbres": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "description": "role -> instrument / timbre id",
+     "title": "Timbres",
+     "type": "object"
+    },
+    "assumptions": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Assumptions",
+     "type": "array"
+    }
+   },
+   "title": "ScalerTask",
+   "type": "object"
+  }
+ },
+ "properties": {
+  "source": {
+   "default": "scaler",
+   "title": "Source",
+   "type": "string"
+  },
+  "count": {
+   "default": 3,
+   "title": "Count",
+   "type": "integer"
+  },
+  "prompt": {
+   "default": "",
+   "title": "Prompt",
+   "type": "string"
+  },
+  "task": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/ScalerTask"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  }
+ },
+ "type": "object"
+}
+```
+
+## `scaler_get_state`
+
+Read Scaler now: chords of the Main Track and the notes of every track, through Scaler's own MIDI export. Stored as a version.
+
+```json
+{
+ "properties": {
+  "include_notes": {
+   "default": false,
+   "title": "Include Notes",
+   "type": "boolean"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `scaler_harmonize_melody`
+
+Harmonise a melody (notes, or a voice read from Scaler) in several variants; the mode is found from the melody unless given.
+
+```json
+{
+ "$defs": {
+  "ModulationSpec": {
+   "additionalProperties": false,
+   "properties": {
+    "root": {
+     "title": "Root",
+     "type": "string"
+    },
+    "mode": {
+     "title": "Mode",
+     "type": "string"
+    },
+    "bars": {
+     "default": 16,
+     "description": "length of the transition itself",
+     "maximum": 64,
+     "minimum": 1,
+     "title": "Bars",
+     "type": "integer"
+    },
+    "at_bar": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "1-based first bar of the transition; None = spread evenly",
+     "title": "At Bar"
+    },
+    "variant": {
+     "anyOf": [
+      {
+       "enum": [
+        "seamless",
+        "dark_cinematic",
+        "abyssal"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Variant"
+    }
+   },
+   "required": [
+    "root",
+    "mode"
+   ],
+   "title": "ModulationSpec",
+   "type": "object"
+  },
+  "ScalerTask": {
+   "additionalProperties": false,
+   "description": "What to compose. Every field has a musically sensible default; explicit values override genre advice.",
+   "properties": {
+    "prompt": {
+     "default": "",
+     "title": "Prompt",
+     "type": "string"
+    },
+    "root": {
+     "default": "D",
+     "title": "Root",
+     "type": "string"
+    },
+    "mode": {
+     "default": "phrygian",
+     "title": "Mode",
+     "type": "string"
+    },
+    "styles": {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "title": "Styles",
+     "type": "object"
+    },
+    "bars": {
+     "default": 16,
+     "maximum": 512,
+     "minimum": 1,
+     "title": "Bars",
+     "type": "integer"
+    },
+    "bpm": {
+     "default": 60.0,
+     "maximum": 300,
+     "minimum": 20,
+     "title": "Bpm",
+     "type": "number"
+    },
+    "meter": {
+     "default": 4,
+     "maximum": 12,
+     "minimum": 2,
+     "title": "Meter",
+     "type": "integer"
+    },
+    "voices": {
+     "default": 4,
+     "maximum": 8,
+     "minimum": 2,
+     "title": "Voices",
+     "type": "integer"
+    },
+    "voice_leading": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Voice Leading"
+    },
+    "tracks": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Tracks",
+     "type": "array"
+    },
+    "dials": {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "title": "Dials",
+     "type": "object"
+    },
+    "bars_per_chord": {
+     "anyOf": [
+      {
+       "exclusiveMinimum": 0,
+       "maximum": 16,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Bars Per Chord"
+    },
+    "modulations": {
+     "items": {
+      "$ref": "#/$defs/ModulationSpec"
+     },
+     "title": "Modulations",
+     "type": "array"
+    },
+    "melody": {
+     "anyOf": [
+      {
+       "items": {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "source melody: {pitch,start,duration,velocity} in beats",
+     "title": "Melody"
+    },
+    "chords": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "existing progression as chord symbols, one per slot",
+     "title": "Chords"
+    },
+    "form": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Form"
+    },
+    "counterpoint": {
+     "anyOf": [
+      {
+       "enum": [
+        "free",
+        "imitation",
+        "canon",
+        "inversion",
+        "augmentation",
+        "diminution"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "None = what the style suggests",
+     "title": "Counterpoint"
+    },
+    "variants": {
+     "default": 3,
+     "maximum": 6,
+     "minimum": 1,
+     "title": "Variants",
+     "type": "integer"
+    },
+    "seed": {
+     "default": 0,
+     "title": "Seed",
+     "type": "integer"
+    },
+    "timbres": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "description": "role -> instrument / timbre id",
+     "title": "Timbres",
+     "type": "object"
+    },
+    "assumptions": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Assumptions",
+     "type": "array"
+    }
+   },
+   "title": "ScalerTask",
+   "type": "object"
+  }
+ },
+ "properties": {
+  "melody": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Melody"
+  },
+  "track": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Track"
+  },
+  "prompt": {
+   "default": "",
+   "title": "Prompt",
+   "type": "string"
+  },
+  "task": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/ScalerTask"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "detect_mode": {
+   "default": true,
+   "title": "Detect Mode",
+   "type": "boolean"
+  }
+ },
+ "type": "object"
+}
+```
+
 ## `scaler_import_harmony`
 
 Prepare harmony for Scaler: per-section chord MIDI (and melody) exported as plain MIDI blocks.
@@ -5334,6 +8587,538 @@ Prepare harmony for Scaler: per-section chord MIDI (and melody) exported as plai
 ```json
 {
  "properties": {},
+ "type": "object"
+}
+```
+
+## `scaler_plan_modulation`
+
+Plan a modulation in three readings: seamless, dark_cinematic, abyssal. Gives common and changed degrees, distance, motion of every voice, tension, strength of the new centre.
+
+```json
+{
+ "properties": {
+  "to_root": {
+   "title": "To Root",
+   "type": "string"
+  },
+  "to_mode": {
+   "title": "To Mode",
+   "type": "string"
+  },
+  "from_root": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "From Root"
+  },
+  "from_mode": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "From Mode"
+  },
+  "bars": {
+   "default": 16,
+   "title": "Bars",
+   "type": "integer"
+  },
+  "voices": {
+   "default": 4,
+   "title": "Voices",
+   "type": "integer"
+  },
+  "style": {
+   "default": "dark_ambient",
+   "title": "Style",
+   "type": "string"
+  },
+  "voice_leading": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Voice Leading"
+  },
+  "continue_from_scaler": {
+   "default": false,
+   "title": "Continue From Scaler",
+   "type": "boolean"
+  },
+  "extra_kinds": {
+   "anyOf": [
+    {
+     "items": {
+      "enum": [
+       "common_chord",
+       "parallel_mode",
+       "enharmonic",
+       "neo_riemannian",
+       "direct"
+      ],
+      "type": "string"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Extra Kinds"
+  }
+ },
+ "required": [
+  "to_root",
+  "to_mode"
+ ],
+ "type": "object"
+}
+```
+
+## `scaler_preview_modulation`
+
+One variant of a planned modulation in full: chords, voicings, MIDI file. Nothing is written to Scaler.
+
+```json
+{
+ "properties": {
+  "plan_id": {
+   "title": "Plan Id",
+   "type": "string"
+  },
+  "variant": {
+   "default": "seamless",
+   "title": "Variant",
+   "type": "string"
+  }
+ },
+ "required": [
+  "plan_id"
+ ],
+ "type": "object"
+}
+```
+
+## `scaler_readback`
+
+Read Scaler again and compare with a version or a plan.
+
+```json
+{
+ "properties": {
+  "against_version": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Against Version"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `scaler_reharmonize`
+
+New harmony for a range of bars (or all); the other bars stay exactly as they are and the voices connect smoothly.
+
+```json
+{
+ "$defs": {
+  "ModulationSpec": {
+   "additionalProperties": false,
+   "properties": {
+    "root": {
+     "title": "Root",
+     "type": "string"
+    },
+    "mode": {
+     "title": "Mode",
+     "type": "string"
+    },
+    "bars": {
+     "default": 16,
+     "description": "length of the transition itself",
+     "maximum": 64,
+     "minimum": 1,
+     "title": "Bars",
+     "type": "integer"
+    },
+    "at_bar": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "1-based first bar of the transition; None = spread evenly",
+     "title": "At Bar"
+    },
+    "variant": {
+     "anyOf": [
+      {
+       "enum": [
+        "seamless",
+        "dark_cinematic",
+        "abyssal"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Variant"
+    }
+   },
+   "required": [
+    "root",
+    "mode"
+   ],
+   "title": "ModulationSpec",
+   "type": "object"
+  },
+  "ScalerTask": {
+   "additionalProperties": false,
+   "description": "What to compose. Every field has a musically sensible default; explicit values override genre advice.",
+   "properties": {
+    "prompt": {
+     "default": "",
+     "title": "Prompt",
+     "type": "string"
+    },
+    "root": {
+     "default": "D",
+     "title": "Root",
+     "type": "string"
+    },
+    "mode": {
+     "default": "phrygian",
+     "title": "Mode",
+     "type": "string"
+    },
+    "styles": {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "title": "Styles",
+     "type": "object"
+    },
+    "bars": {
+     "default": 16,
+     "maximum": 512,
+     "minimum": 1,
+     "title": "Bars",
+     "type": "integer"
+    },
+    "bpm": {
+     "default": 60.0,
+     "maximum": 300,
+     "minimum": 20,
+     "title": "Bpm",
+     "type": "number"
+    },
+    "meter": {
+     "default": 4,
+     "maximum": 12,
+     "minimum": 2,
+     "title": "Meter",
+     "type": "integer"
+    },
+    "voices": {
+     "default": 4,
+     "maximum": 8,
+     "minimum": 2,
+     "title": "Voices",
+     "type": "integer"
+    },
+    "voice_leading": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Voice Leading"
+    },
+    "tracks": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Tracks",
+     "type": "array"
+    },
+    "dials": {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "title": "Dials",
+     "type": "object"
+    },
+    "bars_per_chord": {
+     "anyOf": [
+      {
+       "exclusiveMinimum": 0,
+       "maximum": 16,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Bars Per Chord"
+    },
+    "modulations": {
+     "items": {
+      "$ref": "#/$defs/ModulationSpec"
+     },
+     "title": "Modulations",
+     "type": "array"
+    },
+    "melody": {
+     "anyOf": [
+      {
+       "items": {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "source melody: {pitch,start,duration,velocity} in beats",
+     "title": "Melody"
+    },
+    "chords": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "existing progression as chord symbols, one per slot",
+     "title": "Chords"
+    },
+    "form": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Form"
+    },
+    "counterpoint": {
+     "anyOf": [
+      {
+       "enum": [
+        "free",
+        "imitation",
+        "canon",
+        "inversion",
+        "augmentation",
+        "diminution"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "None = what the style suggests",
+     "title": "Counterpoint"
+    },
+    "variants": {
+     "default": 3,
+     "maximum": 6,
+     "minimum": 1,
+     "title": "Variants",
+     "type": "integer"
+    },
+    "seed": {
+     "default": 0,
+     "title": "Seed",
+     "type": "integer"
+    },
+    "timbres": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "description": "role -> instrument / timbre id",
+     "title": "Timbres",
+     "type": "object"
+    },
+    "assumptions": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Assumptions",
+     "type": "array"
+    }
+   },
+   "title": "ScalerTask",
+   "type": "object"
+  }
+ },
+ "properties": {
+  "from_bar": {
+   "title": "From Bar",
+   "type": "integer"
+  },
+  "to_bar": {
+   "title": "To Bar",
+   "type": "integer"
+  },
+  "source": {
+   "default": "scaler",
+   "title": "Source",
+   "type": "string"
+  },
+  "technique": {
+   "default": "chromatic_mediants",
+   "enum": [
+    "chromatic_mediants",
+    "atmospheric_smooth",
+    "dark_expressive",
+    "experimental"
+   ],
+   "title": "Technique",
+   "type": "string"
+  },
+  "prompt": {
+   "default": "",
+   "title": "Prompt",
+   "type": "string"
+  },
+  "task": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/ScalerTask"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  }
+ },
+ "required": [
+  "from_bar",
+  "to_bar"
+ ],
+ "type": "object"
+}
+```
+
+## `scaler_rollback`
+
+Go back to an earlier version of Scaler's content and prove it by a new export. The current content is kept as a version too. session = an earlier session folder, after a restart of RMIM.
+
+```json
+{
+ "properties": {
+  "version": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Version"
+  },
+  "confirm": {
+   "default": false,
+   "title": "Confirm",
+   "type": "boolean"
+  },
+  "session": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Session"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `scaler_route_midi`
+
+MIDI ports for writing exact voices into Scaler and what has to be set in Cubase or in the standalone. Changes nothing.
+
+```json
+{
+ "properties": {
+  "port": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Port"
+  }
+ },
  "type": "object"
 }
 ```
@@ -5374,6 +9159,149 @@ What RMIM can verifiably do with Scaler on this machine.
 ```json
 {
  "properties": {},
+ "type": "object"
+}
+```
+
+## `scaler_status`
+
+Connection, open Scaler instances, known versions and plans.
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `scaler_suggest_chords`
+
+Suggest what may follow the given chords (or the current Main Track), with reasons.
+
+```json
+{
+ "properties": {
+  "chords": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Chords"
+  },
+  "root": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Root"
+  },
+  "mode": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Mode"
+  },
+  "style": {
+   "default": "dark_ambient",
+   "title": "Style",
+   "type": "string"
+  },
+  "count": {
+   "default": 5,
+   "title": "Count",
+   "type": "integer"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `scaler_verify`
+
+Read Scaler and check it against a plan note by note; also quality scores of what is really there.
+
+```json
+{
+ "properties": {
+  "plan_id": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Plan Id"
+  },
+  "prompt": {
+   "default": "",
+   "title": "Prompt",
+   "type": "string"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `scaler_voice_leading`
+
+Re-voice existing chords for 2-8 singing voices (classical, minimal_movement, dark_choir, open_cinematic, medieval, dungeon_synth, berlin_school, ambient_drone, gothic, extreme_metal_orchestration). compare_with_scaler=true also runs Scaler's own Auto Voice Leading on a verified backup, reads it and restores the original (standalone only).
+
+```json
+{
+ "properties": {
+  "source": {
+   "default": "scaler",
+   "title": "Source",
+   "type": "string"
+  },
+  "mode": {
+   "default": "minimal_movement",
+   "title": "Mode",
+   "type": "string"
+  },
+  "voices": {
+   "default": 4,
+   "title": "Voices",
+   "type": "integer"
+  },
+  "independence": {
+   "default": 0.0,
+   "title": "Independence",
+   "type": "number"
+  },
+  "compare_with_scaler": {
+   "default": false,
+   "title": "Compare With Scaler",
+   "type": "boolean"
+  },
+  "confirm": {
+   "default": false,
+   "title": "Confirm",
+   "type": "boolean"
+  }
+ },
  "type": "object"
 }
 ```

@@ -203,7 +203,60 @@ _add(StyleProfile(
     ["medieval flutes", "ritual drones", "synthetic choir"], {"reverb_size": .9, "reverb_mix": .4, "delay_mix": .05, "width": .7},
     "processional", ["chant answer", "drone fifth shift"], "procession tutti", ["pedal", "modal_shift", "common_tone"]))
 
-ALIASES = {"dark_ambient_ritual": "ritual_ambient", "berlin_school": "dark_berlin_school", "synthwave": "dark_synthwave",
+_add(StyleProfile(
+    "industrial_dark_ambient", "Machine drones, metallic resonance and slow mechanical pulses over a static centre.",
+    {"locrian": .8, "phrygian": 1.0, "octatonic": .6, "natural_minor": .4, "chromatic": .2},
+    "drone", {"power": .8, "cluster": .7, "quartal": .6, "sus2": .4, "tertian": .3}, (4, 8),
+    {0: .8, 1: .9, 6: .7, 11: .6, 5: .3}, True, .65, (50, 90), [4],
+    {1: 1.0, 6: .6, 2: .6, 3: .5, 11: .3}, .6, .35, {4: 1.0, 8: .8, 2: .6, 1: .3}, "ritual", 0.0,
+    ["intro", "atmosphere", "development", "climax", "outro"], ["drone", "metallic", "noise", "pulse"],
+    ["industrial atmospheres", "metallic resonances"], {"reverb_size": .85, "reverb_mix": .4, "delay_mix": .2, "width": .9},
+    "slow mechanical accretion", ["layer accretion", "spectral darkening"], "dense metallic mass", ["pedal", "reverse_texture", "reverb_tail"]))
+
+_add(StyleProfile(
+    "true_black_metal", "Raw tremolo minor harmony: bare fifths, minor triads a third or semitone apart, long unbroken phrases.",
+    {"natural_minor": 1.0, "phrygian": .9, "harmonic_minor": .5, "locrian": .4},
+    "modal", {"tertian": 1.0, "power": .9, "sus2": .2}, (1, 2),
+    {1: .8, 3: .9, 8: .9, 9: .5, 5: .6, 10: .6, 6: .4}, True, .4, (140, 210), [4, 3, 6],
+    {1: 1.0, 2: 1.0, 3: .8, 5: .4, 7: .3}, .8, 1.0, {1: 1.0, 2: .9, .5: .5, 4: .5}, "march", 0.0,
+    ["intro", "theme_a", "theme_b", "theme_a", "climax", "outro"], ["guitar", "bass", "drums", "pad"],
+    ["cold tremolo", "distant pad"], {"reverb_size": .7, "reverb_mix": .3, "delay_mix": .05, "width": .8},
+    "unbroken wall", ["minor third shifts", "register lift"], "highest tremolo register", ["chromatic_mediant", "direct"]))
+
+_add(StyleProfile(
+    "symphonic_black_metal", "Orchestral polyphony and choir over fast harmony: chromatic mediants, harmonic minor dominants, broad themes.",
+    {"harmonic_minor": 1.0, "natural_minor": .9, "phrygian": .6, "phrygian_dominant": .4, "octatonic": .2},
+    "functional", {"tertian": 1.0, "seventh": .3, "power": .4, "add9": .2}, (1, 2),
+    {3: .9, 4: .6, 8: 1.0, 9: .7, 1: .7, 5: .8, 7: .8, 6: .4}, True, .4, (130, 200), [4, 3],
+    {2: 1.0, 1: .9, 3: .8, 4: .4, 5: .6, 7: .5, 12: .2}, .7, 1.0, {1: 1.0, 2: 1.0, .5: .6, 4: .5}, "cinematic", 0.0,
+    ["intro", "theme_a", "build_up", "theme_b", "climax", "outro"], ["strings", "brass", "choir", "guitar"],
+    ["cinematic brass", "synthetic choir", "ghostly strings"], {"reverb_size": .8, "reverb_mix": .3, "delay_mix": .05, "width": .95},
+    "terraced crescendi", ["orchestral accretion", "chromatic mediant shifts", "choir entries"], "tutti with choir and brass",
+    ["chromatic_mediant", "crescendo", "pivot"]))
+
+_add(StyleProfile(
+    "atmospheric_black_metal", "Long hypnotic minor cycles, open voicings, slow harmonic rhythm under fast surface.",
+    {"natural_minor": 1.0, "dorian": .6, "phrygian": .6},
+    "ostinato", {"tertian": 1.0, "add9": .6, "sus2": .6, "power": .5}, (2, 4),
+    {8: .9, 3: .8, 10: .8, 5: .7, 7: .6, 0: .2}, True, .35, (90, 160), [4, 3, 6],
+    {2: 1.0, 1: .7, 3: .8, 5: .6, 7: .6}, .75, .7, {2: 1.0, 1: .8, 4: .7}, "halftime", 0.0,
+    ["intro", "theme_a", "development", "climax", "outro"], ["guitar", "pad", "choir", "lead"],
+    ["dark analog pad", "synthetic choir"], {"reverb_size": .9, "reverb_mix": .4, "delay_mix": .15, "width": .95},
+    "long waves", ["textural accretion", "countermelody"], "widest register", ["common_tone", "pedal", "crescendo"]))
+
+_add(StyleProfile(
+    "death_doom_atmospheric", "Crawling chromatic riffs, tritone and semitone root motion, mournful slow counter-melodies.",
+    {"phrygian": 1.0, "locrian": .7, "natural_minor": .9, "harmonic_minor": .6},
+    "modal", {"tertian": .9, "power": 1.0, "add9": .3}, (1, 4),
+    {1: 1.0, 6: .7, 11: .6, 8: .7, 3: .6, 5: .4}, True, .5, (45, 75), [4, 3, 6],
+    {1: 1.0, 2: .9, 3: .8, 6: .3, 5: .4}, .8, .5, {2: 1.0, 4: .9, 1: .7, 3: .4}, "halftime", 0.0,
+    ["intro", "theme_a", "theme_b", "interlude", "climax", "outro"], ["guitar", "bass", "strings", "organ"],
+    ["ghostly strings", "cathedral atmosphere"], {"reverb_size": .85, "reverb_mix": .35, "delay_mix": .05, "width": .8},
+    "crushing and slow", ["chromatic descent", "countermelody"], "lowest register with high lament", ["pedal", "chromatic_voice_leading"]))
+
+ALIASES = {"berlin": "dark_berlin_school", "black_metal": "true_black_metal", "raw_black_metal": "true_black_metal",
+           "symphonic_black": "symphonic_black_metal", "death_doom": "death_doom_atmospheric", "industrial": "industrial_dark_ambient",
+           "dark_ambient_ritual": "ritual_ambient", "berlin_school": "dark_berlin_school", "synthwave": "dark_synthwave",
            "gothic": "gothic_ambient", "cosmic_horror": "cosmic_horror_ambient", "space_ambient": "dark_space_ambient",
            "drone": "drone_ambient", "medieval": "medieval_dark_ambient", "cinematic": "dark_cinematic"}
 

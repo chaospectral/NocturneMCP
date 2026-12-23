@@ -18,7 +18,7 @@ from typing import Sequence
 
 from ..theory.analysis import metric_weight
 from ..theory.core import ROUGHNESS, Note, Scale, TimedChord, notes_from, sounding_at
-from .styles import get_style
+from .styles import StyleProfile, get_style
 
 ROLES = ["atmospheric_slow", "active", "ostinato", "pedal", "imitation", "canon", "question_answer", "rhythmic_independent"]
 
@@ -117,11 +117,11 @@ def _vertical_cost(p: int, others: Sequence[int], tol: float, strong: bool) -> f
 
 
 def generate_counterpoint(melody: Sequence, scale: Scale, *, chords: Sequence[TimedChord] | None = None, meter: int = 4,
-                          style: str = "dark_ambient", role: str = "atmospheric_slow", position: str = "below",
+                          style: str | StyleProfile = "dark_ambient", role: str = "atmospheric_slow", position: str = "below",
                           register: tuple[int, int] | None = None, variants: int = 3, seed: int = 0, beam: int = 40,
                           melody_timbre=None, counter_timbre=None, tempo_bpm: float = 80.0, imitation_delay: float | None = None,
                           imitation_steps: int = -2) -> dict:
-    st = get_style(style)
+    st = get_style(style) if isinstance(style, str) else style
     mel = notes_from(melody)
     if not mel:
         raise ValueError("melody is empty")

@@ -23,4 +23,7 @@ api = ["# API_REFERENCE — JSON Schemas of all RMIM operations\n"]
 for n in sorted(R):
     api.append(f"\n## `{n}`\n\n{R[n].summary}\n\n```json\n{json.dumps(R[n].schema(), indent=1)}\n```")
 (ROOT / "docs" / "API_REFERENCE.md").write_text("\n".join(api) + "\n", encoding="utf-8", newline="\n")
+from rmim.scaler import capabilities  # noqa: E402
+(ROOT / "docs" / "SCALER_CAPABILITY_MATRIX.md").write_text("# Scaler Capability Matrix\n\nИзмерено: Scaler 3 v" + capabilities.MEASURED["version"] + ", отдельное приложение, Windows 11, " + capabilities.MEASURED["date"]
+    + ".\nЧетвёртый столбец — плагин в Cubase 16 Pro, тот же день. `MANUAL` в нём значит «там ещё не проверено»: RMIM сменит статус, когда подтвердит операцию чтением (`scaler_capabilities`).\n\n" + capabilities.markdown() + "\n", encoding="utf-8", newline="\n")
 print("ok", len(R))
