@@ -443,10 +443,9 @@ def verify_package(root: Path, prj: Project) -> dict:
                 continue
             if man["mode"] == "SELECTED_REGIONS":
                 continue
-            planned = [{"pitch": n.pitch, "start": c.start + n.start, "duration": n.duration, "velocity": n.velocity, "channel": n.channel}
-                       for c in t.clips for n in c.notes]
+            from ..midi.channels import planned_notes
             from ..reaper.sync import _dedupe_overlaps
-            cmp_ = smf.compare_notes(_dedupe_overlaps(planned), by_name[t.name]["notes"], tol_beats=1.01 / smf.PPQ)
+            cmp_ = smf.compare_notes(_dedupe_overlaps(planned_notes(t)), by_name[t.name]["notes"], tol_beats=1.01 / smf.PPQ)
             vr.add_check(f"midi_roundtrip:{t.name}", cmp_["exact"], {k: cmp_[k] for k in ("planned", "actual", "matched")})
             vr.add_check(f"no_hanging_notes:{t.name}", by_name[t.name]["hanging_notes"] == 0, by_name[t.name]["hanging_notes"])
     dp = list((root / "13_Cubase_Import").glob("*.dawproject"))

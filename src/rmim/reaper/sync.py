@@ -5,6 +5,7 @@ import math
 from typing import Any
 
 from ..ir.model import Project, Track
+from ..midi.channels import out_channel, planned_notes
 from ..midi.smf import compare_notes
 from ..verify.engine import Level, VerificationResult
 from .bridge import Bridge
@@ -29,17 +30,24 @@ def build_push_args(prj: Project, tracks: list[Track] | None = None, new_tab: bo
     for t in (tracks if tracks is not None else sorted(prj.tracks, key=lambda x: x.order)):
         if t.kind != "midi":
             continue
+        instrument = None if t.role == "harmony_guide" else (instruments.get(t.role) or instruments.get(t.id))
+        fixed = out_channel(t, instrument)
+
+        def ch(e):
+            return e.channel if fixed is None else fixed
         clips = [{"id": c.id, "name": c.name, "start_qn": c.start, "length_qn": c.length,
-                  "notes": [[n.pitch, round(n.start, 6), round(n.duration, 6), n.velocity, n.channel] for n in c.notes],
-                  "cc": [[x.time, x.controller, x.value, x.channel] for x in c.cc],
-                  "pb": [[x.time, x.value, x.channel] for x in c.pitch_bend]} for c in t.clips]
+                  "notes": [[n.pitch, round(n.start, 6), round(n.duration, 6), n.velocity, ch(n)] for n in c.notes],
+                  "cc": [[x.time, x.controller, x.value, ch(x)] for x in c.cc],
+                  "pb": [[x.time, x.value, ch(x)] for x in c.pitch_bend],
+                  "pc": [[x.time, x.program, ch(x)] for x in c.programs],
+                  "at": [[x.time, x.value, -1 if x.pitch is None else x.pitch, ch(x)] for x in c.aftertouch]} for c in t.clips]
         envs = []
         for lane in t.automation:
             if lane.target == "volume" and lane.points:
                 envs.append({"target": "volume", "value_is_gain": True,
                              "points": [[p.beat, fader_to_gain(p.value), p.shape, p.tension] for p in lane.points]})
         out_tracks.append({"rmim_id": t.id, "name": t.name, "color": t.color, "mute": bool(t.mute),
-                           "instrument": None if t.role == "harmony_guide" else (instruments.get(t.role) or instruments.get(t.id)),
+                           "instrument": instrument,
                            "clips": clips, "envelopes": envs})
     regions = [{"name": f"{region_prefix}{m.name}", "start_qn": m.beat, "end_qn": m.end_beat} for m in prj.markers]
     return {"new_tab": new_tab, "tempo": tempo, "tracks": out_tracks, "regions": regions, "region_prefix": region_prefix or None}
@@ -78,9 +86,7 @@ def verify_project_midi(bridge: Bridge, prj: Project) -> VerificationResult:
             continue
         back = bridge.lua("read_track_notes", track=t.reaper_guid)
         actual = [{"pitch": n[0], "start": n[1], "duration": n[2], "velocity": n[3], "channel": n[4]} for n in back.get("notes", [])]
-        planned = [{"pitch": n.pitch, "start": c.start + n.start, "duration": n.duration, "velocity": n.velocity, "channel": n.channel}
-                   for c in t.clips for n in c.notes]
-        cmp_ = compare_notes(_dedupe_overlaps(planned), actual, tol_beats=2 / 960)
+        cmp_ = compare_notes(_dedupe_overlaps(planned_notes(t)), actual, tol_beats=2 / 960)
         vr.add_check(f"midi:{t.name}", cmp_["exact"], cmp_)
     vr.finish(Level.MIDI_VERIFIED)
     return vr

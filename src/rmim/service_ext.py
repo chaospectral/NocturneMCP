@@ -855,6 +855,7 @@ return {scaler_track=reaper.GetTrackGUID(sc), fx_guid=reaper.TrackFX_GetFXGUID(s
 
     @op("cubase", "Compare a MIDI file exported back from Cubase with the RMIM project (note-exact per track name).")
     def cubase_compare_projects(self, cubase_midi_path: str) -> dict:
+        from .midi.channels import planned_notes
         from .midi.smf import compare_notes, read_smf
         from .reaper.sync import _dedupe_overlaps
         d = read_smf(self.cfg.check_path(cubase_midi_path, True))
@@ -864,9 +865,7 @@ return {scaler_track=reaper.GetTrackGUID(sc), fx_guid=reaper.TrackFX_GetFXGUID(s
             if t.name not in by:
                 out[t.name] = "missing in Cubase file"
                 continue
-            planned = [{"pitch": n.pitch, "start": c.start + n.start, "duration": n.duration, "velocity": n.velocity, "channel": n.channel}
-                       for c in t.clips for n in c.notes]
-            out[t.name] = compare_notes(_dedupe_overlaps(planned), by[t.name]["notes"], tol_beats=4 / 960)
+            out[t.name] = compare_notes(_dedupe_overlaps(planned_notes(t)), by[t.name]["notes"], tol_beats=4 / 960)
         ok = all(isinstance(v, dict) and v["exact"] for v in out.values())
         return {"tracks": out, "level": Level.CUBASE_IMPORT_VERIFIED.value if ok else Level.PARTIALLY_VERIFIED.value}
 

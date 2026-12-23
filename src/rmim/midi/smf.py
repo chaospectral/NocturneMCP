@@ -6,6 +6,7 @@ from typing import Iterable, Sequence
 
 import mido
 
+from .channels import out_channel
 from ..ir.model import Clip, NoteEv, Project, TempoMap, TempoPoint, TimeSig, Track
 
 PPQ = 960
@@ -128,7 +129,7 @@ def export_project(prj: Project, path: str | Path, tracks: Sequence[Track] | Non
             continue
         if t.role == "harmony_guide" and not include_harmony_guide:
             continue
-        mt, n = clips_to_track(t.name, t.clips, None, window=window)
+        mt, n = clips_to_track(t.name, t.clips, out_channel(t), window=window)
         if len(mt) > 1:  # anything besides the name: a controller-only track counts too
             mf.tracks.append(mt)
             counts[t.name] = counts.get(t.name, 0) + n
