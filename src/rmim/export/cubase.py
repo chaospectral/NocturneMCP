@@ -180,6 +180,7 @@ def export(prj: Project, out_root: str | Path, mode: str = "EDITABLE_PRODUCTION"
             (root / "13_Cubase_Import").mkdir(parents=True, exist_ok=True)
             (root / "13_Cubase_Import" / "Cubase_Steps.md").write_text(cubase_rules.cubase_steps_md(prj), encoding="utf-8")
             reg(root / "13_Cubase_Import" / "Cubase_Steps.md", "cubase_steps")
+            report["manual_restore_required"].append(f"press Mute on '{cubase_rules.CHORDS_TRACK_NAME}' after the MIDI import: MIDI files cannot store mute")
             report["manual_restore_required"].append("Cubase Chord Track: Create Chord Events from the muted 'CHORDS to Cubase (muted)' track "
                                                       "(Include Bass Notes + Tensions), then Automatic Scales OFF and scales from "
                                                       "Cubase_Chord_Track_Scales.json — see 13_Cubase_Import/Cubase_Steps.md")
@@ -215,14 +216,14 @@ def export(prj: Project, out_root: str | Path, mode: str = "EDITABLE_PRODUCTION"
         _wjson(root / "03_Arrangement" / "Transitions.json", {"transitions": trans, "modulations": [m.model_dump() for m in prj.modulations]})
         reg(root / "03_Arrangement" / "Transitions.json", "transitions")
         ts = [{"order": t.order, "id": t.id, "name": t.name, "role": t.role, "kind": t.kind, "color": t.color, "parent_id": t.parent_id,
-               "volume_db": t.volume_db, "pan": t.pan, "midi_channel": t.midi_channel, "sends": [s.model_dump() for s in t.sends],
+               "mute": t.mute, "volume_db": t.volume_db, "pan": t.pan, "midi_channel": t.midi_channel, "sends": [s.model_dump() for s in t.sends],
                "instrument": t.instrument.name if t.instrument else None, "reaper_guid": t.reaper_guid} for t in sorted(sel, key=lambda x: x.order)]
         _wjson(root / "03_Arrangement" / "Track_Structure.json", {"tracks": ts})
         reg(root / "03_Arrangement" / "Track_Structure.json", "track_structure")
         report["manual_restore_required"].append("Arranger Track events: from Sections.json (no verified automatic creation in Cubase)")
         if rules:
             report["restored_automatically"].append(f"MIDI events split at Arranger parts (bars {', '.join(map(str, arr['split_midi_at_bars'])) or '—'}) "
-                                                    "before export; muted chords track included")
+                                                    "before export; chords track included (mute it by hand)")
         report["transferred_partially"].append("track colours/order/folders: in Track_Structure.json and DAWproject; routing/sends need manual re-creation")
     # ---------------------------------------------------------------- plugins / presets
     deps = []
@@ -479,8 +480,8 @@ editable data. Steps in order:
    if you want instruments created, or *MIDI Tracks*).
    Alternative: File > Import > DAWproject… > `13_Cubase_Import/*.dawproject` (instrument tracks, colours, notes, markers).
    DAWproject import has NOT been verified on your Cubase yet — compare with the MIDI import once.
-3. **Chord Track (RMIM rule):** the muted track *CHORDS to Cubase (muted)* arrives with the MIDI import
-   (also `02_Harmony/Chords_to_Cubase.mid`). Select its events and use *Project > Chord Track > Create Chord Events*
+3. **Chord Track (RMIM rule):** the track *CHORDS to Cubase (muted)* arrives with the MIDI import
+   (also `02_Harmony/Chords_to_Cubase.mid`). MIDI files cannot store mute: press **M** on it, otherwise it plays along. Select its events and use *Project > Chord Track > Create Chord Events*
    with Include Bass Notes and Include Tensions. Then turn **Automatic Scales OFF** and set the scale events from
    `02_Harmony/Cubase_Chord_Track_Scales.json`. Scaler blocks per section are in `02_Harmony/Scaler_MIDI/`.
 4. **Arranger Track (RMIM rule):** create events from `03_Arrangement/Sections.json` (`arranger_event_name`, bars),

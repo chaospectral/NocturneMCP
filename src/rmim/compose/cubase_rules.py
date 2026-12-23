@@ -56,8 +56,15 @@ def _voicing(ch) -> list[int]:
 
 
 def _block_chords(prj: Project, blk) -> list:
-    chords = [h for h in prj.harmony if blk.start - 1e-6 <= h.start < blk.end - 1e-6]
-    return chords or [h for h in blk.harmony]
+    """Chords that sound in the block, cut at its borders (a chord held over a border belongs to both parts)."""
+    def inside(chords):
+        out = []
+        for h in sorted(chords, key=lambda h: h.start):
+            a, z = max(h.start, blk.start), min(h.start + h.duration, blk.end)
+            if z - a > MIN_TAIL:
+                out.append(h.model_copy(update={"start": a, "duration": z - a}))
+        return out
+    return inside(prj.harmony) or inside(blk.harmony)
 
 
 # ---------------------------------------------------------------------------- rule 1 (+3 inside REAPER)
@@ -68,21 +75,22 @@ def ensure_chords_track(prj: Project) -> Track:
         tr = Track(name=CHORDS_TRACK_NAME, role=CHORDS_ROLE, color="#6E6E6E", order=max([t.order for t in prj.tracks] + [-1]) + 1)
         prj.tracks.append(tr)
     tr.name, tr.mute, tr.kind, tr.instrument = CHORDS_TRACK_NAME, True, "midi", None
-    clips: list[Clip] = []
+    mine = [c for c in tr.clips if c.locked or c.source != "generated"]  # the user's own clips stay and win over generated ones
+    clips: list[Clip] = list(mine)
     blocks = sorted(prj.blocks, key=lambda b: b.start) or []
     if not blocks and prj.harmony:
         end = max(h.start + h.duration for h in prj.harmony)
         blocks = [type("B", (), {"id": None, "name": "Song", "start": 0.0, "end": end, "harmony": []})()]
     for i, b in enumerate(blocks):
         chords = _block_chords(prj, b)
-        if not chords:
+        if not chords or any(c.start < b.end - 1e-6 and c.start + c.length > b.start + 1e-6 for c in mine):
             continue
         syms = " ".join(c.symbol for c in chords)
-        notes = [NoteEv(pitch=p, start=round(c.start - b.start, 6), duration=round(min(c.duration, b.end - c.start), 6), velocity=80)
+        notes = [NoteEv(pitch=p, start=round(c.start - b.start, 6), duration=round(c.duration, 6), velocity=80)
                  for c in chords for p in _voicing(c)]
         clips.append(Clip(name=f"{_letter(i)} {b.name} - {syms}"[:120], start=b.start, length=b.end - b.start, notes=notes,
                           source="generated", block_id=b.id, generator={"engine": "cubase_rules.chords_track"}))
-    tr.clips = clips
+    tr.clips = sorted(clips, key=lambda c: c.start)
     return tr
 
 
@@ -205,7 +213,8 @@ def cubase_steps_md(prj: Project) -> str:
          "Правила RMIM для всех проектов. Выполнять после импорта MIDI (Full_Project.mid).", "",
          "## 1. Chord Track из дорожки «CHORDS to Cubase (muted)»",
          "- Выделить все MIDI-события этой дорожки → Project → Chord Track → Create Chord Events;",
-         "  включить Include Bass Notes и Include Tensions.", "- Дорожку CHORDS оставить заглушённой (или удалить после создания аккордов).", "",
+         "  включить Include Bass Notes и Include Tensions.", "- Нажать Mute (M) на дорожке CHORDS: MIDI-файл не хранит состояние Mute, поэтому после импорта она звучит.",
+         "  После создания аккордов дорожку можно удалить.", "",
          "## 2. Гаммы Chord Track (Automatic Scales выключить в инспекторе Chord Track)", "",
          "| Такты | Root | Scale (Cubase) | Аккорды |", "|---|---|---|---|"]
     for s in sp:
