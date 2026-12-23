@@ -815,6 +815,60 @@ function R.push_arrangement()
   return result
 end
 
+-- ------------------------------------------------------------------ can the tracks be heard? (static check, no audio)
+function R.track_health()
+  -- every track with an rmim_id: notes, channels, instrument state, mute, volume, routing
+  local out = {}
+  for i = 0, reaper.CountTracks(0) - 1 do
+    local tr = reaper.GetTrack(0, i)
+    local id = track_ext(tr, "rmim_id")
+    if id ~= "" then
+      local h = { rmim_id = id, guid = guid_of_track(tr), notes = 0, muted_items = 0, channels = {}, midi_sends = 0 }
+      _, h.name = reaper.GetTrackName(tr)
+      h.items = reaper.CountTrackMediaItems(tr)
+      local seen = {}
+      for k = 0, h.items - 1 do
+        local it = reaper.GetTrackMediaItem(tr, k)
+        local take = reaper.GetActiveTake(it)
+        if (reaper.GetMediaItemInfo_Value(it, "B_MUTE") or 0) == 1 then h.muted_items = h.muted_items + 1
+        elseif take and reaper.TakeIsMIDI(take) then
+          local _, nn = reaper.MIDI_CountEvts(take)
+          for n = 0, nn - 1 do
+            local _, _, mute, _, _, ch = reaper.MIDI_GetNote(take, n)
+            if not mute then
+              h.notes = h.notes + 1
+              if not seen[ch] then seen[ch] = true; h.channels[#h.channels + 1] = ch end
+            end
+          end
+        end
+      end
+      table.sort(h.channels)
+      h.mute = reaper.GetMediaTrackInfo_Value(tr, "B_MUTE") == 1
+      h.volume = reaper.GetMediaTrackInfo_Value(tr, "D_VOL")
+      h.main_send = reaper.GetMediaTrackInfo_Value(tr, "B_MAINSEND") ~= 0
+      h.solo = reaper.GetMediaTrackInfo_Value(tr, "I_SOLO") ~= 0
+      local up = reaper.GetParentTrack(tr)
+      while up do
+        if reaper.GetMediaTrackInfo_Value(up, "B_MUTE") == 1 then h.parent_mute = true end
+        if reaper.GetMediaTrackInfo_Value(up, "I_SOLO") ~= 0 then h.solo = true end
+        up = reaper.GetParentTrack(up)
+      end
+      h.sends = reaper.GetTrackNumSends(tr, 0)
+      for s = 0, h.sends - 1 do
+        local flags = math.floor(reaper.GetTrackSendInfo_Value(tr, 0, s, "I_MIDIFLAGS"))
+        if flags & 31 ~= 31 and reaper.GetTrackSendInfo_Value(tr, 0, s, "B_MUTE") == 0 then h.midi_sends = h.midi_sends + 1 end
+      end
+      local fx = reaper.TrackFX_GetInstrument(tr)
+      if fx >= 0 then
+        local _, nm = reaper.TrackFX_GetFXName(tr, fx, "")
+        h.instrument = { name = nm, enabled = reaper.TrackFX_GetEnabled(tr, fx), offline = reaper.TrackFX_GetOffline(tr, fx) }
+      end
+      out[#out + 1] = h
+    end
+  end
+  return { tracks = out, any_solo = reaper.AnyTrackSolo(0) }
+end
+
 -- ------------------------------------------------------------------ compensation (rollback) helpers
 function R.delete_tracks()
   local out, missing = {}, {}

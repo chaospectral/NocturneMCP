@@ -78,7 +78,67 @@ def push_project(bridge: Bridge, prj: Project, *, new_tab: bool = True, instrume
     report: dict[str, Any] = {"pushed": res}
     if verify:
         report["verification"] = verify_project_midi(bridge, prj).as_dict()
+        report["audibility"] = check_audible(bridge, prj, {t["rmim_id"]: (t.get("instrument") or {}).get("error") for t in res.get("tracks", [])})
     return report
+
+
+def check_audible(bridge: Bridge, prj: Project, load_errors: dict[str, str | None] | None = None) -> dict:
+    """Static check: which tracks with notes in the project cannot be heard in REAPER, and why.
+    It cannot see an instrument without a loaded sound: only a render proves that a track makes sound."""
+    state = bridge.lua("track_health") or {}
+    by_id: dict[str, list[dict]] = {}
+    for h in state.get("tracks") or []:
+        by_id.setdefault(h["rmim_id"], []).append(h)
+    silent, warnings, checked = [], [], 0
+    for t in prj.tracks:
+        if t.kind != "midi" or t.role == "harmony_guide" or not any(c.notes for c in t.clips):
+            continue
+        checked += 1
+        found = by_id.get(t.id, [])
+        reasons = []
+        if (load_errors or {}).get(t.id):
+            reasons.append(load_errors[t.id])
+        if not found:
+            reasons.append("track is not in the active project tab")
+        else:
+            h = found[0]
+            if len(found) > 1:
+                warnings.append(f"{t.name}: {len(found)} tracks with the same RMIM id (copies of an older push?)")
+            reasons += _silent_reasons(h, state.get("any_solo"))
+        if reasons:
+            silent.append({"track_id": t.id, "name": t.name, "guid": found[0]["guid"] if found else None, "reasons": reasons})
+    return {"ok": not silent, "checked": checked, "silent": silent, "warnings": warnings, "audio_verified": False,
+            "note": "static check; run verify_tracks_audible(render=true) to prove sound (an instrument without a loaded preset is silent)"}
+
+
+def _silent_reasons(h: dict, any_solo: bool | None) -> list[str]:
+    from ..midi.channels import CHANNEL_1_INSTRUMENTS
+    out = []
+    if not h.get("notes"):
+        out.append("no notes in REAPER" if not h.get("muted_items") else "no notes: items are muted")
+    if h.get("mute"):
+        out.append("track is muted")
+    if h.get("parent_mute"):
+        out.append("parent folder is muted")
+    if any_solo and not h.get("solo"):
+        out.append("another track is soloed")
+    ins = h.get("instrument")
+    if not ins:
+        if not h.get("midi_sends"):
+            out.append("no instrument and no MIDI send")
+        return out
+    if not ins.get("enabled"):
+        out.append("instrument is bypassed")
+    if ins.get("offline"):
+        out.append("instrument is offline")
+    if (h.get("volume") or 0) < 1e-4:
+        out.append("track volume is -inf")
+    if not h.get("main_send") and not h.get("sends"):
+        out.append("no output: master send is off and there are no sends")
+    ch = h.get("channels") or []
+    if ch and 0 not in ch and CHANNEL_1_INSTRUMENTS.search(ins.get("name") or ""):
+        out.append(f"MIDI channel {', '.join(str(c + 1) for c in ch)}: {ins['name']} plays channel 1 unless its parts are set to other channels")
+    return out
 
 
 def verify_project_midi(bridge: Bridge, prj: Project) -> VerificationResult:

@@ -896,6 +896,32 @@ return {scaler_track=reaper.GetTrackGUID(sc), fx_guid=reaper.TrackFX_GetFXGUID(s
         from .reaper.sync import verify_project_midi
         return verify_project_midi(self._b(), self._p()).as_dict()
 
+    @op("verification", "Find tracks that cannot be heard in REAPER and say why (no notes, muted, no/bypassed/offline instrument, volume, routing, "
+        "MIDI channel). render=true also renders each remaining track and measures its level.", needs_reaper=True, high_level=True)
+    def verify_tracks_audible(self, render: bool = False, seconds: float = 8.0) -> dict:
+        from .reaper.sync import check_audible
+        p = self._p()
+        out = check_audible(self._b(), p)
+        if not render:
+            return out
+        bad = {s["track_id"] for s in out["silent"]}
+        out["rendered"] = {}
+        for t in p.tracks:
+            first = min((c.start + n.start for c in t.clips for n in c.notes), default=None)
+            if t.kind != "midi" or t.role == "harmony_guide" or t.id in bad or first is None:
+                continue
+            end = p.tempo_map.seconds_to_beats(p.tempo_map.beats_to_seconds(first) + seconds)
+            r = self.audio_render([f"rmim:{t.id}"], first, end, 1.0, label=f"audible_{t.id}")
+            f = [x["path"] for x in r.get("files", []) if x.get("bytes")]
+            a = self.audio_analyze(f[0]) if f else {"silent": True, "peak_dbfs": None}
+            out["rendered"][t.name] = {"peak_dbfs": a["peak_dbfs"], "silent": bool(a["silent"])}
+            if a["silent"]:
+                out["silent"].append({"track_id": t.id, "name": t.name, "guid": t.reaper_guid,
+                                      "reasons": ["rendered audio is silent: load a sound (preset, program, library) in the instrument"]})
+        out["ok"], out["audio_verified"] = not out["silent"], True
+        out["note"] = f"each track rendered alone for {seconds:g} s from its first note"
+        return out
+
     @op("verification", "Verify an audio file: exists, readable, not silent, duration, peak/true peak, clipping.")
     def verify_audio(self, path: str, min_duration_s: float = .5) -> dict:
         a = self.audio_analyze(path)
