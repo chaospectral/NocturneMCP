@@ -222,7 +222,16 @@ function R.insert_clip()
     local v = b[2] + 8192
     reaper.MIDI_InsertCC(take, false, false, s, 0xE0, b[3] or 0, v & 0x7F, (v >> 7) & 0x7F)
   end
+  for _, c in ipairs(A.pc or {}) do -- program change {t, program, ch}
+    reaper.MIDI_InsertCC(take, false, false, reaper.MIDI_GetPPQPosFromProjQN(take, A.start_qn + c[1]), 0xC0, c[3] or 0, c[2], 0)
+  end
+  for _, c in ipairs(A.at or {}) do -- aftertouch {t, value, pitch or -1 for the whole channel, ch}
+    local s = reaper.MIDI_GetPPQPosFromProjQN(take, A.start_qn + c[1])
+    if c[3] < 0 then reaper.MIDI_InsertCC(take, false, false, s, 0xD0, c[4] or 0, c[2], 0)
+    else reaper.MIDI_InsertCC(take, false, false, s, 0xA0, c[4] or 0, c[3], c[2]) end
+  end
   reaper.MIDI_Sort(take)
+  if A.rmim_clip_id then reaper.GetSetMediaItemInfo_String(item, "P_EXT:rmim_fp", R.item_print(item), true) end
   local _, cnt = reaper.MIDI_CountEvts(take)
   local _, iguid = reaper.GetSetMediaItemInfo_String(item, "GUID", "", false)
   return { item_guid = iguid, notes_requested = #(A.notes or {}), notes_inserted = n_ok, notes_in_take = cnt }
@@ -295,14 +304,6 @@ function R.set_regions()
 end
 
 -- ------------------------------------------------------------------ FX / plugins
-function R.fx_add()
-  local tr = find_track(A.track)
-  local idx = reaper.TrackFX_AddByName(tr, A.name, A.input_fx and true or false, -1000 - (A.position or 999))
-  if idx < 0 then error("FX_NOT_FOUND: " .. A.name) end
-  local _, nm = reaper.TrackFX_GetFXName(tr, idx, "")
-  return { index = idx, name = nm, guid = reaper.TrackFX_GetFXGUID(tr, idx), params = reaper.TrackFX_GetNumParams(tr, idx) }
-end
-
 local function find_fx(tr, guid)
   local ix = type(guid) == "string" and guid:match("^index:(%d+)$")
   if ix then return tonumber(ix) end
@@ -507,56 +508,283 @@ function R.render_tracks()
   return { files = files, start = s, ["end"] = e, tail_s = A.tail_s or 0 }
 end
 
+local function add_fx(tr, name, input_fx, pos)
+  local idx = reaper.TrackFX_AddByName(tr, name, input_fx and true or false, pos)
+  if idx < 0 then return nil, "FX_NOT_FOUND: " .. tostring(name) end
+  return idx, ({ reaper.TrackFX_GetFXName(tr, idx, "") })[2]
+end
+
+function R.fx_add()
+  local tr = find_track(A.track)
+  local idx, nm = add_fx(tr, A.name, A.input_fx, -1000 - (A.position or 999))
+  if not idx then error(nm) end
+  return { index = idx, name = nm, guid = reaper.TrackFX_GetFXGUID(tr, idx), params = reaper.TrackFX_GetNumParams(tr, idx) }
+end
+
+-- ------------------------------------------------------------------ timeline state (tempo, markers, arranger) for undo
+local ARR_KEYS = { "parts", "chain", "chain_name" }
+
+function R.timeline_state()
+  local out = { tempo = {}, markers = {}, arr = {} }
+  for k = 0, reaper.CountTempoTimeSigMarkers(0) - 1 do
+    local _, t, _, _, bpm, num, den, lin = reaper.GetTempoTimeSigMarker(0, k)
+    out.tempo[#out.tempo + 1] = { t = t, bpm = bpm, num = num or 0, den = den or 0, lin = lin and true or false }
+  end
+  out.bpm = reaper.GetProjectTimeSignature2(0)
+  local _, nm, nr = reaper.CountProjectMarkers(0)
+  for k = 0, nm + nr - 1 do
+    local _, isrgn, pos, rend, name, num, color = reaper.EnumProjectMarkers3(0, k)
+    out.markers[#out.markers + 1] = { isrgn = isrgn and true or false, pos = pos, rend = rend, name = name, num = num, color = color }
+  end
+  for _, k in ipairs(ARR_KEYS) do local _, v = reaper.GetProjExtState(0, "RMIM_ARR", k); out.arr[k] = v or "" end
+  return out
+end
+
+local function restore_tempo(st)
+  for k = reaper.CountTempoTimeSigMarkers(0) - 1, 0, -1 do reaper.DeleteTempoTimeSigMarker(0, k) end
+  if #st.tempo == 0 and st.bpm then reaper.SetCurrentBPM(0, st.bpm, false) end
+  for _, m in ipairs(st.tempo) do
+    reaper.SetTempoTimeSigMarker(0, -1, m.t, -1, -1, m.bpm, math.max(0, m.num or 0), math.max(0, m.den or 0), m.lin)
+  end
+end
+
+local function restore_markers(st)
+  local _, nm, nr = reaper.CountProjectMarkers(0)
+  for k = nm + nr - 1, 0, -1 do
+    local _, isrgn, _, _, _, num = reaper.EnumProjectMarkers3(0, k)
+    reaper.DeleteProjectMarker(0, num, isrgn)
+  end
+  for _, m in ipairs(st.markers) do reaper.AddProjectMarker2(0, m.isrgn, m.pos, m.rend, m.name, m.num, m.color or 0) end
+  for _, k in ipairs(ARR_KEYS) do reaper.SetProjExtState(0, "RMIM_ARR", k, (st.arr or {})[k] or "") end
+  reaper.UpdateTimeline()
+end
+
+-- ------------------------------------------------------------------ what RMIM wrote last time (to notice user edits)
+local function hash_values(...)
+  local h = 5381
+  for _, v in ipairs({ ... }) do h = (h * 33 + math.floor(v + 0.5)) % 2147483647 end
+  return h
+end
+
+-- Order-independent content sum of a MIDI item: position, length, notes, controllers.
+local function item_print(it)
+  local take = reaper.GetActiveTake(it)
+  if not take or not reaper.TakeIsMIDI(take) then return "" end
+  local pos = reaper.GetMediaItemInfo_Value(it, "D_POSITION")
+  local q0 = reaper.TimeMap2_timeToQN(0, pos)
+  local q1 = reaper.TimeMap2_timeToQN(0, pos + reaper.GetMediaItemInfo_Value(it, "D_LENGTH"))
+  local sum = 0
+  local _, nn, nc = reaper.MIDI_CountEvts(take)
+  for k = 0, nn - 1 do
+    local _, _, mute, s, e, ch, pitch, vel = reaper.MIDI_GetNote(take, k)
+    sum = (sum + hash_values(s, e, ch, pitch, vel, mute and 1 or 0)) % 2147483647
+  end
+  for k = 0, (nc or 0) - 1 do
+    local _, _, mute, t, msg, ch, a, b = reaper.MIDI_GetCC(take, k)
+    sum = (sum + hash_values(t, msg, ch, a, b, mute and 1 or 0)) % 2147483647
+  end
+  return string.format("%d:%d:%d:%d:%d", math.floor(q0 * 960 + 0.5), math.floor(q1 * 960 + 0.5), nn, nc or 0, sum)
+end
+
+R.item_print = item_print
+
+local function env_print(env)
+  local s = {}
+  for k = 0, reaper.CountEnvelopePoints(env) - 1 do
+    local _, t, v = reaper.GetEnvelopePoint(env, k)
+    s[#s + 1] = string.format("%.3f=%.4f", t, v)
+  end
+  return table.concat(s, ";")
+end
+
+local function item_ext(it, key) local _, v = reaper.GetSetMediaItemInfo_String(it, "P_EXT:" .. key, "", false); return v or "" end
+local function track_ext(tr, key) local _, v = reaper.GetSetMediaTrackInfo_String(tr, "P_EXT:" .. key, "", false); return v or "" end
+
+-- Items written from the RMIM project. Takes made by other operations (quantized_…, audition…) are the user's.
+local function owned_items(tr)
+  local out = {}
+  for i = 0, reaper.CountTrackMediaItems(tr) - 1 do
+    local it = reaper.GetTrackMediaItem(tr, i)
+    if item_ext(it, "rmim_clip"):sub(1, 5) == "clip_" then out[#out + 1] = it end
+  end
+  return out
+end
+
+local function edited_on(tr)
+  local out = {}
+  local _, tname = reaper.GetTrackName(tr)
+  for _, it in ipairs(owned_items(tr)) do
+    local fp = item_ext(it, "rmim_fp")
+    if fp ~= item_print(it) then
+      out[#out + 1] = string.format("%s @ %.2f s%s", tname, reaper.GetMediaItemInfo_Value(it, "D_POSITION"),
+                                    fp == "" and " (written before 0.4.8, edits unknown)" or "")
+    end
+  end
+  local env, fp = reaper.GetTrackEnvelopeByName(tr, "Volume"), track_ext(tr, "rmim_env_volume")
+  if env and fp ~= "" and fp ~= env_print(env) then out[#out + 1] = tname .. " volume envelope" end
+  return out
+end
+
+local function delete_all(tr, items) for _, it in ipairs(items) do reaper.DeleteTrackMediaItem(tr, it) end end
+
 -- ------------------------------------------------------------------ whole-arrangement push (one undo point)
+-- undo = { created = {guid}, updated = {{track, chunks, mute, volume_env, had_volume_env, env_ext, fx}}, timeline = {...} }
+local function undo_push(undo)
+  local created, updated, missing = {}, {}, 0
+  for _, g in ipairs(undo.created or {}) do
+    local ok, tr = pcall(find_track, g)
+    if ok then created[#created + 1] = tr else missing = missing + 1 end
+  end
+  for _, u in ipairs(undo.updated or {}) do
+    local ok, tr = pcall(find_track, u.track)
+    if ok then updated[#updated + 1] = { tr = tr, u = u } else missing = missing + 1 end
+  end
+  if missing > 0 and #created + #updated == 0 then
+    error("NOT_IN_ACTIVE_PROJECT: open the project tab this push went to, then undo again")
+  end
+  if undo.timeline then restore_tempo(undo.timeline) end
+  for _, tr in ipairs(created) do reaper.DeleteTrack(tr) end
+  for _, x in ipairs(updated) do
+    local tr, u = x.tr, x.u
+    delete_all(tr, owned_items(tr))
+    for _, ch in ipairs(u.chunks or {}) do
+      local it = reaper.AddMediaItemToTrack(tr)
+      reaper.SetItemStateChunk(it, ch, false)
+    end
+    reaper.SetMediaTrackInfo_Value(tr, "B_MUTE", u.mute or 0)
+    local env = reaper.GetTrackEnvelopeByName(tr, "Volume")
+    if env and u.volume_env then reaper.SetEnvelopeStateChunk(env, u.volume_env, false)
+    elseif env and u.env_written then reaper.DeleteEnvelopePointRange(env, -1, 1e9) end
+    reaper.GetSetMediaTrackInfo_String(tr, "P_EXT:rmim_env_volume", u.env_ext or "", true)
+    if u.fx then
+      for k = reaper.TrackFX_GetCount(tr) - 1, 0, -1 do if reaper.TrackFX_GetFXGUID(tr, k) == u.fx then reaper.TrackFX_Delete(tr, k) end end
+    end
+  end
+  if undo.timeline then restore_markers(undo.timeline) end
+  reaper.TrackList_AdjustWindows(false)
+  reaper.UpdateArrange()
+  return { deleted_tracks = #created, restored_tracks = #updated, missing_tracks = missing }
+end
+
+function R.undo_push() return undo_push(A.undo or {}) end
+
+local function same_tempo(points, sigs)
+  -- true when the project already has exactly this tempo map (then nothing on the timeline is touched)
+  local st = R.timeline_state().tempo
+  local sig = {}
+  for _, s in ipairs(sigs or {}) do sig[string.format("%.6f", s.qn)] = s end
+  if #st ~= #(points or {}) then return false end
+  for i, p in ipairs(points) do
+    local s, m = sig[string.format("%.6f", p.qn)], st[i]
+    sig[string.format("%.6f", p.qn)] = nil
+    if math.abs(reaper.TimeMap2_timeToQN(0, m.t) - p.qn) > 1e-4 or math.abs(m.bpm - p.bpm) > 1e-4 or (m.lin or false) ~= (p.linear or false)
+      or (s and (m.num ~= s.num or m.den ~= s.den)) then return false end
+  end
+  return next(sig) == nil
+end
+
 function R.push_arrangement()
-  -- args.new_tab, args.tempo = {points=..., sigs=...}, args.regions = {...}, args.region_prefix,
-  -- args.tracks = {{rmim_id, name, color, mute, instrument, clips={{id,name,start_qn,length_qn,notes={{p,s,d,v,c}}}}, envelopes={...}}}
+  -- args.new_tab, args.tempo = {points=..., sigs=...}, args.regions = {...}, args.region_prefix, args.overwrite_edited,
+  -- args.tracks = {{rmim_id, name, color, mute, instrument, clips={{id,name,start_qn,length_qn,notes={{p,s,d,v,c}},cc,pb,pc,at}}, envelopes={...}}}
+  -- Tracks of an earlier push (same rmim_id) are updated in place: RMIM clips are replaced, everything else stays.
+  -- All or nothing: any error restores the previous content before it is reported.
   if A.new_tab then
     reaper.Main_OnCommand(41929, 0)
     if reaper.CountTracks(0) > 0 then error("NEW_TAB_NOT_EMPTY") end
   end
+  proj() -- expect_project_path guard
   local saved = A
-  if A.tempo then
-    A = { points = saved.tempo.points, sigs = saved.tempo.sigs }
-    R.set_tempo_map()
-    A = saved
+  local found, dups, edited = {}, {}, {}
+  if not A.new_tab then
+    for i = 0, reaper.CountTracks(0) - 1 do
+      local tr = reaper.GetTrack(0, i)
+      local id = track_ext(tr, "rmim_id")
+      if id ~= "" then
+        if found[id] then dups[#dups + 1] = { rmim_id = id, guid = guid_of_track(tr) } else found[id] = tr end
+      end
+    end
+    for _, t in ipairs(A.tracks or {}) do
+      if t.rmim_id and found[t.rmim_id] then for _, x in ipairs(edited_on(found[t.rmim_id])) do edited[#edited + 1] = x end end
+    end
+    if #edited > 0 and not A.overwrite_edited then
+      error("USER_EDITED: changed in REAPER since the last push, nothing was written: " .. table.concat(edited, "; ", 1, math.min(#edited, 8)))
+    end
   end
-  local result = { tracks = {}, regions = {} }
-  for _, t in ipairs(A.tracks or {}) do
-    local p = 0
-    local idx = reaper.CountTracks(p)
-    reaper.InsertTrackAtIndex(idx, true)
-    local tr = reaper.GetTrack(p, idx)
-    reaper.GetSetMediaTrackInfo_String(tr, "P_NAME", t.name, true)
-    if t.color then reaper.SetMediaTrackInfo_Value(tr, "I_CUSTOMCOLOR", hex2rgb(t.color)) end
-    if t.rmim_id then reaper.GetSetMediaTrackInfo_String(tr, "P_EXT:rmim_id", t.rmim_id, true) end
-    if t.mute then reaper.SetMediaTrackInfo_Value(tr, "B_MUTE", 1) end
-    local g = guid_of_track(tr)
-    local tinfo = { rmim_id = t.rmim_id, name = t.name, guid = g, clips = {} }
-    if t.instrument then
-      local fxi = reaper.TrackFX_AddByName(tr, t.instrument, false, -1000)
-      tinfo.instrument = fxi >= 0 and { index = fxi, guid = reaper.TrackFX_GetFXGUID(tr, fxi), name = ({reaper.TrackFX_GetFXName(tr, fxi, "")})[2] } or { error = "FX_NOT_FOUND" }
-    end
-    for _, c in ipairs(t.clips or {}) do
-      A = { track = g, start_qn = c.start_qn, length_qn = c.length_qn, notes = c.notes, cc = c.cc, pb = c.pb, name = c.name, rmim_clip_id = c.id }
-      local r = R.insert_clip()
+  local undo = { created = {}, updated = {}, timeline = R.timeline_state() }
+  local result = { tracks = {}, regions = {}, duplicates = dups, overwritten_edits = edited, undo = undo }
+
+  local function apply()
+    if saved.tempo and not same_tempo(saved.tempo.points, saved.tempo.sigs) then
+      A = { points = saved.tempo.points, sigs = saved.tempo.sigs }
+      R.set_tempo_map()
       A = saved
-      r.id = c.id
-      tinfo.clips[#tinfo.clips + 1] = r
     end
-    for _, e in ipairs(t.envelopes or {}) do
-      A = { track = g, target = e.target, points = e.points, clear = true, value_is_gain = e.value_is_gain }
-      local ok, r = pcall(R.write_envelope)
+    for _, t in ipairs(saved.tracks or {}) do
+      local tr = t.rmim_id and found[t.rmim_id]
+      local tinfo = { rmim_id = t.rmim_id, name = t.name, clips = {}, action = tr and "updated" or "created" }
+      local u
+      if tr then
+        local env = reaper.GetTrackEnvelopeByName(tr, "Volume")
+        u = { track = guid_of_track(tr), chunks = {}, mute = reaper.GetMediaTrackInfo_Value(tr, "B_MUTE"), env_ext = track_ext(tr, "rmim_env_volume") }
+        if env then local _, ch = reaper.GetEnvelopeStateChunk(env, "", false); u.volume_env = ch end
+        local old = owned_items(tr)
+        for _, it in ipairs(old) do local _, ch = reaper.GetItemStateChunk(it, "", false); u.chunks[#u.chunks + 1] = ch end
+        undo.updated[#undo.updated + 1] = u
+        delete_all(tr, old)
+      else
+        local idx = reaper.CountTracks(0)
+        reaper.InsertTrackAtIndex(idx, true)
+        tr = reaper.GetTrack(0, idx)
+        undo.created[#undo.created + 1] = guid_of_track(tr)
+        reaper.GetSetMediaTrackInfo_String(tr, "P_NAME", t.name, true)
+        if t.color then reaper.SetMediaTrackInfo_Value(tr, "I_CUSTOMCOLOR", hex2rgb(t.color)) end
+        if t.rmim_id then reaper.GetSetMediaTrackInfo_String(tr, "P_EXT:rmim_id", t.rmim_id, true) end
+      end
+      if t.mute then reaper.SetMediaTrackInfo_Value(tr, "B_MUTE", 1) end
+      local g = guid_of_track(tr)
+      tinfo.guid = g
+      if t.instrument then
+        local fxi, nm = reaper.TrackFX_GetInstrument(tr), nil
+        if fxi < 0 then
+          fxi, nm = add_fx(tr, t.instrument, false, -1000)
+          if fxi and u then u.fx = reaper.TrackFX_GetFXGUID(tr, fxi) end
+        else
+          nm = ({ reaper.TrackFX_GetFXName(tr, fxi, "") })[2]
+        end
+        tinfo.instrument = fxi and { index = fxi, guid = reaper.TrackFX_GetFXGUID(tr, fxi), name = nm } or { error = nm }
+      end
+      for _, c in ipairs(t.clips or {}) do
+        A = { track = g, start_qn = c.start_qn, length_qn = c.length_qn, notes = c.notes, cc = c.cc, pb = c.pb, pc = c.pc, at = c.at,
+              name = c.name, rmim_clip_id = c.id }
+        local r = R.insert_clip()
+        A = saved
+        r.id = c.id
+        tinfo.clips[#tinfo.clips + 1] = r
+      end
+      for _, e in ipairs(t.envelopes or {}) do
+        if u then u.env_written = true end
+        A = { track = g, target = e.target, points = e.points, clear = true, value_is_gain = e.value_is_gain }
+        local ok, r = pcall(R.write_envelope)
+        A = saved
+        tinfo.envelopes = tinfo.envelopes or {}
+        tinfo.envelopes[#tinfo.envelopes + 1] = ok and { name = r.envelope, points = #r.points } or { error = tostring(r) }
+        local env = ok and e.target == "volume" and reaper.GetTrackEnvelopeByName(tr, "Volume")
+        if env then reaper.GetSetMediaTrackInfo_String(tr, "P_EXT:rmim_env_volume", env_print(env), true) end
+      end
+      result.tracks[#result.tracks + 1] = tinfo
+    end
+    if saved.regions then
+      A = { regions = saved.regions, clear_prefix = saved.region_prefix }
+      result.regions = R.set_regions().added
       A = saved
-      tinfo.envelopes = tinfo.envelopes or {}
-      tinfo.envelopes[#tinfo.envelopes + 1] = ok and { name = r.envelope, points = #r.points } or { error = tostring(r) }
     end
-    result.tracks[#result.tracks + 1] = tinfo
   end
-  if A.regions then
-    A = { regions = saved.regions, clear_prefix = saved.region_prefix }
-    result.regions = R.set_regions().added
-    A = saved
+
+  local ok, err = pcall(apply)
+  A = saved
+  if not ok then
+    local undone, why = pcall(undo_push, undo)
+    error(tostring(err) .. (undone and " (previous content restored)" or " (RESTORE FAILED: " .. tostring(why) .. ")"), 0)
   end
   reaper.TrackList_AdjustWindows(false)
   reaper.UpdateArrange()
@@ -565,13 +793,13 @@ end
 
 -- ------------------------------------------------------------------ compensation (rollback) helpers
 function R.delete_tracks()
-  local p = proj()
-  local out = {}
+  local out, missing = {}, {}
   for _, g in ipairs(A.guids or {}) do
     local ok, tr = pcall(find_track, g)
-    if ok and tr then reaper.DeleteTrack(tr); out[#out + 1] = g end
+    if ok and tr then reaper.DeleteTrack(tr); out[#out + 1] = g else missing[#missing + 1] = g end
   end
-  return { deleted = out }
+  if #out == 0 and #missing > 0 then error("NOT_IN_ACTIVE_PROJECT: none of these tracks is in the active project tab") end
+  return { deleted = out, missing = missing }
 end
 
 function R.delete_clips()
@@ -983,6 +1211,8 @@ function R.colorize()
     if got ~= want then out.mismatches[#out.mismatches + 1] = guid_of_track(tr) end
   end
   if A.items then
+    local only -- args.item_tracks: limit cutting and shading to these tracks
+    if A.item_tracks then only = {}; for _, g in ipairs(A.item_tracks) do only[g] = true end end
     local parts = part_regions()
     if A.split_midi ~= false and #parts > 1 then
       -- RMIM rule: MIDI items are cut at the arranger part boundaries (audio is left alone)
@@ -993,7 +1223,7 @@ function R.colorize()
             local it = e.it
             local take = reaper.GetActiveTake(it)
             local pos, len = reaper.GetMediaItemInfo_Value(it, "D_POSITION"), reaper.GetMediaItemInfo_Value(it, "D_LENGTH")
-            if take and reaper.TakeIsMIDI(take) and pos < t - EPS and pos + len > t + EPS then
+            if (not only or only[guid_of_track(e.tr)]) and take and reaper.TakeIsMIDI(take) and pos < t - EPS and pos + len > t + EPS then
               reaper.SplitMediaItem(it, t); cuts = cuts + 1
             end
           end
@@ -1005,7 +1235,7 @@ function R.colorize()
     for i = 0, reaper.CountTracks(0) - 1 do
       local tr = reaper.GetTrack(0, i)
       local tc = math.floor(reaper.GetMediaTrackInfo_Value(tr, "I_CUSTOMCOLOR"))
-      if tc ~= 0 then
+      if tc ~= 0 and (not only or only[guid_of_track(tr)]) then
         for k = 0, reaper.CountTrackMediaItems(tr) - 1 do
           local it = reaper.GetTrackMediaItem(tr, k)
           local pos = reaper.GetMediaItemInfo_Value(it, "D_POSITION")
@@ -1167,5 +1397,5 @@ end
 
 -- ------------------------------------------------------------------ dispatch
 local op = A.op
-if not op or not R[op] then error("UNKNOWN_OP: " .. tostring(op)) end
+if not op or op == "item_print" or not R[op] then error("UNKNOWN_OP: " .. tostring(op)) end
 return R[op]()

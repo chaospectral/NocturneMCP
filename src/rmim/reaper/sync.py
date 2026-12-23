@@ -54,8 +54,10 @@ def build_push_args(prj: Project, tracks: list[Track] | None = None, new_tab: bo
 
 
 def push_project(bridge: Bridge, prj: Project, *, new_tab: bool = True, instruments: dict[str, str] | None = None,
-                 verify: bool = True, region_prefix: str = "") -> dict:
+                 verify: bool = True, region_prefix: str = "", overwrite_edited: bool = False, expected_rpp: str | None = None) -> dict:
+    """new_tab=False updates the tracks of an earlier push in the active tab (matched by rmim_id) instead of adding copies."""
     args = build_push_args(prj, None, new_tab, instruments, region_prefix)
+    args.update(overwrite_edited=overwrite_edited, expect_project_path=expected_rpp or None)
     res = bridge.lua("push_arrangement", timeout_s=120, **args)
     # bind stable ids
     by_id = {t.id: t for t in prj.tracks}
@@ -67,7 +69,7 @@ def push_project(bridge: Bridge, prj: Project, *, new_tab: bool = True, instrume
         ins = tinfo.get("instrument")
         if ins and ins.get("guid") and t.instrument is None:
             from ..ir.model import PluginRef
-            t.instrument = PluginRef(name=ins.get("name", ""), reaper_fx_guid=ins["guid"])
+            t.instrument = PluginRef(name=ins.get("name", ""), format="VST3", reaper_fx_guid=ins["guid"])
         for cinfo in tinfo.get("clips", []):
             for c in t.clips:
                 if c.id == cinfo.get("id"):
@@ -84,9 +86,20 @@ def verify_project_midi(bridge: Bridge, prj: Project) -> VerificationResult:
     for t in prj.tracks:
         if not t.reaper_guid or t.kind != "midi":
             continue
-        back = bridge.lua("read_track_notes", track=t.reaper_guid)
-        actual = [{"pitch": n[0], "start": n[1], "duration": n[2], "velocity": n[3], "channel": n[4]} for n in back.get("notes", [])]
+        try:
+            back = bridge.lua("read_track_notes", track=t.reaper_guid)
+        except Exception as e:  # noqa: BLE001 - e.g. another tab is active: report the track, check the others
+            vr.add_check(f"midi:{t.name}", False, str(e))
+            continue
+        ids = {c.id for c in t.clips}
+
+        def written_by_rmim(n):
+            clip = n[5] if len(n) > 5 else None
+            return clip in ids or str(clip or "").startswith("clip_")
+        rows = back.get("notes") or []
+        actual = [{"pitch": n[0], "start": n[1], "duration": n[2], "velocity": n[3], "channel": n[4]} for n in rows if written_by_rmim(n)]
         cmp_ = compare_notes(_dedupe_overlaps(planned_notes(t)), actual, tol_beats=2 / 960)
+        cmp_["other_notes_on_track"] = len(rows) - len(actual)  # the user's own items: allowed, only reported
         vr.add_check(f"midi:{t.name}", cmp_["exact"], cmp_)
     vr.finish(Level.MIDI_VERIFIED)
     return vr
