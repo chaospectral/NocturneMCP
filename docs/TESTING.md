@@ -1,5 +1,9 @@
 # TESTING
 
+State on 2026-12-23 (0.4.8): 254 unit tests pass, 7/7 REAPER integration tests pass (`pytest -m reaper`; new tabs only, instrument
+Padshop or `RMIM_TEST_INSTRUMENT`). `tests/test_048_*.py` hold one file per audit topic. The Lua code runs against a REAPER mock and needs
+`lupa` (in `requirements.txt`); without it these tests are skipped. The table below is the record of 2026-12-15.
+
 | Suite | File | Needs | Count | Result (2026-12-15) |
 |---|---|---|---|---|
 | Unit: theory, harmony, melody, counterpoint, parts, styles, performance | tests/test_core.py | nothing | 47 | pass |

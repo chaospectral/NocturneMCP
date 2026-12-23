@@ -1,4 +1,19 @@
-# DEVELOPMENT_STATE — where work stopped and exact next steps (2026-12-15)
+# DEVELOPMENT_STATE — where work stopped and exact next steps
+
+## State on 2026-12-23: version 0.4.8, branch `audit/0.4.8`
+Audit finished: 23 defects fixed, one commit per topic. List, verified and not verified: `AUDIT_2026-12-23.md`.
+178 operations, 68 direct tools + 3 discovery tools. 254 unit tests; 7/7 REAPER integration tests.
+The code is in git since this audit (`workspace/`, `renders/`, `studio/` and machine-local config are not versioned).
+
+Next steps
+1. Merge `audit/0.4.8` into `main`; run `scripts\update.ps1`; restart Claude Desktop, Claude Code and VS Code (running servers keep old code).
+2. Import a package with Cyrillic names into Cubase 16: check names, the chords track (press Mute) and scale names, then `cubase_compare_projects`.
+3. Repeat timbre profiles and mix analyses that were made from `…_Master.wav` files.
+4. Decide whether to remove the unused ScaleMapper code (`jsfx/`, `_ensure_jsfx`, three blocked `midi_enable_*` operations).
+5. Automatic undo for `arranger_edit_reaper` (now: restore from the snapshot).
+
+---
+The rest of this file is the record of session 1 (2026-12-15). Its JSFX and ReaSynth parts no longer apply.
 
 ## Done in session 1
 All 10 stages implemented in code; 71 tests pass (MCP SDK 1.30 and 2.3). Live REAPER work through the daemon inbox:

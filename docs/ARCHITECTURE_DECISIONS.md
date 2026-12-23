@@ -30,9 +30,15 @@ import assistant. Each item is classified (full / partial / auto / manual / unsu
 **ADR-9 Compensation-based transactions.** REAPER has no multi-command atomicity; RMIM records compensating actions and
 snapshots `.rpp` copies, and reports irreversible steps.
 
-**ADR-10 Live scale mapping in a JSFX on the track input FX** (no device grabbing, no conflicting MIDI drivers). The
+**ADR-10 (withdrawn in 0.4: RMIM uses third-party VST3 only; mapping is done offline) Live scale mapping in a JSFX on the track input FX** (no device grabbing, no conflicting MIDI drivers). The
 Python `ScaleMapper` is the reference implementation; both produce identical output (verified in REAPER).
 
 **ADR-11 Steinberg/Arturia presets:** REAPER reports 0 programs for Padshop; VST3 presets are therefore discovered as
 `.vstpreset` files and loaded by path (`TrackFX_SetPreset` accepts VST3 preset paths). REAPER state chunks are never
 presented as VST3 presets.
+
+**ADR-12 MIDI channel 1 for melodic tracks.** One track drives one instrument, and multitimbral instruments load the first patch on
+channel 1. `midi/channels.py` decides the channel for REAPER, SMF, DAWproject and verification alike; drums keep their channel.
+
+**ADR-13 A repeated push updates in place.** RMIM owns only the items it wrote (`P_EXT:rmim_clip`), recognises edits by a fingerprint
+(`P_EXT:rmim_fp`) and never overwrites them silently. The undo data is returned by the push itself.

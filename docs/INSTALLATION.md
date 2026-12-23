@@ -16,13 +16,16 @@ cd D:\Tools\RMIM
 powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1 -RegisterClaudeDesktop
 ```
 What it does (no admin rights): checks Windows/Python/Git/REAPER/Cubase/user folders/VST3 plugins/existing MCP servers;
-creates `.venv`; installs dependencies; copies the JSFX to `%APPDATA%\REAPER\Effects\RMIM`; writes `config\rmim.json`;
+creates `.venv`; installs dependencies; writes `config\rmim.json` (existing settings are kept, a backup is made);
 writes client snippets to `config\clients\`; with `-RegisterClaudeDesktop` merges an `rmim` entry into
 `%APPDATA%\Claude\claude_desktop_config.json` (backup kept); builds the gateway; runs the tests; writes
 `workspace\logs\install_report.json`. Existing components (REAPER, reaper-daemon, MusicAI, plugins, licences) are not changed.
 
 ## 2. Connect clients
 * **Claude Desktop**: `-RegisterClaudeDesktop` or copy `config\clients\claude_desktop.json`; restart Claude Desktop.
+* **VS Code**: opening the RMIM folder is enough (`.vscode\mcp.json`). For all folders run `install.ps1 -RegisterVSCode -SkipTests`: it adds
+  `rmim` to the user file `mcp.json` (backup kept, other servers untouched). Then *MCP: List Servers* › rmim › *Start*. If `mcp.json` has
+  comments, it is left unchanged: copy the entry from `config\clients\vscode_mcp.json`.
 * **Claude Code**: run the line in `config\clients\claude_code.txt`.
 * **Codex**: append `config\clients\codex_config.toml` to `%USERPROFILE%\.codex\config.toml`.
 * **ChatGPT**: needs a remote MCP endpoint over HTTPS; RMIM's HTTP mode binds to 127.0.0.1 only and is off by default.
@@ -34,3 +37,11 @@ writes client snippets to `config\clients\`; with `-RegisterClaudeDesktop` merge
 .\scripts\doctor.ps1 -ReaperRoundTrip  # unit tests + real REAPER integration tests in a new project tab
 ```
 reaper-daemon gates RMIM needs: `allow_script_execution` and `allow_audio_writes` (both already true here).
+
+## 4. Update, backup, uninstall
+```powershell
+.\scripts\update.ps1                          # backup, git pull (only with a remote), dependencies, check
+.\scripts\backup.ps1 -Destination E:\Backups   # config, projects, memory; REAPER projects and audio are not included
+.\scripts\uninstall.ps1                       # venv and client entries; the workspace stays
+```
+Restart the MCP clients after an update: running servers keep the old code.

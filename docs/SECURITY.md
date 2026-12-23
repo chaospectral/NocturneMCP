@@ -2,7 +2,7 @@
 
 * Local by default: stdio transport; HTTP only when `http_enabled=true` and bound to loopback (refuses other hosts).
 * No shell execution through musical tools. REAPER-side code is the reviewed `lua/rmim_ops.lua`; a few fixed Lua
-  snippets (device list, routing, JSFX install) are embedded in the server, none built from user text.
+  snippets (device list, routing) are embedded in the server, none built from user text.
 * File operations are restricted to `allowed_dirs` (+ read-only library roots D:\ and Z:\); `Config.check_path`.
 * Inputs are schema-validated (pydantic) before execution; tool errors return structured codes, never stack traces.
 * Project memory refuses values that look like secrets (tokens, keys, licence serials). Logs never contain tokens.

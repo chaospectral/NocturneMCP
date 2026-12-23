@@ -1,5 +1,42 @@
 # CHANGELOG
 
+## 0.4.8 — 2026-12-23
+Audit release. Every fix has a test that fails on 0.4.7; full list with causes: `docs/AUDIT_2026-12-23.md`.
+
+REAPER
+* Melodic tracks go out on MIDI channel 1, drums keep theirs, so Falcon and Omnisphere sound (`midi/channels.py`).
+* `project_push_to_reaper(new_tab=False)` updates the tracks of the previous push instead of adding copies. The user's names, colours,
+  mix, FX and own items stay. Clips edited in REAPER stop the push (`USER_EDITED`) unless `overwrite_edited=true`; `expected_rpp`
+  guards against the wrong tab.
+* A push is all or nothing; undo also restores replaced clips, tempo, regions and arranger data, and says when the tab is wrong.
+* New `audibility` report after a push and new operation `verify_tracks_audible(render=true)`.
+* `audio_render` of a track now renders that track. It rendered the whole mix before: repeat timbre profiles, mix analyses and stems
+  made from files named `…_Master.wav`.
+* Program changes and aftertouch reach REAPER. `save_project_as` gives the tab its file name.
+* Only third-party VST3 can be loaded; Rea*, JSFX and VST2 are refused. The installer no longer copies ScaleMapper. The live scale lock
+  operations stay but answer `blocked` and name the offline alternative.
+
+Cubase export
+* Section files contain their own section; names in any language; equal names no longer overwrite each other; CC-only tracks are written.
+* Cutting at parts keeps held notes, pedal, controllers, programs and aftertouch correct in every part.
+* Scale names as stored in Cubase 16 (`Myxolydian`); modes and chords without an exact scale are listed for a manual check.
+* The chords track keeps chords held across parts and the user's clips; muting it in Cubase is an explicit manual step.
+* Verification compares section files too; incremental exports get a new folder; an unknown region is an error.
+
+Transactions, project
+* A failed step closes the transaction and undoes earlier steps. In-place changes require a snapshot.
+* `palette_write` is all or nothing. `composition_develop_block` updates project harmony and scales and accepts intensity 0.
+* Path guard compares folders, not string prefixes.
+
+Installation
+* Reinstalling keeps `config/rmim.json`. VS Code: `.vscode/mcp.json`, `install.ps1 -RegisterVSCode`.
+* pip, git and test failures are reported. Backups copy the database through SQLite and can be written elsewhere.
+* `uninstall.ps1` backs up outside the folder and moves the workspace instead of deleting it.
+
+## 0.4.0 – 0.4.7 — 2026-12
+Not recorded at the time. From the code and tests: DMPS palette workflow (`palette_probe`, `palette_status`, `palette_write`),
+`production_capture`, guitar engine (GIE) with calibration, slides and re-picking, EZdrummer 3 scan, probe and grooves.
+
 ## 0.3.1 — 2026-12-17
 One-command setup from scratch (`setup/`): `install.cmd` in RMIM_Setup.zip runs `setup/bootstrap.ps1` — Python 3.12, Git,
 REAPER, SWS 2.14.0.7, reaper-daemon (pinned commit) with autoload and gates, RMIM, MusicAI, and Claude plugins

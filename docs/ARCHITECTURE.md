@@ -12,7 +12,7 @@
 | 16 | Style Engine | `compose/styles.py` (14 profiles, blend, expressive params) |
 | 17-18 | Plugin Intelligence, Sound Design | `plugins/intelligence.py`, `compose/sound_design.py` |
 | 19-20 | Audio Analysis, Reference Analysis | `audio/analysis.py`, `audio/reference.py`, `audio/timbre.py` |
-| 21-22 | MIDI Performance, Articulation | `midi/performance.py`, `jsfx/RMIM_ScaleMapper.jsfx`; articulation tables in export |
+| 21-22 | MIDI Performance, Articulation | `midi/performance.py` (offline; the JSFX is no longer used); articulation tables in export |
 | 23 | Automation | `service_ext.py` automation_* + `rmim_ops.lua write_envelope/read_envelopes` |
 | 24 | Scaler Integration | `service_ext.py` scaler_* (MIDI routing + plain MIDI exchange) |
 | 25-26 | Mixing, Mastering | `audio/mixing.py` |
