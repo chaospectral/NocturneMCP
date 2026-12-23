@@ -40,6 +40,14 @@ Applied automatically by `project_push_to_reaper` and by every Cubase export (`c
 Step-by-step for Cubase: `13_Cubase_Import/Cubase_Steps.md`. Chord Track and Arranger events still need manual
 creation in Cubase (no verified automatic path); RMIM reports them as manual steps.
 
+## Refining an existing Cubase project (since 0.5.0)
+`cubase_open_project` (.mid / .dawproject from Cubase) -> edit -> `cubase_export_changes` -> import into the open project;
+`cubase_update_project` for later Cubase edits. Code: `src/rmim/cubase_refine.py`. Steps for the user: `USER_GUIDE_RU.md`, section 14.
+* The baseline (last known Cubase state) is a JSON file, the project database is unchanged. A project composed in RMIM has no baseline
+  file until its first `cubase_update_project`; then the baseline is the state RMIM exports.
+* Tracks are matched by name (then order). Of `Bass` and `Bass (RMIM 1)` the highest revision is current. Tolerance: 4/960 of a quarter.
+* `RMIM_Changes.mid` has no tempo, meter or markers. Tempo changes made in RMIM are listed in the steps instead.
+
 ## Verification performed by RMIM
 checksums · MIDI note-exact round trip per track (pitch, start, length, velocity, channel) · tempo · meter · markers ·
 no hanging notes · DAWproject XSD · stem readability. `CUBASE_IMPORT_VERIFIED` is only reported by

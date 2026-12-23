@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## 0.5.0 — 2026-12-23
+Refining projects that live in Cubase. The `.cpr` is never read or written; the exchange goes through files Cubase exports and imports.
+* `cubase_open_project`: MIDI file or DAWproject from Cubase -> RMIM project with tracks, tempo, meter, sections (markers or a given list),
+  estimated roles, scales and chords. The original is remembered in `workspace/cubase/<project id>/state.json`.
+* `midi_read_track`, `midi_write_track`: read and replace notes of a track in a section or beat range, or create a track. Until now
+  generated notes could not be put into the project directly.
+* `cubase_list_changes`, `cubase_export_changes`: only the changed and new tracks, as `Lead (RMIM 1)`, without tempo and markers, with
+  steps in Russian and the changed bars. `cubase_revert_track` restores the original part.
+* `cubase_update_project`: merges later edits made in Cubase track by track; a track changed on both sides is reported as a conflict.
+* `composition_develop_block` keeps imported parts, and leaves the harmony alone when nothing was generated.
+* MIDI files with Cyrillic names in the Windows code page are read correctly.
+* Imported parts that use several MIDI channels keep them.
+
 ## 0.4.8 — 2026-12-23
 Audit release. Every fix has a test that fails on 0.4.7; full list with causes: `docs/AUDIT_2026-12-23.md`.
 

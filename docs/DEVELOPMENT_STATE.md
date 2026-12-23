@@ -1,6 +1,12 @@
 # DEVELOPMENT_STATE — where work stopped and exact next steps
 
-## State on 2026-12-23: version 0.4.8, branch `audit/0.4.8`
+## State on 2026-12-23: version 0.5.0, branch `feature/cubase-refine` (on top of `audit/0.4.8`)
+New: refining Cubase projects (`src/rmim/cubase_refine.py`, `tests/test_050_cubase_refine.py`, `CUBASE_EXPORT.md`).
+185 operations, 73 direct tools + 3 discovery tools, 286 unit tests.
+Open: try it with a MIDI file and a DAWproject exported by Cubase 16; repeat the REAPER integration tests; merge
+`feature/cubase-refine` into `main` (contains the audit), then run step 1 below.
+
+## Version 0.4.8, branch `audit/0.4.8`
 Audit finished: 23 defects fixed, one commit per topic. List, verified and not verified: `AUDIT_2026-12-23.md`.
 178 operations, 68 direct tools + 3 discovery tools. 254 unit tests; 7/7 REAPER integration tests.
 The code is in git since this audit (`workspace/`, `renders/`, `studio/` and machine-local config are not versioned).

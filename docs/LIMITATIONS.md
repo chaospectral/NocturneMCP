@@ -31,3 +31,7 @@
 15. **Cubase scales:** Cubase does not document the notes of Pentatonic, Hungarian, Oriental, Arabian and similar scales. RMIM names the
     nearest known scale and lists the notes to check. MIDI files cannot store mute: mute the chords track by hand.
 16. Some plugins ignore some parameters set by the host (Padshop: Master Volume, reverb times); RMIM reports `PARTIALLY_VERIFIED`.
+17. **Refining Cubase projects:** only notes, controllers, pitch bend, programs and aftertouch travel (from DAWproject: notes and
+    controllers). Audio, automation, plugin settings, the Chord Track, the Arranger Track and expression maps stay in Cubase.
+    A renamed track counts as new. `cubase_update_project` does not take over colours, volume, pan or section markers. The import of the
+    changes is manual. The readers were tested with files made by the tests and by RMIM; no file exported by Cubase itself was available.

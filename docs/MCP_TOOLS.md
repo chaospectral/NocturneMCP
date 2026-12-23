@@ -1,6 +1,6 @@
 # MCP_TOOLS — RMIM operations
 
-Total operations: **178**, direct tools: **68 + 3 discovery tools**.
+Total operations: **185**, direct tools: **73 + 3 discovery tools**.
 
 
 ## arrangement
@@ -87,6 +87,7 @@ Total operations: **178**, direct tools: **68 + 3 discovery tools**.
 | `cubase_export_arrangement` |  |  | Export arrangement maps (sections, markers, transitions, track structure). |
 | `cubase_export_articulations` |  |  | Export articulation tables for Expression Maps. |
 | `cubase_export_automation` |  |  | Export automation (JSON/CSV, CC only for confirmed mappings). |
+| `cubase_export_changes` | ✔ |  | Hand the refined project back to Cubase: a MIDI file with only the changed and new tracks (named 'Lead (RMIM 1)', no tempo or markers), to be imported into the open project next to the originals, plus step-by-step instructions. Nothing in Cubase is overwritten. |
 | `cubase_export_harmony` |  |  | Export harmony (guide MIDI, chord/scale/modulation maps, Scaler blocks). |
 | `cubase_export_incremental` |  |  | INCREMENTAL export against a previous manifest: only changed objects, new versions, diff report; never overwrites Cubase edits. |
 | `cubase_export_midi` |  |  | Export only MIDI (COMPOSITION_ONLY). |
@@ -97,10 +98,14 @@ Total operations: **178**, direct tools: **68 + 3 discovery tools**.
 | `cubase_export_stems` |  | mutates | Render and export stems (dry/wet/group/FX) — pass rendered files, or let RMIM render per track first. |
 | `cubase_export_tempo_map` |  |  | Tempo map as SMF conductor + JSON (ramps approximated with measured error). |
 | `cubase_generate_import_report` |  |  | Regenerate the human-readable import report for an export folder. |
+| `cubase_list_changes` |  |  | What differs from the last file received from Cubase: changed and new tracks with bar numbers. |
+| `cubase_open_project` | ✔ |  | Open a Cubase project for refinement: reads a MIDI file or DAWproject exported from Cubase (.cpr cannot be read), makes an RMIM project of it (tracks, tempo, sections from markers, detected scales and chords) and remembers the original. Sections can be given: [{name, bar, bars}]. Then edit with midi_read_track / midi_write_track or any generator, and return the result with cubase_export_changes. |
 | `cubase_plan_export` |  |  | Plan an export (what goes into the package for a mode). |
 | `cubase_prepare_import` |  |  | Prepare import (= dependency check + checklist). |
 | `cubase_restore_project` |  |  | Restore in Cubase: returns the ordered checklist; fully automatic restoration is not available (no verified Cubase API path). |
+| `cubase_revert_track` |  |  | Put a track back to the version last received from Cubase. |
 | `cubase_scan_capabilities` | ✔ |  | What the Cubase export can and cannot transfer (formats, verified status). |
+| `cubase_update_project` | ✔ |  | Take over edits made in Cubase: reads a new export (.mid or .dawproject) of the current project and merges it track by track. A track changed on both sides is a conflict: on_conflict=report keeps RMIM's version and lists it, cubase takes Cubase's, rmim keeps RMIM's. |
 | `cubase_verify_export` |  |  | Re-verify an export package (checksums, MIDI round-trip, tempo/meter/markers, DAWproject XSD, stems). |
 
 ## drums
@@ -171,8 +176,10 @@ Total operations: **178**, direct tools: **68 + 3 discovery tools**.
 | `midi_map_to_mode` |  |  | Map notes into a mode (white-keys mapping / scale lock) offline, after recording. |
 | `midi_prepare_input` |  | mutates | Prepare MIDI recording on a track: input device, arm, monitoring, chromatic only, no JSFX. |
 | `midi_quantize` | ✔ |  | Quantize notes (grid incl. triplets/dotted, strength, swing, window, groove, duration quantize); on a REAPER track if track_guid is given. |
+| `midi_read_track` | ✔ |  | Read the notes of a project track (times in project beats, 0 = bar 1), for a section or a beat range. |
 | `midi_record` |  | mutates | Start recording (transport record). Stop with midi_stop_recording. |
 | `midi_stop_recording` |  | mutates | Stop recording and read back what was recorded on the track. |
+| `midi_write_track` | ✔ |  | Write notes into a project track. mode=replace swaps the notes that start in the range (section, or start/end beats, or the whole track), merge adds to them; controllers stay. relative=true: note times count from the start of the range (output of the generators). create=true makes a new track with the given role. A backup of the project is written first. |
 
 ## mixing
 

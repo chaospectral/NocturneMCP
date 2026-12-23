@@ -1818,6 +1818,33 @@ Export automation (JSON/CSV, CC only for confirmed mappings).
 }
 ```
 
+## `cubase_export_changes`
+
+Hand the refined project back to Cubase: a MIDI file with only the changed and new tracks (named 'Lead (RMIM 1)', no tempo or markers), to be imported into the open project next to the originals, plus step-by-step instructions. Nothing in Cubase is overwritten.
+
+```json
+{
+ "properties": {
+  "tracks": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Tracks"
+  }
+ },
+ "type": "object"
+}
+```
+
 ## `cubase_export_harmony`
 
 Export harmony (guide MIDI, chord/scale/modulation maps, Scaler blocks).
@@ -2063,6 +2090,69 @@ Regenerate the human-readable import report for an export folder.
 }
 ```
 
+## `cubase_list_changes`
+
+What differs from the last file received from Cubase: changed and new tracks with bar numbers.
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `cubase_open_project`
+
+Open a Cubase project for refinement: reads a MIDI file or DAWproject exported from Cubase (.cpr cannot be read), makes an RMIM project of it (tracks, tempo, sections from markers, detected scales and chords) and remembers the original. Sections can be given: [{name, bar, bars}]. Then edit with midi_read_track / midi_write_track or any generator, and return the result with cubase_export_changes.
+
+```json
+{
+ "properties": {
+  "path": {
+   "title": "Path",
+   "type": "string"
+  },
+  "title": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Title"
+  },
+  "style": {
+   "default": "dark_ambient",
+   "title": "Style",
+   "type": "string"
+  },
+  "sections": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Sections"
+  }
+ },
+ "required": [
+  "path"
+ ],
+ "type": "object"
+}
+```
+
 ## `cubase_plan_export`
 
 Plan an export (what goes into the package for a mode).
@@ -2148,6 +2238,25 @@ Restore in Cubase: returns the ordered checklist; fully automatic restoration is
 }
 ```
 
+## `cubase_revert_track`
+
+Put a track back to the version last received from Cubase.
+
+```json
+{
+ "properties": {
+  "track": {
+   "title": "Track",
+   "type": "string"
+  }
+ },
+ "required": [
+  "track"
+ ],
+ "type": "object"
+}
+```
+
 ## `cubase_scan_capabilities`
 
 What the Cubase export can and cannot transfer (formats, verified status).
@@ -2155,6 +2264,35 @@ What the Cubase export can and cannot transfer (formats, verified status).
 ```json
 {
  "properties": {},
+ "type": "object"
+}
+```
+
+## `cubase_update_project`
+
+Take over edits made in Cubase: reads a new export (.mid or .dawproject) of the current project and merges it track by track. A track changed on both sides is a conflict: on_conflict=report keeps RMIM's version and lists it, cubase takes Cubase's, rmim keeps RMIM's.
+
+```json
+{
+ "properties": {
+  "path": {
+   "title": "Path",
+   "type": "string"
+  },
+  "on_conflict": {
+   "default": "report",
+   "enum": [
+    "report",
+    "cubase",
+    "rmim"
+   ],
+   "title": "On Conflict",
+   "type": "string"
+  }
+ },
+ "required": [
+  "path"
+ ],
  "type": "object"
 }
 ```
@@ -3628,6 +3766,61 @@ Quantize notes (grid incl. triplets/dotted, strength, swing, window, groove, dur
 }
 ```
 
+## `midi_read_track`
+
+Read the notes of a project track (times in project beats, 0 = bar 1), for a section or a beat range.
+
+```json
+{
+ "properties": {
+  "track": {
+   "title": "Track",
+   "type": "string"
+  },
+  "block": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Block"
+  },
+  "start": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Start"
+  },
+  "end": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "End"
+  }
+ },
+ "required": [
+  "track"
+ ],
+ "type": "object"
+}
+```
+
 ## `midi_record`
 
 Start recording (transport record). Stop with midi_stop_recording.
@@ -3653,6 +3846,94 @@ Stop recording and read back what was recorded on the track.
  },
  "required": [
   "track_guid"
+ ],
+ "type": "object"
+}
+```
+
+## `midi_write_track`
+
+Write notes into a project track. mode=replace swaps the notes that start in the range (section, or start/end beats, or the whole track), merge adds to them; controllers stay. relative=true: note times count from the start of the range (output of the generators). create=true makes a new track with the given role. A backup of the project is written first.
+
+```json
+{
+ "properties": {
+  "track": {
+   "title": "Track",
+   "type": "string"
+  },
+  "notes": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Notes",
+   "type": "array"
+  },
+  "block": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Block"
+  },
+  "start": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Start"
+  },
+  "end": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "End"
+  },
+  "mode": {
+   "default": "replace",
+   "enum": [
+    "replace",
+    "merge"
+   ],
+   "title": "Mode",
+   "type": "string"
+  },
+  "relative": {
+   "default": false,
+   "title": "Relative",
+   "type": "boolean"
+  },
+  "create": {
+   "default": false,
+   "title": "Create",
+   "type": "boolean"
+  },
+  "role": {
+   "default": "other",
+   "title": "Role",
+   "type": "string"
+  }
+ },
+ "required": [
+  "track",
+  "notes"
  ],
  "type": "object"
 }

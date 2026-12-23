@@ -5,7 +5,7 @@ The MCP client (Claude, Codex, …) plans; RMIM computes music locally (harmony,
 timbre-aware writing, audio analysis) and drives REAPER through one verified bridge (reaper-daemon).
 
 ```
-MCP client ──stdio──► RMIM Gateway (71 tools + rmim_call → 178 ops)
+MCP client ──stdio──► RMIM Gateway (76 tools + rmim_call → 185 ops)
                           │  Composition / Harmony / Melody / Counterpoint / Bass / Rhythm / Sequencer
                           │  Arrangement / Transitions / Modulation / Styles (14)
                           │  Sound Design + TimbreProfiles  ◄── Audio Intelligence (BS.1770, spectra, ADSR, masking)
