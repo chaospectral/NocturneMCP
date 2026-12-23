@@ -2,7 +2,7 @@
 
 ## State on 2026-12-23: version 0.5.0, branch `feature/cubase-refine` (on top of `audit/0.4.8`)
 New: refining Cubase projects (`src/rmim/cubase_refine.py`, `tests/test_050_cubase_refine.py`, `CUBASE_EXPORT.md`).
-185 operations, 73 direct tools + 3 discovery tools, 286 unit tests.
+185 operations, 73 direct tools + 3 discovery tools, 287 unit tests.
 Open: try it with a MIDI file and a DAWproject exported by Cubase 16; repeat the REAPER integration tests; merge
 `feature/cubase-refine` into `main` (contains the audit), then run step 1 below.
 

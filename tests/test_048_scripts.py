@@ -111,6 +111,19 @@ def test_backup_is_a_consistent_database_copy(home, tmp_path):
     copy.close()
 
 
+def test_backup_works_while_the_server_writes_its_log(home, tmp_path):
+    """Clients keep rmim_server.log open: update.ps1 stopped here with a sharing violation."""
+    logs = home / "workspace" / "logs"
+    logs.mkdir(parents=True, exist_ok=True)
+    with open(logs / "rmim_server.log", "a", encoding="utf-8") as f:
+        f.write("line")
+        f.flush()
+        run(home, f"& '{home / 'scripts' / 'backup.ps1'}' -Destination '{tmp_path / 'z'}' -Python '{sys.executable}'")
+    with zipfile.ZipFile(next((tmp_path / "z").glob("*.zip"))) as z:
+        name = next(n for n in z.namelist() if n.endswith("rmim_server.log"))
+        assert name.replace("\\", "/") == "logs/rmim_server.log" and z.read(name) == b"line"
+
+
 def test_uninstall_puts_the_backup_outside_the_folder_it_deletes(home, tmp_path):
     """Full run on a throw-away installation with its own APPDATA."""
     (home / "workspace" / "Song").mkdir(parents=True)

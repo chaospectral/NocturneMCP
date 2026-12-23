@@ -10,7 +10,18 @@ $dst = Join-Path $Destination ("rmim_backup_{0}.zip" -f (Get-Date -Format yyyyMM
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ("rmim_backup_" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $tmp | Out-Null
 try {
-  $items = @((Join-Path $RMIM_ROOT 'config'), (Join-Path $ws 'projects'), (Join-Path $ws 'presets'), (Join-Path $ws 'logs'))
+  $items = @((Join-Path $RMIM_ROOT 'config'), (Join-Path $ws 'projects'), (Join-Path $ws 'presets'))
+  $logs = Join-Path $ws 'logs'
+  if (Test-Path $logs) {
+    # running servers keep their log open for writing and Compress-Archive cannot read such files: archive a copy
+    $logCopy = Join-Path $tmp 'logs'
+    New-Item -ItemType Directory -Path $logCopy | Out-Null
+    foreach ($f in Get-ChildItem $logs -File) {
+      $in = [IO.File]::Open($f.FullName, 'Open', 'Read', 'ReadWrite, Delete')
+      try { $out = [IO.File]::Create((Join-Path $logCopy $f.Name)); try { $in.CopyTo($out) } finally { $out.Dispose() } } finally { $in.Dispose() }
+    }
+    $items += $logCopy
+  }
   $db = Join-Path $ws 'memory.sqlite'
   if (Test-Path $db) {
     # the server may be writing: copy through SQLite itself, a plain file copy can miss the latest data

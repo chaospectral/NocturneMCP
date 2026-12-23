@@ -12,6 +12,7 @@ Refining projects that live in Cubase. The `.cpr` is never read or written; the 
 * `composition_develop_block` keeps imported parts, and leaves the harmony alone when nothing was generated.
 * MIDI files with Cyrillic names in the Windows code page are read correctly.
 * Imported parts that use several MIDI channels keep them.
+* `backup.ps1` (and so `update.ps1`) works while RMIM servers are running; it stopped at the open `rmim_server.log`.
 
 ## 0.4.8 — 2026-12-23
 Audit release. Every fix has a test that fails on 0.4.7; full list with causes: `docs/AUDIT_2026-12-23.md`.
