@@ -1,6 +1,7 @@
 """Standard MIDI File export/import for the MPIR (type 1, PPQ 960) with verification helpers."""
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Iterable, Sequence
 
@@ -144,6 +145,12 @@ def read_smf(path: str | Path) -> dict:
         mf = mido.MidiFile(str(path), charset="utf-8")
     except UnicodeDecodeError:  # files of other programs
         mf = mido.MidiFile(str(path), charset="latin-1")
+        names = " ".join(getattr(m, "name", None) or getattr(m, "text", None) or "" for tr in mf.tracks for m in tr if m.is_meta)
+        if re.search(r"[\u00c0-\u00ff]{3}", names):  # whole words of such letters: Cyrillic in the Windows code page, not accents
+            try:
+                mf = mido.MidiFile(str(path), charset="cp1251")
+            except UnicodeDecodeError:
+                pass
     tpq = mf.ticks_per_beat
     out = {"ticks_per_beat": tpq, "type": mf.type, "tempo": [], "time_signatures": [], "markers": [], "tracks": []}
     for ti, tr in enumerate(mf.tracks):

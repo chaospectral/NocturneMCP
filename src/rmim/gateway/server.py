@@ -26,6 +26,9 @@ RMIM — REAPER Music Intelligence MCP. DMPS: use project_create, palette_probe 
 timbre-aware writing, sound design with measured audio, and export to Cubase 16 Pro.
 Start with project_get_capabilities and memory_context (if a project exists). Every change reports a verification
 level; never claim more than it says. Low-level operations: rmim_search_capabilities -> rmim_describe -> rmim_call.
+Refining an existing Cubase project: ask the user to export MIDI or DAWproject from Cubase (a .cpr cannot be read), cubase_open_project,
+confirm the detected scales/sections, edit (midi_read_track, midi_write_track, generators), show cubase_list_changes, then
+cubase_export_changes. Later Cubase edits: cubase_update_project. Never claim that something was changed in Cubase itself.
 Standing rules for EVERY project (REAPER -> Cubase), applied automatically by project_push_to_reaper and the Cubase export:
 1) REAPER always gets a muted MIDI track "CHORDS to Cubase (muted)" with block chords, no instrument, one item per section;
    if you build a REAPER project by other means, create this track yourself.

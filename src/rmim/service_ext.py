@@ -756,7 +756,8 @@ return {scaler_track=reaper.GetTrackGUID(sc), fx_guid=reaper.TrackFX_GetFXGUID(s
         return {"formats": {"SMF type 1": "VERIFIED (round-trip read in RMIM; import into Cubase is standard)",
                             "DAWproject 1.0": "XSD-valid output; Cubase 14.0.20+ imports DAWproject — Cubase-side import NOT yet verified on this machine",
                             "WAV 32-bit float stems": "VERIFIED render from REAPER",
-                            ".cpr": "NOT generated (no documented format)", "Cubase Track Archive (XML)": "not used (deprecated)",
+                            ".cpr": "NOT read or generated (no documented format)",
+                            "Refining a Cubase project": "cubase_open_project (.mid or .dawproject from Cubase) -> edit -> cubase_export_changes; cubase_update_project merges later Cubase edits. Audio, automation and plugin settings stay in Cubase", "Cubase Track Archive (XML)": "not used (deprecated)",
                             "Expression Maps": "table + instructions (no verified .expressionmap writer)",
                             "VST3 presets": "copied when a real .vstpreset exists; REAPER chunks are labelled as such",
                             "Chord Track / Arranger Track": "manual (Harmony_Guide.mid -> Create Chord Symbols; Sections.json)"},
@@ -877,6 +878,156 @@ return {scaler_track=reaper.GetTrackGUID(sc), fx_guid=reaper.TrackFX_GetFXGUID(s
             out[t.name] = compare_notes(_dedupe_overlaps(planned_notes(t)), by[t.name]["notes"], tol_beats=4 / 960)
         ok = all(isinstance(v, dict) and v["exact"] for v in out.values())
         return {"tracks": out, "level": Level.CUBASE_IMPORT_VERIFIED.value if ok else Level.PARTIALLY_VERIFIED.value}
+
+    # ---- refining a project that lives in Cubase (see cubase_refine.py)
+    def _backup_ir(self, why: str) -> str:
+        p = self._p()
+        f = self.cfg.ws / "backups" / f"{p.id}_v{p.version}_{why}_{time.strftime('%Y%m%d-%H%M%S')}.json"
+        f.write_text(p.to_json(), encoding="utf-8")
+        return str(f)
+
+    @op("cubase", "Open a Cubase project for refinement: reads a MIDI file or DAWproject exported from Cubase (.cpr cannot be read), makes an RMIM "
+        "project of it (tracks, tempo, sections from markers, detected scales and chords) and remembers the original. Sections can be given: "
+        "[{name, bar, bars}]. Then edit with midi_read_track / midi_write_track or any generator, and return the result with cubase_export_changes.",
+        high_level=True)
+    def cubase_open_project(self, path: str, title: Optional[str] = None, style: str = "dark_ambient", sections: Optional[list[dict]] = None) -> dict:
+        from . import cubase_refine as cr
+        f = self.cfg.check_path(path, must_exist=True)
+        src = cr.read_source(f)
+        p, found = cr.build_project(src, title or f.stem, style, sections)
+        self.project = p
+        st = cr.State(self.cfg.ws, p)
+        st.source, st.tempo = cr.source_info(f, src), p.tempo_map.model_copy(deep=True)
+        st.tracks = {t.id: t.model_copy(deep=True) for t in p.tracks}
+        st.save()
+        p.record("cubase_open_project", f"{f.name}: {len(p.tracks)} tracks", [t.id for t in p.tracks])
+        self.memory.remember(p.id, "concept", "concept", p.concept)
+        self.memory.remember(p.id, "note", "cubase_source", st.source)
+        self._save()
+        return {"project_id": p.id, "summary": self._summary(p), **found, "not_imported": src["not_imported"], "warnings": src["warnings"],
+                "older_revisions_ignored": src["superseded"], "note": "scales, chords and track roles are estimates: check them with the user"}
+
+    @op("cubase", "Take over edits made in Cubase: reads a new export (.mid or .dawproject) of the current project and merges it track by track. "
+        "A track changed on both sides is a conflict: on_conflict=report keeps RMIM's version and lists it, cubase takes Cubase's, rmim keeps RMIM's.",
+        high_level=True)
+    def cubase_update_project(self, path: str, on_conflict: Literal["report", "cubase", "rmim"] = "report") -> dict:
+        from . import cubase_refine as cr
+        f = self.cfg.check_path(path, must_exist=True)
+        p, src = self._p(), cr.read_source(f)
+        backup = self._backup_ir("before_cubase_update")
+        st = cr.State(self.cfg.ws, p)
+        out = cr.merge(p, src, st, on_conflict)
+        st.source = cr.source_info(f, src)
+        st.save()
+        p.record("cubase_update_project", f.name, [x["track"] for x in out["updated_from_cubase"]])
+        self._save()
+        return {**out, "not_imported": src["not_imported"], "warnings": src["warnings"], "older_revisions_ignored": src["superseded"], "backup": backup}
+
+    @op("cubase", "What differs from the last file received from Cubase: changed and new tracks with bar numbers.")
+    def cubase_list_changes(self) -> dict:
+        from . import cubase_refine as cr
+        st = cr.State(self.cfg.ws, self._p())
+        if not st.known:
+            raise ValueError("this project has no Cubase original: use cubase_open_project or cubase_update_project first")
+        return cr.changes(self._p(), st)
+
+    @op("cubase", "Hand the refined project back to Cubase: a MIDI file with only the changed and new tracks (named 'Lead (RMIM 1)', no tempo or markers), "
+        "to be imported into the open project next to the originals, plus step-by-step instructions. Nothing in Cubase is overwritten.", high_level=True)
+    def cubase_export_changes(self, tracks: Optional[list[str]] = None) -> dict:
+        from . import cubase_refine as cr
+        p = self._p()
+        st = cr.State(self.cfg.ws, p)
+        if not st.known:
+            raise ValueError("this project has no Cubase original: use cubase_open_project or cubase_update_project, or cubase_export_project for a full export")
+        r = cr.write_changes(p, st, self.cfg.ws / "exports", tracks)
+        st.save()
+        self.memory.remember(p.id, "export", f"cubase:changes:{r['revision']}", {"root": r["root"], "verified": r["file_verified"]}, supersede=False)
+        r["level"] = (Level.EXPORT_VERIFIED if r["file_verified"] else Level.PARTIALLY_VERIFIED).value
+        r["note"] = "the import into Cubase is a manual step and is not verified"
+        return r
+
+    @op("cubase", "Put a track back to the version last received from Cubase.")
+    def cubase_revert_track(self, track: str) -> dict:
+        from . import cubase_refine as cr
+        p = self._p()
+        t, st = p.track(track), cr.State(self.cfg.ws, p)
+        if t.id not in st.tracks:
+            raise ValueError(f"'{t.name}' has no Cubase original")
+        backup = self._backup_ir("before_revert")
+        o = st.tracks[t.id].model_copy(deep=True)
+        t.clips, t.midi_channel = o.clips, o.midi_channel
+        p.record("cubase_revert_track", t.name, [t.id])
+        self._save()
+        return {"track": t.name, "notes": sum(len(c.notes) for c in t.clips), "backup": backup}
+
+    def _range(self, block: Optional[str], start: Optional[float], end: Optional[float]) -> tuple[float, float]:
+        if block:
+            b = self._p().block(block)
+            return b.start, b.end
+        return start or 0.0, float("inf") if end is None else end
+
+    @op("midi", "Read the notes of a project track (times in project beats, 0 = bar 1), for a section or a beat range.", high_level=True)
+    def midi_read_track(self, track: str, block: Optional[str] = None, start: Optional[float] = None, end: Optional[float] = None) -> dict:
+        t, (a, z) = self._p().track(track), self._range(block, start, end)
+        ns = sorted(({**n.model_dump(), "start": round(c.start + n.start, 6)} for c in t.clips for n in c.notes if a - 1e-6 <= c.start + n.start < z - 1e-6),
+                    key=lambda n: (n["start"], n["pitch"]))
+        return {"track": t.name, "track_id": t.id, "role": t.role, "count": len(ns), "notes": ns,
+                "controllers": sorted({x.controller for c in t.clips for x in c.cc})}
+
+    @op("midi", "Write notes into a project track. mode=replace swaps the notes that start in the range (section, or start/end beats, or the whole track), "
+        "merge adds to them; controllers stay. relative=true: note times count from the start of the range (output of the generators). "
+        "create=true makes a new track with the given role. A backup of the project is written first.", high_level=True)
+    def midi_write_track(self, track: str, notes: NoteList, block: Optional[str] = None, start: Optional[float] = None, end: Optional[float] = None,
+                         mode: Literal["replace", "merge"] = "replace", relative: bool = False, create: bool = False, role: str = "other") -> dict:
+        p = self._p()
+        a, z = self._range(block, start, end)
+        new = [NoteEv(**{k: n[k] for k in ("pitch", "start", "duration", "velocity", "channel") if k in n}) for n in notes]
+        for n in new:
+            n.start = round(n.start + (a if relative else 0), 6)
+        outside = [n.start for n in new if not a - 1e-6 <= n.start < z - 1e-6]
+        if outside:
+            raise ValueError(f"{len(outside)} note(s) start outside the range {a:g}..{z:g} beats (first: {outside[0]:g}); times are project beats unless relative=true")
+        t = next((x for x in p.tracks if track in (x.id, x.name)), None)
+        if t is None and not create:
+            raise KeyError(f"no track '{track}' (create=true makes a new one). Tracks: {[x.name for x in p.tracks]}")
+        backup = self._backup_ir("before_write")
+        if t is None:
+            t = Track(name=track, role=role, order=max([x.order for x in p.tracks] + [-1]) + 1)
+            p.tracks.append(t)
+        removed, touched = 0, set()
+        if mode == "replace":
+            for c in t.clips:
+                keep = [n for n in c.notes if not a - 1e-6 <= c.start + n.start < z - 1e-6]
+                if len(keep) != len(c.notes):
+                    removed += len(c.notes) - len(keep)
+                    c.notes = keep
+                    touched.add(c.id)
+        rest = []
+        for n in new:
+            c = next((c for c in t.clips if c.start - 1e-6 <= n.start < c.start + c.length - 1e-6), None)
+            if c is None:
+                rest.append(n)
+                continue
+            c.notes.append(n.model_copy(update={"start": round(max(0.0, n.start - c.start), 6)}))
+            touched.add(c.id)
+        if rest:  # no clip there yet
+            tm = p.tempo_map
+            s = tm.bar_to_beat(tm.beat_to_bar(min(n.start for n in rest))[0])
+            e = max(n.start + n.duration for n in rest)
+            bar, over = tm.beat_to_bar(e)
+            e = tm.bar_to_beat(bar + (1 if over > 1e-6 else 0))
+            b = next((b for b in p.blocks if b.start - 1e-6 <= s and e <= b.end + 1e-6), None)
+            c = Clip(name=t.name, start=s, length=e - s, source="user", block_id=b.id if b else None,
+                     notes=[n.model_copy(update={"start": round(n.start - s, 6)}) for n in rest])
+            t.clips.append(c)
+            touched.add(c.id)
+        for c in t.clips:
+            if c.id in touched:
+                c.notes.sort(key=lambda n: (n.start, n.pitch))
+                c.locked = True  # asked for by the user: generators keep it
+        p.record("midi_write_track", f"{t.name}: -{removed} +{len(new)}", [t.id])
+        self._save()
+        return {"track": t.name, "track_id": t.id, "removed": removed, "written": len(new), "backup": backup}
 
     @op("cubase", "Regenerate the human-readable import report for an export folder.")
     def cubase_generate_import_report(self, export_root: str) -> dict:

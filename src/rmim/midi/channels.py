@@ -13,9 +13,10 @@ CHANNEL_1_INSTRUMENTS = re.compile(r"falcon|omnisphere", re.I)
 
 
 def out_channel(track, instrument: str | None = None) -> int | None:
-    """0-based channel for all events of the track; None = keep the channel of each event."""
+    """0-based channel for all events of the track; None = keep the channel of each event.
+    midi_channel -1: a part imported from Cubase that really uses several channels."""
     if track.role not in DRUM_ROLES:
-        return track.midi_channel
+        return track.midi_channel if track.midi_channel >= 0 else None
     name = instrument or (track.instrument.name if track.instrument else "")
     return 0 if CHANNEL_1_INSTRUMENTS.search(name or "") else None
 

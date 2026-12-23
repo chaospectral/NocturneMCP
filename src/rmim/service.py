@@ -320,11 +320,14 @@ class RMIMService:
         style = list(p.style)[0] if p.style else "dark_ambient"
         sub = compose_piece(title="tmp", style=style, root=sec["root"] if sec["root"] is not None else "D", mode=sec["mode"],
                             tempo=p.tempo_map.points[0].bpm, meter=meter, sections=[sec], seed=seed, transitions=False)
-        replaced, kept = [], []
+        replaced, kept, added = [], [], 0
         for t in p.tracks:
             new_t = next((x for x in sub.tracks if x.role == t.role), None)
             for c in list(t.clips):
                 if c.block_id != b.id:
+                    # an imported part spans the whole song: it is the user's music in this block too
+                    if c.locked and any(b.start - 1e-6 <= c.start + n.start < b.end - 1e-6 for n in c.notes):
+                        kept.append(c.id)
                     continue
                 if c.locked or c.source != "generated":
                     kept.append(c.id)
@@ -336,6 +339,10 @@ class RMIMService:
                     if any(k for k in kept if any(cc.id == k for cc in t.clips)):
                         continue
                     t.clips.append(c.model_copy(update={"start": b.start, "block_id": b.id}))
+                    added += 1
+        if kept and not replaced and not added:  # nothing was generated: the harmony of the user's parts stays as well
+            return {"replaced_clips": [], "kept_user_clips": kept, "harmony": [h.symbol for h in b.harmony],
+                    "note": "every part of this section is yours, nothing was changed; edit it with midi_read_track and midi_write_track"}
         b.intensity = sec["intensity"]
         b.mode = sec["mode"]
         sb = sub.blocks[0]
