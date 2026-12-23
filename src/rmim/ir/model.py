@@ -196,10 +196,12 @@ class Clip(BaseModel):
     reaper_item_guid: Optional[str] = None
 
     def content_hash(self) -> str:
-        payload = json.dumps({"n": [n.model_dump() for n in self.notes], "cc": [c.model_dump() for c in self.cc],
-                              "pb": [p.model_dump() for p in self.pitch_bend], "s": self.start, "l": self.length,
-                              "a": self.audio_file}, sort_keys=True)
-        return hashlib.sha256(payload.encode()).hexdigest()[:16]
+        d = {"n": [n.model_dump() for n in self.notes], "cc": [c.model_dump() for c in self.cc],
+             "pb": [p.model_dump() for p in self.pitch_bend], "s": self.start, "l": self.length, "a": self.audio_file}
+        for key, events in (("pc", self.programs), ("at", self.aftertouch)):
+            if events:  # only when present: hashes in older export manifests stay valid
+                d[key] = [e.model_dump() for e in events]
+        return hashlib.sha256(json.dumps(d, sort_keys=True).encode()).hexdigest()[:16]
 
 
 class ParamValue(BaseModel):

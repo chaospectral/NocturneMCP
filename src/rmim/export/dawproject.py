@@ -13,6 +13,7 @@ from xml.etree import ElementTree as ET
 
 from .. import __version__
 from ..ir.model import Project
+from ..midi.channels import out_channel
 
 XSD = Path(__file__).with_name("Project.xsd")
 
@@ -66,8 +67,9 @@ def build_xml(prj: Project, app_version: str = __version__) -> ET.Element:
         for c in t.clips:
             ce = ET.SubElement(clips, "Clip", time=f"{c.start:g}", duration=f"{c.length:g}", playStart="0", name=c.name[:60])
             notes = ET.SubElement(ce, "Notes", id=nid())
+            fixed = out_channel(t)
             for n in c.notes:
-                ET.SubElement(notes, "Note", time=f"{n.start:.6g}", duration=f"{n.duration:.6g}", channel=str(n.channel), key=str(n.pitch),
+                ET.SubElement(notes, "Note", time=f"{n.start:.6g}", duration=f"{n.duration:.6g}", channel=str(n.channel if fixed is None else fixed), key=str(n.pitch),
                               vel=f"{n.velocity / 127:.4f}", rel="0.5")
     if prj.markers:
         mk = ET.SubElement(arr, "Markers")

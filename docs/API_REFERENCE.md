@@ -256,6 +256,173 @@ Concrete improvement suggestions for the arrangement.
 }
 ```
 
+## `arranger_edit_reaper`
+
+Edit parts with all their content in REAPER: edit=duplicate|move|delete|reorder; part='C' or 'C Theme'; to=part or 'end'; order=['A','C','B','D'] for reorder. Constant tempo only; items re-coloured by part afterwards.
+
+```json
+{
+ "properties": {
+  "edit": {
+   "title": "Edit",
+   "type": "string"
+  },
+  "part": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Part"
+  },
+  "to": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "To"
+  },
+  "order": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Order"
+  },
+  "recolor": {
+   "default": true,
+   "title": "Recolor",
+   "type": "boolean"
+  }
+ },
+ "required": [
+  "edit"
+ ],
+ "type": "object"
+}
+```
+
+## `arranger_list_reaper`
+
+List the arranger parts (regions) and the chain in the current REAPER project.
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `arranger_set_chain_reaper`
+
+Set Arranger Chain 1 (play order with repeats): chain=[{part:1,count:1},{id:<region>,count:2}]; rewrites the SWS Region Playlist when the project is saved.
+
+```json
+{
+ "properties": {
+  "chain": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Chain",
+   "type": "array"
+  },
+  "write_sws": {
+   "default": true,
+   "title": "Write Sws",
+   "type": "boolean"
+  }
+ },
+ "required": [
+  "chain"
+ ],
+ "type": "object"
+}
+```
+
+## `arranger_setup_in_reaper`
+
+Create the REAPER Arranger analog: coloured part regions (A Intro, B ...), Arranger Chain 1 as an SWS Region Playlist (verified by save/reload), and colours for tracks, items (by part) and mixer strips.
+
+```json
+{
+ "properties": {
+  "parts": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Parts"
+  },
+  "chain": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Chain"
+  },
+  "colorize": {
+   "default": true,
+   "title": "Colorize",
+   "type": "boolean"
+  },
+  "sws_playlist": {
+   "default": true,
+   "title": "Sws Playlist",
+   "type": "boolean"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `arranger_write_sws_playlist`
+
+Write Arranger Chain 1 into the SWS Region Playlist of the saved RMIM project and verify it by save/reload.
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
 ## `audio_analyze`
 
 Full measurement of an audio file (loudness, true peak, dynamics, spectrum, MFCC, chroma, HPSS, onsets, stereo, clipping, DC).
@@ -1159,6 +1326,24 @@ Compose a complete multi-section piece (harmony, melody, counterpoint, bass, rhy
    ],
    "default": null,
    "title": "Style Blend"
+  },
+  "reviewed_pairs": {
+   "anyOf": [
+    {
+     "items": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Reviewed Pairs"
   }
  },
  "type": "object"
@@ -1633,6 +1818,33 @@ Export automation (JSON/CSV, CC only for confirmed mappings).
 }
 ```
 
+## `cubase_export_changes`
+
+Hand the refined project back to Cubase: a MIDI file with only the changed and new tracks (named 'Lead (RMIM 1)', no tempo or markers), to be imported into the open project next to the originals, plus step-by-step instructions. Nothing in Cubase is overwritten.
+
+```json
+{
+ "properties": {
+  "tracks": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Tracks"
+  }
+ },
+ "type": "object"
+}
+```
+
 ## `cubase_export_harmony`
 
 Export harmony (guide MIDI, chord/scale/modulation maps, Scaler blocks).
@@ -1687,13 +1899,13 @@ Export plugin descriptors/presets and timbre profiles (SOUND_DESIGN).
 
 ## `cubase_export_project`
 
-Export the project for Cubase 16 Pro (default FULL_HYBRID) and verify the package (EXPORT_VERIFIED).
+Export the project for Cubase 16 Pro (default EDITABLE_PRODUCTION) and verify the package (EXPORT_VERIFIED).
 
 ```json
 {
  "properties": {
   "mode": {
-   "default": "FULL_HYBRID",
+   "default": "EDITABLE_PRODUCTION",
    "title": "Mode",
    "type": "string"
   },
@@ -1878,6 +2090,69 @@ Regenerate the human-readable import report for an export folder.
 }
 ```
 
+## `cubase_list_changes`
+
+What differs from the last file received from Cubase: changed and new tracks with bar numbers.
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `cubase_open_project`
+
+Open a Cubase project for refinement: reads a MIDI file or DAWproject exported from Cubase (.cpr cannot be read), makes an RMIM project of it (tracks, tempo, sections from markers, detected scales and chords) and remembers the original. Sections can be given: [{name, bar, bars}]. Then edit with midi_read_track / midi_write_track or any generator, and return the result with cubase_export_changes.
+
+```json
+{
+ "properties": {
+  "path": {
+   "title": "Path",
+   "type": "string"
+  },
+  "title": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Title"
+  },
+  "style": {
+   "default": "dark_ambient",
+   "title": "Style",
+   "type": "string"
+  },
+  "sections": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Sections"
+  }
+ },
+ "required": [
+  "path"
+ ],
+ "type": "object"
+}
+```
+
 ## `cubase_plan_export`
 
 Plan an export (what goes into the package for a mode).
@@ -1886,7 +2161,7 @@ Plan an export (what goes into the package for a mode).
 {
  "properties": {
   "mode": {
-   "default": "FULL_HYBRID",
+   "default": "EDITABLE_PRODUCTION",
    "title": "Mode",
    "type": "string"
   },
@@ -1963,6 +2238,25 @@ Restore in Cubase: returns the ordered checklist; fully automatic restoration is
 }
 ```
 
+## `cubase_revert_track`
+
+Put a track back to the version last received from Cubase.
+
+```json
+{
+ "properties": {
+  "track": {
+   "title": "Track",
+   "type": "string"
+  }
+ },
+ "required": [
+  "track"
+ ],
+ "type": "object"
+}
+```
+
 ## `cubase_scan_capabilities`
 
 What the Cubase export can and cannot transfer (formats, verified status).
@@ -1970,6 +2264,35 @@ What the Cubase export can and cannot transfer (formats, verified status).
 ```json
 {
  "properties": {},
+ "type": "object"
+}
+```
+
+## `cubase_update_project`
+
+Take over edits made in Cubase: reads a new export (.mid or .dawproject) of the current project and merges it track by track. A track changed on both sides is a conflict: on_conflict=report keeps RMIM's version and lists it, cubase takes Cubase's, rmim keeps RMIM's.
+
+```json
+{
+ "properties": {
+  "path": {
+   "title": "Path",
+   "type": "string"
+  },
+  "on_conflict": {
+   "default": "report",
+   "enum": [
+    "report",
+    "cubase",
+    "rmim"
+   ],
+   "title": "On Conflict",
+   "type": "string"
+  }
+ },
+ "required": [
+  "path"
+ ],
  "type": "object"
 }
 ```
@@ -1988,6 +2311,216 @@ Re-verify an export package (checksums, MIDI round-trip, tempo/meter/markers, DA
  },
  "required": [
   "export_root"
+ ],
+ "type": "object"
+}
+```
+
+## `ezdrummer_midi`
+
+Create an editable SMF test or groove. Default GM numbers are unverified audition candidates. No DAW changes.
+
+```json
+{
+ "properties": {
+  "kind": {
+   "default": "test",
+   "title": "Kind",
+   "type": "string"
+  },
+  "notes": {
+   "anyOf": [
+    {
+     "additionalProperties": true,
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Notes"
+  },
+  "bars": {
+   "default": 8,
+   "title": "Bars",
+   "type": "integer"
+  },
+  "bpm": {
+   "default": 80,
+   "title": "Bpm",
+   "type": "number"
+  },
+  "density": {
+   "default": 0.55,
+   "title": "Density",
+   "type": "number"
+  },
+  "seed": {
+   "default": 1,
+   "title": "Seed",
+   "type": "integer"
+  },
+  "channel": {
+   "default": 10,
+   "title": "Channel",
+   "type": "integer"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `ezdrummer_probe`
+
+Profile a confirmed EZdrummer 3 kit via isolated hits on an empty REAPER track. Bind rhythm to the measured palette.
+
+```json
+{
+ "properties": {
+  "track_guid": {
+   "title": "Track Guid",
+   "type": "string"
+  },
+  "fx_guid": {
+   "title": "Fx Guid",
+   "type": "string"
+  },
+  "kit": {
+   "title": "Kit",
+   "type": "string"
+  },
+  "notes": {
+   "additionalProperties": true,
+   "title": "Notes",
+   "type": "object"
+  },
+  "source": {
+   "title": "Source",
+   "type": "string"
+  },
+  "confirmed": {
+   "default": false,
+   "title": "Confirmed",
+   "type": "boolean"
+  },
+  "channel": {
+   "default": 10,
+   "title": "Channel",
+   "type": "integer"
+  },
+  "gap_s": {
+   "default": 5,
+   "title": "Gap S",
+   "type": "number"
+  }
+ },
+ "required": [
+  "track_guid",
+  "fx_guid",
+  "kit",
+  "notes",
+  "source"
+ ],
+ "type": "object"
+}
+```
+
+## `ezdrummer_scan`
+
+Find EZdrummer VST3 instruments via live REAPER inventory. Never auto-load or assume a kit.
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `gie_analyze_wav`
+
+Measure PCM WAV within workspace/gie.
+
+```json
+{
+ "properties": {
+  "wav_path": {
+   "title": "Wav Path",
+   "type": "string"
+  }
+ },
+ "required": [
+  "wav_path"
+ ],
+ "type": "object"
+}
+```
+
+## `gie_capabilities`
+
+Integrated GIE capabilities and mapping templates. No hardware detection.
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `gie_generate`
+
+Generate GIE MIDI, articulation CSV and Cubase expression guides. Paths under workspace/gie. Preview by default.
+
+```json
+{
+ "properties": {
+  "config_path": {
+   "title": "Config Path",
+   "type": "string"
+  },
+  "output_dir": {
+   "title": "Output Dir",
+   "type": "string"
+  },
+  "confirmed": {
+   "default": false,
+   "title": "Confirmed",
+   "type": "boolean"
+  }
+ },
+ "required": [
+  "config_path",
+  "output_dir"
+ ],
+ "type": "object"
+}
+```
+
+## `gie_studio_maps`
+
+Return observed Hydra and Odin II Swift and B keyswitch diagnostic maps. Audio validation is pending.
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `gie_verify_package`
+
+Verify GIE output hashes, not DAW playback.
+
+```json
+{
+ "properties": {
+  "output_dir": {
+   "title": "Output Dir",
+   "type": "string"
+  }
+ },
+ "required": [
+  "output_dir"
  ],
  "type": "object"
 }
@@ -2422,7 +2955,7 @@ Master analysis: loudness, LRA, true peak, tonal balance, stereo, clipping.
 
 ## `mastering_create_preview`
 
-Offline pre-master preview: gain to a style-appropriate (or chosen) LUFS target with a true-peak limiter; reports before/after.
+Disabled by DMPS. Mastering belongs in Cubase.
 
 ```json
 {
@@ -2892,7 +3425,7 @@ Edit notes: transpose, diatonic shift, velocity scale/offset, length scale, lega
 
 ## `midi_enable_input_quantization`
 
-Input quantization on the armed track (adds latency up to one grid step).
+Live input quantization: blocked (it needs a JSFX). Record, then use midi_quantize.
 
 ```json
 {
@@ -2921,7 +3454,7 @@ Input quantization on the armed track (adds latency up to one grid step).
 
 ## `midi_enable_scale_lock`
 
-Set live scale lock on an armed track (JSFX input FX).
+Live scale lock: blocked (it needs a JSFX). Record chromatic, then use midi_map_to_mode.
 
 ```json
 {
@@ -2966,7 +3499,7 @@ Set live scale lock on an armed track (JSFX input FX).
 
 ## `midi_enable_white_keys_mode`
 
-White Keys Mode: white keys play consecutive degrees of any mode (incl. non-7-note modes); C4 = tonal centre.
+Live White Keys Mode: blocked (it needs a JSFX). Record chromatic, then use midi_map_to_mode(map_mode='white_keys').
 
 ```json
 {
@@ -3043,7 +3576,7 @@ List MIDI input/output devices as REAPER sees them.
 
 ## `midi_map_to_mode`
 
-Map notes into a mode (white-keys mapping / scale lock) offline — same logic as the live JSFX.
+Map notes into a mode (white-keys mapping / scale lock) offline, after recording.
 
 ```json
 {
@@ -3086,7 +3619,7 @@ Map notes into a mode (white-keys mapping / scale lock) offline — same logic a
 
 ## `midi_prepare_input`
 
-Prepare MIDI recording on a track: input device, arm, monitoring, optional live scale mapping (JSFX on input FX).
+Prepare MIDI recording on a track: input device, arm, monitoring, chromatic only, no JSFX.
 
 ```json
 {
@@ -3233,6 +3766,61 @@ Quantize notes (grid incl. triplets/dotted, strength, swing, window, groove, dur
 }
 ```
 
+## `midi_read_track`
+
+Read the notes of a project track (times in project beats, 0 = bar 1), for a section or a beat range.
+
+```json
+{
+ "properties": {
+  "track": {
+   "title": "Track",
+   "type": "string"
+  },
+  "block": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Block"
+  },
+  "start": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Start"
+  },
+  "end": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "End"
+  }
+ },
+ "required": [
+  "track"
+ ],
+ "type": "object"
+}
+```
+
 ## `midi_record`
 
 Start recording (transport record). Stop with midi_stop_recording.
@@ -3258,6 +3846,94 @@ Stop recording and read back what was recorded on the track.
  },
  "required": [
   "track_guid"
+ ],
+ "type": "object"
+}
+```
+
+## `midi_write_track`
+
+Write notes into a project track. mode=replace swaps the notes that start in the range (section, or start/end beats, or the whole track), merge adds to them; controllers stay. relative=true: note times count from the start of the range (output of the generators). create=true makes a new track with the given role. A backup of the project is written first.
+
+```json
+{
+ "properties": {
+  "track": {
+   "title": "Track",
+   "type": "string"
+  },
+  "notes": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Notes",
+   "type": "array"
+  },
+  "block": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Block"
+  },
+  "start": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Start"
+  },
+  "end": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "End"
+  },
+  "mode": {
+   "default": "replace",
+   "enum": [
+    "replace",
+    "merge"
+   ],
+   "title": "Mode",
+   "type": "string"
+  },
+  "relative": {
+   "default": false,
+   "title": "Relative",
+   "type": "boolean"
+  },
+  "create": {
+   "default": false,
+   "title": "Create",
+   "type": "boolean"
+  },
+  "role": {
+   "default": "other",
+   "title": "Role",
+   "type": "string"
+  }
+ },
+ "required": [
+  "track",
+  "notes"
  ],
  "type": "object"
 }
@@ -3378,6 +4054,127 @@ Mix plan: gain staging by role, EQ cuts where masking is measured, phase checks 
 }
 ```
 
+## `palette_probe`
+
+Measure one role on a dedicated empty instrument track and save its state. No existing MIDI items allowed.
+
+```json
+{
+ "properties": {
+  "role": {
+   "title": "Role",
+   "type": "string"
+  },
+  "track_guid": {
+   "title": "Track Guid",
+   "type": "string"
+  },
+  "fx_guid": {
+   "title": "Fx Guid",
+   "type": "string"
+  },
+  "low": {
+   "default": 36,
+   "title": "Low",
+   "type": "integer"
+  },
+  "high": {
+   "default": 84,
+   "title": "High",
+   "type": "integer"
+  },
+  "gap_s": {
+   "default": 10,
+   "title": "Gap S",
+   "type": "number"
+  }
+ },
+ "required": [
+  "role",
+  "track_guid",
+  "fx_guid"
+ ],
+ "type": "object"
+}
+```
+
+## `palette_status`
+
+Compare measured role spectra and current live patches. Overlap is a review indicator, not a listening test.
+
+```json
+{
+ "properties": {
+  "roles": {
+   "items": {
+    "type": "string"
+   },
+   "title": "Roles",
+   "type": "array"
+  },
+  "reviewed_pairs": {
+   "anyOf": [
+    {
+     "items": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Reviewed Pairs"
+  }
+ },
+ "required": [
+  "roles"
+ ],
+ "type": "object"
+}
+```
+
+## `palette_write`
+
+Write the measured composition to the same empty REAPER palette tracks after snapshot. Requires a saved dedicated RPP, matching tempo and no previous items.
+
+```json
+{
+ "properties": {
+  "expected_rpp": {
+   "title": "Expected Rpp",
+   "type": "string"
+  },
+  "reviewed_pairs": {
+   "anyOf": [
+    {
+     "items": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Reviewed Pairs"
+  }
+ },
+ "required": [
+  "expected_rpp"
+ ],
+ "type": "object"
+}
+```
+
 ## `plugin_get_parameters`
 
 Real parameter scan (names, normalized + display values, steps/toggles, VST3 param idents) of a loaded plugin.
@@ -3399,9 +4196,16 @@ Real parameter scan (names, normalized + display values, steps/toggles, VST3 par
    "type": "integer"
   },
   "limit": {
-   "default": 4096,
-   "title": "Limit",
-   "type": "integer"
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Limit"
   }
  },
  "required": [
@@ -3665,6 +4469,25 @@ Set parameters (normalized) and verify by reading them back (STATE_VERIFIED).
 }
 ```
 
+## `production_capture`
+
+Read live FX order, parameters, bypass, raw envelopes and levels for bound project tracks, for editable transfer.
+
+```json
+{
+ "properties": {
+  "expected_rpp": {
+   "title": "Expected Rpp",
+   "type": "string"
+  }
+ },
+ "required": [
+  "expected_rpp"
+ ],
+ "type": "object"
+}
+```
+
 ## `project_analyze`
 
 Analyse the current project: form/dramaturgy, harmony, counterpoint quality, repetition.
@@ -3805,7 +4628,7 @@ Load a stored project by id or title and make it current (memory context include
 
 ## `project_push_to_reaper`
 
-Push the IR (tracks, clips, tempo, regions, volume automation) into REAPER and verify by reading notes back.
+Push the IR (tracks, clips, tempo, regions, volume automation) into REAPER and verify by reading notes back. new_tab=False updates the tracks of the previous push in the active tab (no copies; other tracks, FX, names and colours stay). Stops with USER_EDITED if RMIM clips were changed in REAPER, unless overwrite_edited=true. expected_rpp guards against the wrong tab. See `audibility` for silent tracks.
 
 ```json
 {
@@ -3834,6 +4657,23 @@ Push the IR (tracks, clips, tempo, regions, volume automation) into REAPER and v
    "default": true,
    "title": "Verify",
    "type": "boolean"
+  },
+  "overwrite_edited": {
+   "default": false,
+   "title": "Overwrite Edited",
+   "type": "boolean"
+  },
+  "expected_rpp": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Expected Rpp"
   }
  },
  "type": "object"
@@ -3887,6 +4727,23 @@ Snapshot: write a copy of the REAPER project (.rpp) + IR version into backups.
    "default": "",
    "title": "Label",
    "type": "string"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `reaper_colorize`
+
+Colour REAPER tracks (also mixer strips) by role and items by arranger part.
+
+```json
+{
+ "properties": {
+  "items": {
+   "default": true,
+   "title": "Items",
+   "type": "boolean"
   }
  },
  "type": "object"
@@ -4302,6 +5159,17 @@ Rhythm using the stored drum TimbreProfile and the discovered drum map of the lo
    "type": "number"
   }
  },
+ "type": "object"
+}
+```
+
+## `rmim_version`
+
+Read running RMIM code and installed distribution versions without contacting REAPER.
+
+```json
+{
+ "properties": {},
  "type": "object"
 }
 ```
@@ -4880,6 +5748,52 @@ Save the current patch state (parameter snapshot + REAPER chunk) and verify that
 }
 ```
 
+## `sws_info`
+
+SWS info: version and the exact names of Region Playlist actions found in this REAPER (nothing guessed).
+
+```json
+{
+ "properties": {
+  "patterns": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Patterns"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `sws_region_playlist_action`
+
+Run one SWS Region Playlist action by its exact name from sws_info (e.g. open the Region Playlist window).
+
+```json
+{
+ "properties": {
+  "name": {
+   "title": "Name",
+   "type": "string"
+  }
+ },
+ "required": [
+  "name"
+ ],
+ "type": "object"
+}
+```
+
 ## `transaction_list`
 
 List RMIM transactions.
@@ -5208,6 +6122,28 @@ Project-level verification: MIDI vs REAPER + musical validation.
 }
 ```
 
+## `verify_tracks_audible`
+
+Find tracks that cannot be heard in REAPER and say why (no notes, muted, no/bypassed/offline instrument, volume, routing, MIDI channel). render=true also renders each remaining track and measures its level.
+
+```json
+{
+ "properties": {
+  "render": {
+   "default": false,
+   "title": "Render",
+   "type": "boolean"
+  },
+  "seconds": {
+   "default": 8.0,
+   "title": "Seconds",
+   "type": "number"
+  }
+ },
+ "type": "object"
+}
+```
+
 ## `workflow_compose_from_harmony`
 
 Chord progression -> melody -> counterpoint -> arrangement.
@@ -5344,7 +6280,7 @@ Reference (local file) -> style profile -> composition plan -> composition.
 
 ## `workflow_create_complete_composition`
 
-End-to-end: compose -> validate -> push to REAPER -> verify MIDI -> export for Cubase.
+Production composition gated by measured palette. Write only on explicit request. Export separately after review.
 
 ```json
 {
@@ -5413,7 +6349,7 @@ End-to-end: compose -> validate -> push to REAPER -> verify MIDI -> export for C
    "type": "integer"
   },
   "push_to_reaper": {
-   "default": true,
+   "default": false,
    "title": "Push To Reaper",
    "type": "boolean"
   },
@@ -5433,9 +6369,47 @@ End-to-end: compose -> validate -> push to REAPER -> verify MIDI -> export for C
    "title": "Instruments"
   },
   "export": {
-   "default": true,
+   "default": false,
    "title": "Export",
    "type": "boolean"
+  },
+  "roles": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Roles"
+  },
+  "reviewed_pairs": {
+   "anyOf": [
+    {
+     "items": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Reviewed Pairs"
+  },
+  "expected_rpp": {
+   "default": "",
+   "title": "Expected Rpp",
+   "type": "string"
   }
  },
  "required": [
@@ -5577,7 +6551,7 @@ Design an instrument for a role: load plugin -> capability scan -> timbre test -
 
 ## `workflow_export_to_cubase`
 
-Export to Cubase (FULL_HYBRID): optional stem render, package, verification, import assistant.
+Export to Cubase (EDITABLE_PRODUCTION): optional stem render, package, verification, import assistant.
 
 ```json
 {
@@ -5588,7 +6562,7 @@ Export to Cubase (FULL_HYBRID): optional stem render, package, verification, imp
    "type": "boolean"
   },
   "mode": {
-   "default": "FULL_HYBRID",
+   "default": "EDITABLE_PRODUCTION",
    "title": "Mode",
    "type": "string"
   }

@@ -329,10 +329,15 @@ class FakeTransport(Transport):
                 self.tempo = [{"qn": x["qn"], "bpm": x["bpm"], "linear": x.get("linear", False)} for x in a["tempo"]["points"]]
             res = {"tracks": [], "regions": []}
             for t in a.get("tracks", []):
-                g = "{" + secrets.token_hex(8).upper() + "}"
-                tr = {"guid": g, "name": t["name"], "items": [], "fx": [], "env": {}, "rmim_id": t.get("rmim_id")}
-                self.tracks.append(tr)
-                info = {"rmim_id": t.get("rmim_id"), "name": t["name"], "guid": g, "clips": []}
+                tr = next((x for x in self.tracks if x.get("rmim_id") and x["rmim_id"] == t.get("rmim_id")), None)
+                action = "updated" if tr else "created"
+                if tr:
+                    tr["items"] = [i for i in tr["items"] if not str(i["clip"]).startswith("clip_")]
+                else:
+                    tr = {"guid": "{" + secrets.token_hex(8).upper() + "}", "name": t["name"], "items": [], "fx": [], "env": {},
+                          "rmim_id": t.get("rmim_id")}
+                    self.tracks.append(tr)
+                info = {"rmim_id": t.get("rmim_id"), "name": t["name"], "guid": tr["guid"], "clips": [], "action": action}
                 for c in t.get("clips", []):
                     tr["items"].append({"clip": c["id"], "start": c["start_qn"], "len": c["length_qn"],
                                         "notes": [[n[0], c["start_qn"] + n[1], n[2], n[3], n[4] if len(n) > 4 else 0] for n in c["notes"]]})
@@ -341,6 +346,9 @@ class FakeTransport(Transport):
             for r in a.get("regions") or []:
                 self.regions.append({"name": r["name"], "pos_qn": r["start_qn"], "end_qn": r.get("end_qn")})
             return {"return_value": res}
+        if op == "track_health":
+            return {"return_value": {"tracks": [{"rmim_id": t["rmim_id"], "guid": t["guid"], "name": t["name"], "volume": 1, "main_send": True,
+                                                 "notes": sum(len(i["notes"]) for i in t["items"])} for t in self.tracks if t.get("rmim_id")]}}
         if op == "delete_tracks":
             gs = set(a.get("guids", []))
             before = len(self.tracks)

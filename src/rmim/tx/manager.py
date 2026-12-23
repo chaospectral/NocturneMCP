@@ -1,4 +1,4 @@
-"""Transaction Manager: dry-run / plan preview, snapshot, commit, compensation-based rollback, undo/redo of
+"""Transaction Manager: dry-run / plan preview, snapshot, commit, compensation-based rollback, undo of
 RMIM operations, cancellation and partial-recovery reporting.
 
 REAPER offers no multi-command atomicity. RMIM therefore (1) snapshots a copy of the .rpp before
@@ -34,14 +34,15 @@ class Transaction:
     steps: list[Step] = field(default_factory=list)
     planned: list[dict] = field(default_factory=list)
     snapshot_path: str | None = None
-    state: str = "open"  # open | committed | rolled_back | partially_rolled_back | cancelled
+    state: str = "open"  # open | committed | previewed | failed | rolled_back | partially_rolled_back
+    error: str | None = None
     started: float = field(default_factory=time.time)
     cancel_event: threading.Event = field(default_factory=threading.Event)
 
     def as_dict(self) -> dict:
         return {"id": self.id, "description": self.description, "state": self.state, "dry_run": self.dry_run,
                 "steps": [{"name": s.name, "done": s.done, "reversible": s.compensation is not None} for s in self.steps],
-                "planned": self.planned, "snapshot": self.snapshot_path}
+                "planned": self.planned, "snapshot": self.snapshot_path, **({"error": self.error} if self.error else {})}
 
 
 class TransactionManager:
@@ -50,11 +51,11 @@ class TransactionManager:
         self.backup_dir = Path(backup_dir) if backup_dir else None
         self.log_path = Path(log_path) if log_path else None
         self.history: list[Transaction] = []
-        self.redo_stack: list[Transaction] = []
         self.current: Transaction | None = None
 
     # ------------------------------------------------------------------ lifecycle
-    def begin(self, description: str, dry_run: bool = False, snapshot: bool = True) -> Transaction:
+    def begin(self, description: str, dry_run: bool = False, snapshot: bool = True, require_snapshot: bool = False) -> Transaction:
+        """require_snapshot: refuse to start (SNAPSHOT_FAILED) when the backup copy of the .rpp cannot be written."""
         if self.current and self.current.state == "open":
             raise RuntimeError(f"transaction {self.current.id} still open: commit or roll back first")
         tx = Transaction(new_id("tx"), description, dry_run)
@@ -66,27 +67,59 @@ class TransactionManager:
                 tx.snapshot_path = r.get("snapshot") if r and r.get("written") else None
             except Exception as e:  # noqa: BLE001
                 tx.planned.append({"warning": f"snapshot failed: {e}"})
+            if require_snapshot and not tx.snapshot_path:
+                raise RuntimeError(f"SNAPSHOT_FAILED: nothing was changed; no backup copy at {path} {tx.planned or ''}")
         self.current = tx
         return tx
 
     def step(self, name: str, action: Callable[[], Any], compensation: Callable[[Any], dict | None] | None = None,
              plan: dict | None = None) -> Any:
+        """Run one action. If it (or cancellation) fails, earlier steps are compensated and the transaction is closed as
+        `failed`, so the next one can start; the original error is re-raised."""
         tx = self._require()
         if tx.cancel_event.is_set():
+            self._fail(tx, "CANCELLED")
             raise RuntimeError("CANCELLED")
         if tx.dry_run:
             tx.planned.append({"step": name, **(plan or {})})
             return None
-        res = action()
-        comp = compensation(res) if compensation else None
+        try:
+            res = action()
+            comp = compensation(res) if compensation else None
+        except BaseException as e:
+            self._fail(tx, f"{name}: {type(e).__name__}: {e}")
+            raise
         tx.steps.append(Step(name, comp, res, True))
         return res
+
+    def _compensate(self, tx: Transaction) -> tuple[list[dict], int]:
+        """Undo the done steps, newest first. Returns (failures, number of steps undone)."""
+        failures, undone = [], 0
+        for s in reversed(tx.steps):
+            if not s.done:
+                continue
+            if s.compensation is None:
+                failures.append({"step": s.name, "reason": "irreversible (no compensation recorded)"})
+                continue
+            try:
+                self.bridge.lua(s.compensation["op"], **s.compensation.get("args", {}))
+                s.done = False
+                undone += 1
+            except Exception as e:  # noqa: BLE001
+                failures.append({"step": s.name, "reason": str(e), "retry": True})
+        return failures, undone
+
+    def _fail(self, tx: Transaction, error: str) -> None:
+        failures, _ = self._compensate(tx)
+        tx.state, tx.error = "failed", error + (f"; not undone: {failures}" if failures else "")
+        self.current = None
+        self.history.append(tx)
+        self._log(tx)
 
     def commit(self) -> dict:
         tx = self._require()
         tx.state = "committed" if not tx.dry_run else "previewed"
         self.history.append(tx)
-        self.redo_stack.clear()
         self.current = None
         self._log(tx)
         return tx.as_dict()
@@ -99,23 +132,16 @@ class TransactionManager:
         tx = tx or self.current or (self.history[-1] if self.history else None)
         if tx is None:
             return {"rolled_back": False, "reason": "nothing to roll back"}
-        failures = []
-        for s in reversed(tx.steps):
-            if not s.done:
-                continue
-            if s.compensation is None:
-                failures.append({"step": s.name, "reason": "irreversible (no compensation recorded)"})
-                continue
-            try:
-                self.bridge.lua(s.compensation["op"], **s.compensation.get("args", {}))
-                s.done = False
-            except Exception as e:  # noqa: BLE001
-                failures.append({"step": s.name, "reason": str(e)})
-        tx.state = "rolled_back" if not failures else "partially_rolled_back"
+        failures, undone = self._compensate(tx)
+        if not failures:
+            tx.state = "rolled_back"
+        elif undone or not all(f.get("retry") for f in failures):
+            tx.state = "partially_rolled_back"
+        else:  # nothing was undone (e.g. another project tab is active): stays undoable
+            tx.state = "committed"
         if tx is self.current:
             self.current = None
             self.history.append(tx)
-        self.redo_stack.append(tx)
         self._log(tx)
         return {"transaction": tx.as_dict(), "failures": failures,
                 "snapshot_for_manual_restore": tx.snapshot_path}

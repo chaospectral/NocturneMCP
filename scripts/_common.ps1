@@ -54,3 +54,55 @@ function Get-ReaperResourcePath { $p = Join-Path $env:APPDATA 'REAPER'; if (Test
 function Write-Utf8NoBom([string]$Path, [string]$Text) {
   [System.IO.File]::WriteAllText($Path, $Text, (New-Object System.Text.UTF8Encoding $false))
 }
+
+function Assert-ExitCode([string]$What) { if ($LASTEXITCODE -ne 0) { throw "$What failed (exit code $LASTEXITCODE)" } }
+
+# ---- JSON settings of RMIM and of MCP clients: always read, back up, change only our own part
+function Read-JsonFile([string]$Path) {
+  $t = [System.IO.File]::ReadAllText($Path).TrimStart([char]0xFEFF)
+  if (-not $t.Trim()) { return [pscustomobject]@{} }
+  try { return ($t | ConvertFrom-Json) } catch { throw "$Path is not plain JSON (comments?), left unchanged: $($_.Exception.Message)" }
+}
+
+function Save-JsonFile([string]$Path, $Object) {
+  if (Test-Path $Path) { Copy-Item $Path "$Path.bak-rmim-$(Get-Date -Format yyyyMMddHHmmssfff)" }
+  New-Item -ItemType Directory -Force -Path (Split-Path $Path) | Out-Null
+  Write-Utf8NoBom $Path ($Object | ConvertTo-Json -Depth 100)
+}
+
+# Keeps every existing value; adds missing keys; replaces only the keys named in $Refresh.
+function Merge-RmimConfig([string]$Path, $Defaults, [string[]]$Refresh) {
+  $j = $(if (Test-Path $Path) { Read-JsonFile $Path } else { [pscustomobject]@{} })
+  foreach ($k in @($Defaults.Keys)) {
+    if (-not $j.PSObject.Properties[$k] -or $Refresh -contains $k) { $j | Add-Member -NotePropertyName $k -NotePropertyValue $Defaults[$k] -Force }
+  }
+  Save-JsonFile $Path $j
+}
+
+# $Section: 'mcpServers' (Claude Desktop) or 'servers' (VS Code mcp.json)
+function Set-McpEntry([string]$Path, [string]$Section, $Entry) {
+  $j = $(if (Test-Path $Path) { Read-JsonFile $Path } else { [pscustomobject]@{} })
+  if (-not $j.PSObject.Properties[$Section] -or -not $j.$Section) { $j | Add-Member -NotePropertyName $Section -NotePropertyValue ([pscustomobject]@{}) -Force }
+  $j.$Section | Add-Member -NotePropertyName rmim -NotePropertyValue $Entry -Force
+  Save-JsonFile $Path $j
+}
+
+function Remove-McpEntry([string]$Path, [string]$Section) {
+  if (-not (Test-Path $Path)) { return $false }
+  $j = Read-JsonFile $Path
+  if (-not $j.PSObject.Properties[$Section] -or -not $j.$Section -or -not $j.$Section.PSObject.Properties['rmim']) { return $false }
+  $j.$Section.PSObject.Properties.Remove('rmim')
+  Save-JsonFile $Path $j
+  return $true
+}
+
+function Get-ClaudeConfigPaths {
+  $c = @((Join-Path $env:APPDATA 'Claude\claude_desktop_config.json'))
+  $c += Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Packages') -Directory -Filter '*Claude*' -ErrorAction SilentlyContinue |
+        ForEach-Object { Join-Path $_.FullName 'LocalCache\Roaming\Claude\claude_desktop_config.json' }
+  return $c
+}
+
+function Get-VSCodeMcpPaths {
+  return @('Code', 'Code - Insiders') | ForEach-Object { Join-Path $env:APPDATA "$_\User" } | Where-Object { Test-Path $_ } | ForEach-Object { Join-Path $_ 'mcp.json' }
+}

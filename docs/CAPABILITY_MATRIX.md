@@ -1,5 +1,8 @@
 # CAPABILITY_MATRIX — what is verified, where, and how (2026-12-15)
 
+> Changes in 0.4.8 are verified in `AUDIT_2026-12-23.md` (sections "Что проверено" / "Что не проверено"). Renders of single tracks before
+> 0.4.8 contained the whole mix; results below that used them in a multi-track project need repeating.
+
 Verification venues:
 * **LIVE** — executed against the user's running REAPER 7.86 on Windows through reaper-daemon, results read back.
 * **UNIT** — pytest in the development container (71 tests pass on MCP SDK 2.3 and on 1.30, the Windows version).
@@ -25,7 +28,7 @@ Verification venues:
 | Sound design | PRESET_FIRST audition / CUSTOM_SYNTHESIS loop | UNIT logic, WIN-PENDING live | needs .vstpreset candidates / bridge from Windows Python |
 | Audio analysis | LUFS (BS.1770, ref values exact), true peak, ADSR, YIN pitch, spectra, MFCC, chroma, HPSS, onsets, stereo, masking | UNIT + LIVE file | ITU reference tones: −23.01 / −20.00 LUFS; Dark Cathedral master render analysed |
 | Reference analysis | tempo, key hypotheses, structure | UNIT + LIVE file | tempo 68.6 vs true 60 (conf. 0.21); key from audio **unreliable** on overtone-rich synths (G dorian vs true D phrygian) — reported as hint only |
-| MIDI performance | White Keys / scale lock / input quantize JSFX | **LIVE** | REAPER output `[62,63,65,67,69,70,72,74]`, black key dropped = Python reference |
+| MIDI performance | White Keys / scale lock / input quantize JSFX | blocked since 0.4 (offline mapping instead); was LIVE | REAPER output `[62,63,65,67,69,70,72,74]`, black key dropped = Python reference |
 | MIDI performance | stuck-note safety, panic, quantize (triplets/dotted/swing/strength/groove) | UNIT | test_no_stuck_notes_on_mode_change, test_quantize_variants |
 | MIDI performance | hardware keyboard recording | NOT VERIFIED | synthetic stream only (Forgotten Kingdom test) |
 | Automation | volume envelopes written + read back | LIVE | 16/13/9 points per track in pushes |

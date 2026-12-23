@@ -1,4 +1,27 @@
-# DEVELOPMENT_STATE — where work stopped and exact next steps (2026-12-15)
+# DEVELOPMENT_STATE — where work stopped and exact next steps
+
+## State on 2026-12-23: version 0.5.0, branch `feature/cubase-refine` (on top of `audit/0.4.8`)
+New: refining Cubase projects (`src/rmim/cubase_refine.py`, `tests/test_050_cubase_refine.py`, `CUBASE_EXPORT.md`).
+185 operations, 73 direct tools + 3 discovery tools, 286 unit tests.
+Open: try it with a MIDI file and a DAWproject exported by Cubase 16; repeat the REAPER integration tests; merge
+`feature/cubase-refine` into `main` (contains the audit), then run step 1 below.
+
+## Version 0.4.8, branch `audit/0.4.8`
+Audit finished: 23 defects fixed, one commit per topic. List, verified and not verified: `AUDIT_2026-12-23.md`.
+178 operations, 68 direct tools + 3 discovery tools. 254 unit tests; 7/7 REAPER integration tests.
+The code is in git since this audit (`workspace/`, `renders/`, `studio/` and machine-local config are not versioned).
+
+Next steps
+1. Merge `audit/0.4.8` into `main`; run `scripts\update.ps1`; restart Claude Desktop, Claude Code and VS Code (running servers keep old code).
+2. Import a package with Cyrillic names into Cubase 16: check names, the chords track (press Mute) and scale names, then `cubase_compare_projects`.
+3. Repeat timbre profiles and mix analyses that were made from `…_Master.wav` files.
+4. Automatic undo for `arranger_edit_reaper` (now: restore from the snapshot).
+
+Decision (2026-12-23, owner): the unused ScaleMapper code stays (`jsfx/`, `_ensure_jsfx`, three blocked `midi_enable_*` operations).
+It is not installed or loaded; do not remove it without asking.
+
+---
+The rest of this file is the record of session 1 (2026-12-15). Its JSFX and ReaSynth parts no longer apply.
 
 ## Done in session 1
 All 10 stages implemented in code; 71 tests pass (MCP SDK 1.30 and 2.3). Live REAPER work through the daemon inbox:

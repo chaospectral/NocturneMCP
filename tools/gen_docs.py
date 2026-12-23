@@ -18,9 +18,9 @@ for c in sorted(cats):
     lines.append(f"\n## {c}\n\n| Operation | Direct | REAPER | Summary |\n|---|---|---|---|")
     for s in sorted(cats[c], key=lambda x: x.name):
         lines.append(f"| `{s.name}` | {'✔' if s.high_level else ''} | {'mutates' if s.mutates_reaper else ('reads' if s.needs_reaper else '')} | {s.summary} |")
-(ROOT / "docs" / "MCP_TOOLS.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+(ROOT / "docs" / "MCP_TOOLS.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 api = ["# API_REFERENCE — JSON Schemas of all RMIM operations\n"]
 for n in sorted(R):
     api.append(f"\n## `{n}`\n\n{R[n].summary}\n\n```json\n{json.dumps(R[n].schema(), indent=1)}\n```")
-(ROOT / "docs" / "API_REFERENCE.md").write_text("\n".join(api) + "\n", encoding="utf-8")
+(ROOT / "docs" / "API_REFERENCE.md").write_text("\n".join(api) + "\n", encoding="utf-8", newline="\n")
 print("ok", len(R))

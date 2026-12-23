@@ -49,11 +49,28 @@ def setup(bridge, prj: Project | None = None, parts: list[dict] | None = None, c
     return res
 
 
-def colorize_project(bridge, prj: Project | None = None, items: bool = True) -> dict[str, Any]:
+def same_parts(bridge, prj: Project) -> bool:
+    """The active project already has exactly the parts of this IR (same names and borders)."""
+    try:
+        have = bridge.lua("arranger_list").get("parts") or []
+    except Exception:  # noqa: BLE001 - no arranger in this project yet
+        return False
+    tm = prj.tempo_map
+
+    def key(name, a, b):
+        return name, round(a, 3), round(b, 3)
+    want = [key(p["name"], tm.beats_to_seconds(p["start_qn"]), tm.beats_to_seconds(p["end_qn"])) for p in parts_from_ir(prj)]
+    return want == [key(p["name"], p["start"], p["end"]) for p in have]
+
+
+def colorize_project(bridge, prj: Project | None = None, items: bool = True, only: list[str] | None = None,
+                     only_items: list[str] | None = None) -> dict[str, Any]:
+    """`only` / `only_items`: track GUIDs whose track colour / items may be changed (default: the whole project)."""
     info = bridge.lua("project_info")
-    plan = track_color_plan(info.get("tracks", []), prj)
+    plan = [p for p in track_color_plan(info.get("tracks", []), prj) if only is None or p["track"] in only]
     n_parts = len(bridge.lua("arranger_list").get("parts", []))
-    r = bridge.lua("colorize", tracks=plan, items=items, item_shades=colors.item_shades(max(n_parts, 1)))
+    r = bridge.lua("colorize", tracks=plan, items=items, item_tracks=only_items,
+                   item_shades=colors.item_shades(max(n_parts, 1)))
     ok = not r.get("mismatches")
     return {"tracks": len(plan), "items": r.get("items", 0), "verified": ok, "mismatches": r.get("mismatches", []),
             "mixer": "track colours are shown on mixer strips; full strip tint depends on Preferences > Appearance "

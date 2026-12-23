@@ -165,30 +165,44 @@ class RMIMService:
         from .compose.arrangement import arrangement_analysis
         return arrangement_analysis(self._p())
 
-    @op("project", "Push the IR (tracks, clips, tempo, regions, volume automation) into REAPER and verify by reading notes back.",
+    @op("project", "Push the IR (tracks, clips, tempo, regions, volume automation) into REAPER and verify by reading notes back. new_tab=False updates the "
+        "tracks of the previous push in the active tab (no copies; other tracks, FX, names and colours stay). Stops with USER_EDITED if RMIM "
+        "clips were changed in REAPER, unless overwrite_edited=true. expected_rpp guards against the wrong tab. See `audibility` for silent tracks.",
         high_level=True, mutates_reaper=True)
-    def project_push_to_reaper(self, new_tab: bool = True, instruments: Optional[dict[str, str]] = None, verify: bool = True) -> dict:
+    def project_push_to_reaper(self, new_tab: bool = True, instruments: Optional[dict[str, str]] = None, verify: bool = True,
+                               overwrite_edited: bool = False, expected_rpp: Optional[str] = None) -> dict:
         from .reaper.sync import push_project
         from .compose import cubase_rules
-        rules = cubase_rules.apply_all(self._p()) if (self._p().harmony and self._p().blocks) else None  # RMIM standing rules
         for name in (instruments or {}).values():self._require_vst3(name)
-        tx = self.tx.begin("push project to REAPER", snapshot=not new_tab)
+        rules = cubase_rules.apply_all(self._p()) if (self._p().harmony and self._p().blocks) else None  # RMIM standing rules
+        if not rules:
+            cubase_rules.split_clips_at_blocks(self._p())
+        tx = self.tx.begin("push project to REAPER", snapshot=not new_tab, require_snapshot=not new_tab)
         res = self.tx.step("push_arrangement", lambda: push_project(self._b(), self._p(), new_tab=new_tab, instruments=instruments, verify=verify,
-                                                                       region_prefix="RMIM: "),
-                           lambda r: {"op": "delete_tracks", "args": {"guids": [t["guid"] for t in r["pushed"]["tracks"]]}})
+                                                                       region_prefix="RMIM: ", overwrite_edited=overwrite_edited, expected_rpp=expected_rpp),
+                           lambda r: {"op": "undo_push", "args": {"undo": r["pushed"].pop("undo", None) or
+                                                                 {"created": [t["guid"] for t in r["pushed"]["tracks"]]}}})
         self.tx.commit()
         self._save()
         out = {"transaction": tx.id, **res}
         if self._p().blocks:  # RMIM standing rule: arranger analog + colours in every pushed project
             from .reaper import arranger
             try:
-                out["arranger"] = arranger.setup(self._b(), self._p(), colorize=True, sws_playlist=True)
+                changed = [t["guid"] for t in res["pushed"]["tracks"]]
+                if not new_tab and arranger.same_parts(self._b(), self._p()):  # keep the user's chain, track and item colours
+                    out["arranger"] = {"unchanged": True}
+                else:
+                    out["arranger"] = arranger.setup(self._b(), self._p(), colorize=new_tab, sws_playlist=True)
+                if not new_tab:
+                    fresh = [t["guid"] for t in res["pushed"]["tracks"] if t.get("action") == "created"]
+                    out["arranger"]["colors"] = arranger.colorize_project(self._b(), self._p(), only=fresh, only_items=changed)
             except Exception as e:  # noqa: BLE001 - the push itself succeeded; report, do not hide
                 out["arranger"] = {"error": str(e)}
         if rules:
             out["cubase_rules"] = {"chords_track": rules["chords_track"], "clips_split": rules["clips_split"],
                                    "split_midi_at_bars": rules["arranger"]["split_midi_at_bars"],
-                                   "chord_track_scales": [{"bars": [s["start_bar"][0], s["end_bar"][0]], "root": s["cubase_root"], "scale": s["cubase_scale"]}
+                                   "chord_track_scales": [{"bars": [s["start_bar"][0], s["end_bar"][0]], "root": s["cubase_root"], "scale": s["cubase_scale"],
+                                                           **({"check": s["note"]} if s["note"] else {})}
                                                           for s in rules["scale_plan"]]}
         return out
 
@@ -301,16 +315,19 @@ class RMIMService:
         p = self._p()
         b = p.block(block)
         meter = p.tempo_map.time_sigs[0].num
-        sec = {"name": b.name, "function": b.function, "bars": int((b.end - b.start) / meter), "intensity": intensity or b.intensity,
+        sec = {"name": b.name, "function": b.function, "bars": int((b.end - b.start) / meter), "intensity": b.intensity if intensity is None else intensity,
                "mode": mode or b.mode, "root": root if root is not None else b.tonal_center}
         style = list(p.style)[0] if p.style else "dark_ambient"
         sub = compose_piece(title="tmp", style=style, root=sec["root"] if sec["root"] is not None else "D", mode=sec["mode"],
                             tempo=p.tempo_map.points[0].bpm, meter=meter, sections=[sec], seed=seed, transitions=False)
-        replaced, kept = [], []
+        replaced, kept, added = [], [], 0
         for t in p.tracks:
             new_t = next((x for x in sub.tracks if x.role == t.role), None)
             for c in list(t.clips):
                 if c.block_id != b.id:
+                    # an imported part spans the whole song: it is the user's music in this block too
+                    if c.locked and any(b.start - 1e-6 <= c.start + n.start < b.end - 1e-6 for n in c.notes):
+                        kept.append(c.id)
                     continue
                 if c.locked or c.source != "generated":
                     kept.append(c.id)
@@ -322,10 +339,19 @@ class RMIMService:
                     if any(k for k in kept if any(cc.id == k for cc in t.clips)):
                         continue
                     t.clips.append(c.model_copy(update={"start": b.start, "block_id": b.id}))
+                    added += 1
+        if kept and not replaced and not added:  # nothing was generated: the harmony of the user's parts stays as well
+            return {"replaced_clips": [], "kept_user_clips": kept, "harmony": [h.symbol for h in b.harmony],
+                    "note": "every part of this section is yours, nothing was changed; edit it with midi_read_track and midi_write_track"}
         b.intensity = sec["intensity"]
         b.mode = sec["mode"]
         sb = sub.blocks[0]
+        b.tonal_center = sb.tonal_center
         b.harmony = [h.model_copy(update={"start": h.start + b.start}) for h in sb.harmony]
+        # the project-wide lists feed the chords track, the scale plan and the export: keep them in step with the block
+        p.harmony = sorted([h for h in p.harmony if not b.start - 1e-6 <= h.start < b.end - 1e-6] + b.harmony, key=lambda h: h.start)
+        p.scales = sorted([x for x in p.scales if not b.start - 1e-6 <= x.start < b.end - 1e-6] +
+                          [x.model_copy(update={"start": x.start + b.start, "end": x.end + b.start}) for x in sub.scales], key=lambda x: x.start)
         p.record("composition_develop_block", f"regenerated {b.name}", replaced, reason=f"seed={seed}")
         self.memory.remember(p.id, "change", f"develop:{b.name}", {"seed": seed, "replaced": replaced, "kept_user": kept})
         self._save()

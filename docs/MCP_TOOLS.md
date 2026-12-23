@@ -1,6 +1,6 @@
 # MCP_TOOLS — RMIM operations
 
-Total operations: **156**, direct tools: **53 + 3 discovery tools**.
+Total operations: **185**, direct tools: **73 + 3 discovery tools**.
 
 
 ## arrangement
@@ -13,6 +13,19 @@ Total operations: **156**, direct tools: **53 + 3 discovery tools**.
 | `arrangement_develop_section` |  |  | Develop one section (new seed / intensity / mode), keeping user-edited parts. |
 | `arrangement_orchestrate` |  |  | Show orchestration per section (which roles play, registers, densities) and role thresholds. |
 | `arrangement_suggest_improvements` |  |  | Concrete improvement suggestions for the arrangement. |
+
+## arranger
+
+| Operation | Direct | REAPER | Summary |
+|---|---|---|---|
+| `arranger_edit_reaper` | ✔ | mutates | Edit parts with all their content in REAPER: edit=duplicate|move|delete|reorder; part='C' or 'C Theme'; to=part or 'end'; order=['A','C','B','D'] for reorder. Constant tempo only; items re-coloured by part afterwards. |
+| `arranger_list_reaper` |  |  | List the arranger parts (regions) and the chain in the current REAPER project. |
+| `arranger_set_chain_reaper` |  | mutates | Set Arranger Chain 1 (play order with repeats): chain=[{part:1,count:1},{id:<region>,count:2}]; rewrites the SWS Region Playlist when the project is saved. |
+| `arranger_setup_in_reaper` | ✔ | mutates | Create the REAPER Arranger analog: coloured part regions (A Intro, B ...), Arranger Chain 1 as an SWS Region Playlist (verified by save/reload), and colours for tracks, items (by part) and mixer strips. |
+| `arranger_write_sws_playlist` |  | mutates | Write Arranger Chain 1 into the SWS Region Playlist of the saved RMIM project and verify it by save/reload. |
+| `reaper_colorize` |  | mutates | Colour REAPER tracks (also mixer strips) by role and items by arranger part. |
+| `sws_info` |  |  | SWS info: version and the exact names of Region Playlist actions found in this REAPER (nothing guessed). |
+| `sws_region_playlist_action` |  | mutates | Run one SWS Region Playlist action by its exact name from sws_info (e.g. open the Region Playlist window). |
 
 ## audio
 
@@ -74,21 +87,44 @@ Total operations: **156**, direct tools: **53 + 3 discovery tools**.
 | `cubase_export_arrangement` |  |  | Export arrangement maps (sections, markers, transitions, track structure). |
 | `cubase_export_articulations` |  |  | Export articulation tables for Expression Maps. |
 | `cubase_export_automation` |  |  | Export automation (JSON/CSV, CC only for confirmed mappings). |
+| `cubase_export_changes` | ✔ |  | Hand the refined project back to Cubase: a MIDI file with only the changed and new tracks (named 'Lead (RMIM 1)', no tempo or markers), to be imported into the open project next to the originals, plus step-by-step instructions. Nothing in Cubase is overwritten. |
 | `cubase_export_harmony` |  |  | Export harmony (guide MIDI, chord/scale/modulation maps, Scaler blocks). |
 | `cubase_export_incremental` |  |  | INCREMENTAL export against a previous manifest: only changed objects, new versions, diff report; never overwrites Cubase edits. |
 | `cubase_export_midi` |  |  | Export only MIDI (COMPOSITION_ONLY). |
 | `cubase_export_presets` |  |  | Export plugin descriptors/presets and timbre profiles (SOUND_DESIGN). |
-| `cubase_export_project` | ✔ |  | Export the project for Cubase 16 Pro (default FULL_HYBRID) and verify the package (EXPORT_VERIFIED). |
+| `cubase_export_project` | ✔ |  | Export the project for Cubase 16 Pro (default EDITABLE_PRODUCTION) and verify the package (EXPORT_VERIFIED). |
 | `cubase_export_selected_regions` |  |  | SELECTED_REGIONS export (blocks by name). |
 | `cubase_export_selected_tracks` |  |  | SELECTED_TRACKS export. |
 | `cubase_export_stems` |  | mutates | Render and export stems (dry/wet/group/FX) — pass rendered files, or let RMIM render per track first. |
 | `cubase_export_tempo_map` |  |  | Tempo map as SMF conductor + JSON (ramps approximated with measured error). |
 | `cubase_generate_import_report` |  |  | Regenerate the human-readable import report for an export folder. |
+| `cubase_list_changes` |  |  | What differs from the last file received from Cubase: changed and new tracks with bar numbers. |
+| `cubase_open_project` | ✔ |  | Open a Cubase project for refinement: reads a MIDI file or DAWproject exported from Cubase (.cpr cannot be read), makes an RMIM project of it (tracks, tempo, sections from markers, detected scales and chords) and remembers the original. Sections can be given: [{name, bar, bars}]. Then edit with midi_read_track / midi_write_track or any generator, and return the result with cubase_export_changes. |
 | `cubase_plan_export` |  |  | Plan an export (what goes into the package for a mode). |
 | `cubase_prepare_import` |  |  | Prepare import (= dependency check + checklist). |
 | `cubase_restore_project` |  |  | Restore in Cubase: returns the ordered checklist; fully automatic restoration is not available (no verified Cubase API path). |
+| `cubase_revert_track` |  |  | Put a track back to the version last received from Cubase. |
 | `cubase_scan_capabilities` | ✔ |  | What the Cubase export can and cannot transfer (formats, verified status). |
+| `cubase_update_project` | ✔ |  | Take over edits made in Cubase: reads a new export (.mid or .dawproject) of the current project and merges it track by track. A track changed on both sides is a conflict: on_conflict=report keeps RMIM's version and lists it, cubase takes Cubase's, rmim keeps RMIM's. |
 | `cubase_verify_export` |  |  | Re-verify an export package (checksums, MIDI round-trip, tempo/meter/markers, DAWproject XSD, stems). |
+
+## drums
+
+| Operation | Direct | REAPER | Summary |
+|---|---|---|---|
+| `ezdrummer_midi` | ✔ |  | Create an editable SMF test or groove. Default GM numbers are unverified audition candidates. No DAW changes. |
+| `ezdrummer_probe` | ✔ | mutates | Profile a confirmed EZdrummer 3 kit via isolated hits on an empty REAPER track. Bind rhythm to the measured palette. |
+| `ezdrummer_scan` | ✔ | reads | Find EZdrummer VST3 instruments via live REAPER inventory. Never auto-load or assume a kit. |
+
+## guitar
+
+| Operation | Direct | REAPER | Summary |
+|---|---|---|---|
+| `gie_analyze_wav` |  |  | Measure PCM WAV within workspace/gie. |
+| `gie_capabilities` | ✔ |  | Integrated GIE capabilities and mapping templates. No hardware detection. |
+| `gie_generate` | ✔ |  | Generate GIE MIDI, articulation CSV and Cubase expression guides. Paths under workspace/gie. Preview by default. |
+| `gie_studio_maps` | ✔ |  | Return observed Hydra and Odin II Swift and B keyswitch diagnostic maps. Audio validation is pending. |
+| `gie_verify_package` | ✔ |  | Verify GIE output hashes, not DAW playback. |
 
 ## harmony
 
@@ -108,7 +144,7 @@ Total operations: **156**, direct tools: **53 + 3 discovery tools**.
 | Operation | Direct | REAPER | Summary |
 |---|---|---|---|
 | `mastering_analyze` | ✔ |  | Master analysis: loudness, LRA, true peak, tonal balance, stereo, clipping. |
-| `mastering_create_preview` |  |  | Offline pre-master preview: gain to a style-appropriate (or chosen) LUFS target with a true-peak limiter; reports before/after. |
+| `mastering_create_preview` |  |  | Disabled by DMPS. Mastering belongs in Cubase. |
 
 ## melody
 
@@ -132,16 +168,18 @@ Total operations: **156**, direct tools: **53 + 3 discovery tools**.
 |---|---|---|---|
 | `midi_analyze` |  |  | Analyse MIDI (notes or .mid file): modes, phrases, motifs, chords. |
 | `midi_edit` |  |  | Edit notes: transpose, diatonic shift, velocity scale/offset, length scale, legato. |
-| `midi_enable_input_quantization` |  | mutates | Input quantization on the armed track (adds latency up to one grid step). |
-| `midi_enable_scale_lock` |  | mutates | Set live scale lock on an armed track (JSFX input FX). |
-| `midi_enable_white_keys_mode` |  | mutates | White Keys Mode: white keys play consecutive degrees of any mode (incl. non-7-note modes); C4 = tonal centre. |
+| `midi_enable_input_quantization` |  | mutates | Live input quantization: blocked (it needs a JSFX). Record, then use midi_quantize. |
+| `midi_enable_scale_lock` |  | mutates | Live scale lock: blocked (it needs a JSFX). Record chromatic, then use midi_map_to_mode. |
+| `midi_enable_white_keys_mode` |  | mutates | Live White Keys Mode: blocked (it needs a JSFX). Record chromatic, then use midi_map_to_mode(map_mode='white_keys'). |
 | `midi_export` |  |  | Export the current project (or selected tracks) as SMF type 1. |
 | `midi_list_devices` |  | reads | List MIDI input/output devices as REAPER sees them. |
-| `midi_map_to_mode` |  |  | Map notes into a mode (white-keys mapping / scale lock) offline — same logic as the live JSFX. |
-| `midi_prepare_input` |  | mutates | Prepare MIDI recording on a track: input device, arm, monitoring, optional live scale mapping (JSFX on input FX). |
+| `midi_map_to_mode` |  |  | Map notes into a mode (white-keys mapping / scale lock) offline, after recording. |
+| `midi_prepare_input` |  | mutates | Prepare MIDI recording on a track: input device, arm, monitoring, chromatic only, no JSFX. |
 | `midi_quantize` | ✔ |  | Quantize notes (grid incl. triplets/dotted, strength, swing, window, groove, duration quantize); on a REAPER track if track_guid is given. |
+| `midi_read_track` | ✔ |  | Read the notes of a project track (times in project beats, 0 = bar 1), for a section or a beat range. |
 | `midi_record` |  | mutates | Start recording (transport record). Stop with midi_stop_recording. |
 | `midi_stop_recording` |  | mutates | Stop recording and read back what was recorded on the track. |
+| `midi_write_track` | ✔ |  | Write notes into a project track. mode=replace swaps the notes that start in the range (section, or start/end beats, or the whole track), merge adds to them; controllers stay. relative=true: note times count from the start of the range (output of the generators). create=true makes a new track with the given role. A backup of the project is written first. |
 
 ## mixing
 
@@ -151,6 +189,13 @@ Total operations: **156**, direct tools: **53 + 3 discovery tools**.
 | `mixing_apply` |  | mutates | Apply gain moves of a mix plan to REAPER tracks (track volume) and verify by reading back. |
 | `mixing_compare` |  |  | Compare two mix renders (before/after). |
 | `mixing_create_plan` |  |  | Mix plan: gain staging by role, EQ cuts where masking is measured, phase checks (style-aware, no generic presets). |
+
+## palette
+
+| Operation | Direct | REAPER | Summary |
+|---|---|---|---|
+| `palette_probe` | ✔ | mutates | Measure one role on a dedicated empty instrument track and save its state. No existing MIDI items allowed. |
+| `palette_status` | ✔ |  | Compare measured role spectra and current live patches. Overlap is a review indicator, not a listening test. |
 
 ## plugin
 
@@ -166,6 +211,13 @@ Total operations: **156**, direct tools: **53 + 3 discovery tools**.
 | `plugin_scan_capabilities` | ✔ | reads | Capability profile from real scans: semantic parameter map, presets (REAPER programs + .vstpreset files), adapter limits. |
 | `plugin_set_parameters` |  | mutates | Set parameters (normalized) and verify by reading them back (STATE_VERIFIED). |
 
+## production
+
+| Operation | Direct | REAPER | Summary |
+|---|---|---|---|
+| `palette_write` | ✔ | mutates | Write the measured composition to the same empty REAPER palette tracks after snapshot. Requires a saved dedicated RPP, matching tempo and no previous items. |
+| `production_capture` | ✔ | reads | Read live FX order, parameters, bypass, raw envelopes and levels for bound project tracks, for editable transfer. |
+
 ## project
 
 | Operation | Direct | REAPER | Summary |
@@ -176,10 +228,11 @@ Total operations: **156**, direct tools: **53 + 3 discovery tools**.
 | `project_get_state` | ✔ |  | Current project state: IR summary and (if connected) the REAPER project's real state. |
 | `project_list` |  |  | List stored RMIM projects. |
 | `project_load` | ✔ |  | Load a stored project by id or title and make it current (memory context included). |
-| `project_push_to_reaper` | ✔ | mutates | Push the IR (tracks, clips, tempo, regions, volume automation) into REAPER and verify by reading notes back. |
+| `project_push_to_reaper` | ✔ | mutates | Push the IR (tracks, clips, tempo, regions, volume automation) into REAPER and verify by reading notes back. new_tab=False updates the tracks of the previous push in the active tab (no copies; other tracks, FX, names and colours stay). Stops with USER_EDITED if RMIM clips were changed in REAPER, unless overwrite_edited=true. expected_rpp guards against the wrong tab. See `audibility` for silent tracks. |
 | `project_restore` |  |  | Restore the IR from a stored snapshot/variant id (REAPER .rpp snapshots are restored by opening the backup file). |
 | `project_save` |  |  | Persist the IR project + memory; optionally save the REAPER project (gated by reaper-daemon allow_project_save). |
 | `project_snapshot` |  | reads | Snapshot: write a copy of the REAPER project (.rpp) + IR version into backups. |
+| `rmim_version` | ✔ |  | Read running RMIM code and installed distribution versions without contacting REAPER. |
 
 ## reference
 
@@ -261,6 +314,7 @@ Total operations: **156**, direct tools: **53 + 3 discovery tools**.
 | `verify_midi` | ✔ | reads | Verify every IR MIDI track against REAPER's real notes (MIDI_VERIFIED). |
 | `verify_plugin_state` |  | reads | Verify a plugin's parameters against a saved snapshot. |
 | `verify_project` |  | reads | Project-level verification: MIDI vs REAPER + musical validation. |
+| `verify_tracks_audible` | ✔ | reads | Find tracks that cannot be heard in REAPER and say why (no notes, muted, no/bypassed/offline instrument, volume, routing, MIDI channel). render=true also renders each remaining track and measures its level. |
 
 ## workflow
 
@@ -269,11 +323,11 @@ Total operations: **156**, direct tools: **53 + 3 discovery tools**.
 | `workflow_compose_from_harmony` | ✔ |  | Chord progression -> melody -> counterpoint -> arrangement. |
 | `workflow_compose_from_melody` | ✔ |  | Melody -> modes -> harmonisations -> counterpoint -> bass -> arrangement -> (optional) REAPER push + verify. |
 | `workflow_compose_from_reference` | ✔ |  | Reference (local file) -> style profile -> composition plan -> composition. |
-| `workflow_create_complete_composition` | ✔ |  | End-to-end: compose -> validate -> push to REAPER -> verify MIDI -> export for Cubase. |
+| `workflow_create_complete_composition` | ✔ |  | Production composition gated by measured palette. Write only on explicit request. Export separately after review. |
 | `workflow_create_full_arrangement` | ✔ |  | Full arrangement from a style and a section plan, then validation and (optionally) REAPER push. |
 | `workflow_create_transition` | ✔ |  | Create a transition between two blocks: analyse -> options -> realise chosen option. |
 | `workflow_design_instrument` | ✔ | mutates | Design an instrument for a role: load plugin -> capability scan -> timbre test -> (preset audition | refinement) -> save -> profile. |
-| `workflow_export_to_cubase` | ✔ |  | Export to Cubase (FULL_HYBRID): optional stem render, package, verification, import assistant. |
+| `workflow_export_to_cubase` | ✔ |  | Export to Cubase (EDITABLE_PRODUCTION): optional stem render, package, verification, import assistant. |
 | `workflow_generate_timbre_aware_counterpoint` | ✔ |  | Timbre-aware counterpoint for a block using measured profiles. |
 | `workflow_mix_project` | ✔ | mutates | Mix workflow: render stems -> analyse -> plan -> (optional) apply gains -> render again -> compare. |
 | `workflow_record_and_harmonize` | ✔ |  | Record a melody (or pass a synthetic stream), quantize, map to mode, analyse and harmonise. |

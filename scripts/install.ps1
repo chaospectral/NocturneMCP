@@ -1,9 +1,10 @@
 <#
 .SYNOPSIS  RMIM installer (idempotent, no admin rights). Run from PowerShell:  .\scripts\install.ps1
 .PARAMETER RegisterClaudeDesktop  Merge an "rmim" entry into Claude Desktop's config (a backup is written first).
+.PARAMETER RegisterVSCode  Merge an "rmim" entry into the VS Code user file mcp.json (a backup is written first).
 .PARAMETER SkipTests  Skip the diagnostic test run.
 #>
-param([switch]$RegisterClaudeDesktop, [switch]$SkipTests, [switch]$Reinstall)
+param([switch]$RegisterClaudeDesktop, [switch]$RegisterVSCode, [switch]$SkipTests, [switch]$Reinstall)
 . (Join-Path $PSScriptRoot '_common.ps1')
 $report = [ordered]@{ started = (Get-Date).ToString('s'); root = $RMIM_ROOT }
 
@@ -58,17 +59,17 @@ Write-Step '10-11. Python environment + dependencies'
 if ($Reinstall -and (Test-Path $RMIM_VENV)) { Remove-Item -Recurse -Force $RMIM_VENV }
 if (-not (Test-Path $RMIM_PY)) { & $py.Path -m venv $RMIM_VENV; Write-Ok 'venv created' } else { Write-Ok 'venv exists' }
 & $RMIM_PY -m pip install --upgrade pip -q
+Assert-ExitCode 'pip upgrade'
 & $RMIM_PY -m pip install -q -r (Join-Path $RMIM_ROOT 'requirements.txt')
+Assert-ExitCode 'installing requirements.txt'
 & $RMIM_PY -m pip install -q -e $RMIM_ROOT
-if ($LASTEXITCODE -ne 0) { Write-Bad 'pip failed'; exit 1 }
+Assert-ExitCode 'installing rmim'
 Write-Ok (& $RMIM_PY -c "import rmim, mcp, numpy, scipy, mido, soundfile; print('imports ok; mcp', __import__('importlib.metadata').metadata.version('mcp'))")
 
-Write-Step '12. REAPER components (JSFX scale mapper)'
+Write-Step '12. REAPER extensions'
 if ($res) {
-  $fxdir = Join-Path $res 'Effects\RMIM'; New-Item -ItemType Directory -Force -Path $fxdir | Out-Null
-  Copy-Item (Join-Path $RMIM_ROOT 'jsfx\RMIM_ScaleMapper.jsfx') $fxdir -Force; Write-Ok "JSFX -> $fxdir"
   $sws = Get-ChildItem (Join-Path $res 'UserPlugins') -Filter 'reaper_sws*.dll' -ErrorAction SilentlyContinue
-  if ($sws) { Write-Ok 'SWS present' } else { Write-Warn2 'SWS missing (render auto-close safety uses it)' }
+  if ($sws) { Write-Ok 'SWS present' } else { Write-Warn2 'SWS missing (Region Playlist and render auto-close safety use it)' }
 }
 
 Write-Step '13-14. Bridge + gateway configuration'
@@ -77,8 +78,14 @@ New-Item -ItemType Directory -Force -Path (Split-Path $cfgPath) | Out-Null
 $conf = [ordered]@{ home = $RMIM_ROOT; reaper_daemon_root = $daemon; lua_ops_path = (Join-Path $RMIM_ROOT 'lua\rmim_ops.lua');
   workspace = (Join-Path $RMIM_ROOT 'workspace'); allowed_dirs = @((Join-Path $RMIM_ROOT 'workspace'), "$HOME\Music", "$HOME\Documents");
   library_roots = $report.library_roots; http_enabled = $false; http_host = '127.0.0.1'; http_port = 8765; bridge_timeout_s = 60; render_sample_rate = 48000 }
-Write-Utf8NoBom $cfgPath ($conf | ConvertTo-Json -Depth 5)
-Write-Ok "config -> $cfgPath"
+# Settings the user already has are kept; only this installation's own paths are renewed, and only when they no longer exist.
+$refresh = @('home')
+if (Test-Path $cfgPath) {
+  $old = Read-JsonFile $cfgPath
+  foreach ($k in 'lua_ops_path', 'reaper_daemon_root') { if (-not $old.$k -or -not (Test-Path $old.$k)) { $refresh += $k } }
+}
+Merge-RmimConfig $cfgPath $conf $refresh
+Write-Ok "config -> $cfgPath (existing settings kept)"
 
 Write-Step '15-16. MCP client configuration'
 $clientDir = Join-Path $RMIM_ROOT 'config\clients'; New-Item -ItemType Directory -Force -Path $clientDir | Out-Null
@@ -91,11 +98,19 @@ command = '$RMIM_PY'
 args = ['-m', 'rmim.gateway.server']
 env = { RMIM_CONFIG = '$cfgPath' }
 "@
+$vsEntry = [ordered]@{ type = 'stdio'; command = $RMIM_PY; args = @('-m','rmim.gateway.server'); env = @{ RMIM_CONFIG = $cfgPath } }
+Write-Utf8NoBom (Join-Path $clientDir 'vscode_mcp.json') (@{ servers = @{ rmim = $vsEntry } } | ConvertTo-Json -Depth 6)
 Write-Ok "client snippets -> $clientDir"
+if ($RegisterVSCode) {
+  $vs = @(Get-VSCodeMcpPaths)
+  if (-not $vs.Count) { Write-Warn2 'VS Code user folder not found; use config\clients\vscode_mcp.json'; $report.vscode = 'not found' }
+  foreach ($f in $vs) {
+    try { Set-McpEntry $f 'servers' $vsEntry; Write-Ok "registered in $f. In VS Code: MCP: List Servers > rmim > Start."; $report.vscode = $f }
+    catch { Write-Warn2 "$_"; $report.vscode = "failed: $_" }
+  }
+}
 if ($RegisterClaudeDesktop) {
-  $cands = @((Join-Path $env:APPDATA 'Claude\claude_desktop_config.json'))
-  $cands += Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Packages') -Directory -Filter '*Claude*' -ErrorAction SilentlyContinue |
-            ForEach-Object { Join-Path $_.FullName 'LocalCache\Roaming\Claude\claude_desktop_config.json' }
+  $cands = @(Get-ClaudeConfigPaths)
   $existing = @($cands | Where-Object { Test-Path $_ })
   if ($existing.Count -eq 0) {
     $dirs = @($cands | Where-Object { Test-Path (Split-Path $_) })
@@ -107,11 +122,7 @@ if ($RegisterClaudeDesktop) {
   } else {
     foreach ($cd in $existing) {
       try {
-        if (Test-Path $cd) { Copy-Item $cd "$cd.bak-rmim-$(Get-Date -Format yyyyMMddHHmmss)"; $j = (Get-Content $cd -Raw -Encoding UTF8).TrimStart([char]0xFEFF) | ConvertFrom-Json } else { $j = [pscustomobject]@{} }
-        if (-not $j) { $j = [pscustomobject]@{} }
-        if (-not $j.mcpServers) { $j | Add-Member -NotePropertyName mcpServers -NotePropertyValue ([pscustomobject]@{}) -Force }
-        $j.mcpServers | Add-Member -NotePropertyName rmim -NotePropertyValue $entry -Force
-        Write-Utf8NoBom $cd ($j | ConvertTo-Json -Depth 8)
+        Set-McpEntry $cd 'mcpServers' $entry
         Write-Ok "registered in $cd (backup kept). Restart Claude Desktop."
         $report.claude_desktop = $cd
       } catch { Write-Warn2 "could not register in ${cd}: $_" }
@@ -124,7 +135,13 @@ $env:RMIM_CONFIG = $cfgPath
 Write-Utf8NoBom (Join-Path $RMIM_LOG 'tools.json') ((& $RMIM_PY -m rmim.gateway.server --list-tools) -join "`n")
 Write-Ok "gateway builds: $((Get-Content (Join-Path $RMIM_LOG 'tools.json') -Raw | ConvertFrom-Json).total_operations) operations"
 if (-not $SkipTests) {
-  Push-Location $RMIM_ROOT; & $RMIM_PY -m pytest -q -p no:cacheprovider 2>&1 | Tee-Object (Join-Path $RMIM_LOG 'pytest_install.txt') | Select-Object -Last 3; Pop-Location
+  Push-Location $RMIM_ROOT
+  $out = & $RMIM_PY -m pytest -q -p no:cacheprovider
+  $report.tests_ok = ($LASTEXITCODE -eq 0)
+  Pop-Location
+  Write-Utf8NoBom (Join-Path $RMIM_LOG 'pytest_install.txt') ($out -join "`n")
+  $out | Select-Object -Last 3
+  if ($report.tests_ok) { Write-Ok 'tests passed' } else { Write-Bad 'tests FAILED: see workspace\logs\pytest_install.txt' }
 }
 & (Join-Path $PSScriptRoot 'health_check.ps1') -Quiet
 $report.finished = (Get-Date).ToString('s')

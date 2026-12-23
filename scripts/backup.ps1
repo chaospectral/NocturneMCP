@@ -1,8 +1,27 @@
-# Zips RMIM config + workspace (projects, memory, presets, logs; renders optional) into workspace\backups.
-param([switch]$IncludeRenders)
+# Zips RMIM config + workspace data (projects, memory, presets, logs; renders optional). Returns the path of the archive.
+# Not included: REAPER projects (.rpp), exports and audio kept in the workspace.
+param([switch]$IncludeRenders, [string]$Destination, [string]$Python)
 . (Join-Path $PSScriptRoot '_common.ps1')
-$ws = Join-Path $RMIM_ROOT 'workspace'; $dst = Join-Path $ws ("backups\rmim_backup_{0}.zip" -f (Get-Date -Format yyyyMMdd-HHmmss))
-$items = @((Join-Path $RMIM_ROOT 'config'), (Join-Path $ws 'projects'), (Join-Path $ws 'memory.sqlite'), (Join-Path $ws 'presets'), (Join-Path $ws 'logs'))
-if ($IncludeRenders) { $items += (Join-Path $ws 'renders') }
-Compress-Archive -Path ($items | Where-Object { Test-Path $_ }) -DestinationPath $dst -Force
+if (-not $Python) { $Python = $RMIM_PY }
+$ws = Join-Path $RMIM_ROOT 'workspace'
+if (-not $Destination) { $Destination = Join-Path $ws 'backups' }
+New-Item -ItemType Directory -Force -Path $Destination | Out-Null
+$dst = Join-Path $Destination ("rmim_backup_{0}.zip" -f (Get-Date -Format yyyyMMdd-HHmmss))
+$tmp = Join-Path ([IO.Path]::GetTempPath()) ("rmim_backup_" + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $tmp | Out-Null
+try {
+  $items = @((Join-Path $RMIM_ROOT 'config'), (Join-Path $ws 'projects'), (Join-Path $ws 'presets'), (Join-Path $ws 'logs'))
+  $db = Join-Path $ws 'memory.sqlite'
+  if (Test-Path $db) {
+    # the server may be writing: copy through SQLite itself, a plain file copy can miss the latest data
+    $py = Join-Path $tmp 'copy_db.py'
+    Write-Utf8NoBom $py "import sqlite3, sys`na = sqlite3.connect(sys.argv[1]); b = sqlite3.connect(sys.argv[2])`na.backup(b)`nassert b.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'`nb.close(); a.close()`n"
+    & $Python $py $db (Join-Path $tmp 'memory.sqlite')
+    Assert-ExitCode 'database backup'
+    $items += (Join-Path $tmp 'memory.sqlite')
+  }
+  if ($IncludeRenders) { $items += (Join-Path $ws 'renders') }
+  Compress-Archive -Path @($items | Where-Object { Test-Path $_ }) -DestinationPath $dst
+} finally { Remove-Item -Recurse -Force $tmp }
 Write-Ok "backup -> $dst"
+Write-Output $dst

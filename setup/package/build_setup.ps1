@@ -21,7 +21,7 @@ function Copy-Clean([string]$From, [string]$To, [string[]]$XDirs, [string[]]$XFi
 # RMIM: без окружения, рабочих данных, конфигурации этого ПК и студийных файлов
 Copy-Clean $RmimHome (Join-Path $pkg 'RMIM') `
     @((Join-Path $RmimHome '.venv'), (Join-Path $RmimHome 'workspace'), (Join-Path $RmimHome 'config'), (Join-Path $RmimHome 'studio'),
-      (Join-Path $RmimHome 'renders'), '__pycache__', '.pytest_cache', 'rmim.egg-info') `
+      (Join-Path $RmimHome 'renders'), '.git', 'backup_before_*', '__pycache__', '.pytest_cache', 'rmim.egg-info') `
     @('*.log', '*.zip', '*.pyc')
 
 # MusicAI: без окружений, журналов, бэкапов, проектов, аудио/MIDI, конфигурации и каталога этого ПК

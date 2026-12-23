@@ -57,7 +57,7 @@ class Config:
         roots = [Path(a).resolve() for a in self.allowed_dirs]
         if not for_write:
             roots += [Path(a) for a in self.library_roots if Path(a).exists()]
-        if not any(str(rp).lower().startswith(str(r).lower()) for r in roots):
+        if not any(rp.is_relative_to(r) for r in roots):
             raise PermissionError(f"path outside allowed directories: {rp} (allowed: {[str(r) for r in roots]})")
         if must_exist and not rp.exists():
             raise FileNotFoundError(str(rp))

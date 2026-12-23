@@ -5,7 +5,7 @@ The MCP client (Claude, Codex, …) plans; RMIM computes music locally (harmony,
 timbre-aware writing, audio analysis) and drives REAPER through one verified bridge (reaper-daemon).
 
 ```
-MCP client ──stdio──► RMIM Gateway (56 tools + rmim_call → 156 ops)
+MCP client ──stdio──► RMIM Gateway (76 tools + rmim_call → 185 ops)
                           │  Composition / Harmony / Melody / Counterpoint / Bass / Rhythm / Sequencer
                           │  Arrangement / Transitions / Modulation / Styles (14)
                           │  Sound Design + TimbreProfiles  ◄── Audio Intelligence (BS.1770, spectra, ADSR, masking)
@@ -27,7 +27,7 @@ Docs: `docs/INSTALLATION.md`, `docs/USER_GUIDE_RU.md` (руководство и
 `docs/CAPABILITY_MATRIX.md` (what is verified), `docs/LIMITATIONS.md`, `docs/CUBASE_EXPORT.md`, `docs/FINAL_REPORT_RU.md`.
 
 ## Layout
-`src/rmim/` package · `lua/rmim_ops.lua` REAPER-side ops · `jsfx/RMIM_ScaleMapper.jsfx` live scale lock / white keys ·
+`src/rmim/` package · `lua/rmim_ops.lua` REAPER-side ops · `jsfx/` unused since 0.4 ·
 `scripts/*.ps1` install & maintenance · `tests/` (unit + REAPER integration) · `workspace/` projects, memory, renders, exports.
 
 Licence: MIT (see docs/THIRD_PARTY_LICENSES.md for dependencies).

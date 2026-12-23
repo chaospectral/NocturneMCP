@@ -11,7 +11,7 @@
     5. SWS Extension (официальный тихий установщик с GitHub reaper-oss/sws, версия -SwsVersion).
     6. reaper-daemon (git clone github.com/wretcher207/reaper-daemon, закреплённая версия -DaemonRef),
        автозагрузка моста в REAPER и разрешения моста.
-    7. RMIM: код, виртуальное окружение, конфигурация, JSFX, тесты (scripts\install.ps1).
+    7. RMIM: код, виртуальное окружение, конфигурация, тесты (scripts\install.ps1).
     8. MusicAI: окружения MusicAI и NeoCP, loopMIDI, FFmpeg, bridges.json, Codex, каталог инструментов.
     9. Плагины Claude rmim.plugin и musicai.plugin с путями этой установки (папка Claude_Plugins).
   Не отключает Defender/UAC/брандмауэр, не трогает лицензии, существующие проекты и плагины VST.
