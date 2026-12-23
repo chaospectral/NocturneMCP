@@ -178,15 +178,30 @@ class Production(EZDrums):
         args['tracks']=[j for j in jobs if tracks[j['rmim_id']].role not in roles]
         for j in args['tracks']:j['mute']=True
         if b.lua('project_info')['current_path']!=expected_rpp:raise ValueError('Project changed')
-        saved=b.lua('push_arrangement',**args)
+        saved=b.lua('push_arrangement',expect_project_path=expected_rpp,**args)
+        undo=saved.pop('undo',None)
         for item in saved['tracks']:tracks[item['rmim_id']].reaper_guid=item['guid']
-        for j in jobs:
-            t=tracks[j['rmim_id']]
-            if t.role not in roles:continue
-            g=t.reaper_guid=bindings[t.role]['track']
-            for c in j['clips']:
-                b.lua('insert_clip',expect_project_path=expected_rpp,track=g,rmim_clip_id=c['id'],**{k:v for k,v in c.items() if k!='id'})
-            for e in j['envelopes']:b.lua('write_envelope',expect_project_path=expected_rpp,track=g,clear=False,**e)
+        done=[]
+        try:
+            for j in jobs:
+                t=tracks[j['rmim_id']]
+                if t.role not in roles:continue
+                g=t.reaper_guid=bindings[t.role]['track']
+                for c in j['clips']:
+                    done.append((g,'delete_clips',dict(clip_ids=[c['id']])))
+                    b.lua('insert_clip',expect_project_path=expected_rpp,track=g,rmim_clip_id=c['id'],**{k:v for k,v in c.items() if k!='id'})
+                for e in j['envelopes']:
+                    done.append((g,'write_envelope',dict(target=e['target'],points=[],clear=True)))
+                    b.lua('write_envelope',expect_project_path=expected_rpp,track=g,clear=False,**e)
+        except Exception as e:
+            # the palette was empty before: take back every item and envelope, then the chords track
+            left=[]
+            for g,name,kw in reversed(done):
+                try:b.lua(name,expect_project_path=expected_rpp,track=g,**kw)
+                except Exception as x:left.append(str(x))
+            try:b.lua('undo_push',undo=undo)
+            except Exception as x:left.append(str(x))
+            raise RuntimeError(f'palette_write failed: {e}. '+(f'Not fully undone: {left}; snapshot: {backup}' if left else 'Palette restored to empty')) from e
         self._save()
         return dict(snapshot=str(backup),midi=verify_project_midi(b,p).as_dict(),CUBASE_LOCK=True,
                     next='Check automation, mix and save RPP before export')
