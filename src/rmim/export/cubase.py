@@ -87,8 +87,11 @@ def export(prj: Project, out_root: str | Path, mode: str = "EDITABLE_PRODUCTION"
     source_id=digest(prj.model_dump(mode="json"))
     plan = plan_export(prj, mode, out_root, tracks, regions, stems)
     inc = plan["includes"]
+    unknown = [r for r in regions or [] if not any(r in (b.name, b.id) for b in prj.blocks)]
+    if unknown:
+        raise ValueError(f"no such region(s): {unknown}. Known: {[b.name for b in prj.blocks]}")
     root = Path(out_root) / f"{safe(prj.title)}_Cubase_Export"
-    if root.exists() and not overwrite and mode != "INCREMENTAL_EXPORT":
+    if root.exists() and not overwrite:  # an incremental export is a new folder too: finished packages are never touched
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
         root = root.with_name(root.name + f"_{stamp}")
     for d in DIRS:
@@ -103,11 +106,20 @@ def export(prj: Project, out_root: str | Path, mode: str = "EDITABLE_PRODUCTION"
     window = None
     if regions:
         blks = [b for b in prj.blocks if b.name in regions or b.id in regions]
-        if blks:
-            window = (min(b.start for b in blks), max(b.end for b in blks))
+        window = (min(b.start for b in blks), max(b.end for b in blks))
     files: list[dict] = []
     report: dict[str, list] = {"transferred_fully": [], "transferred_partially": [], "restored_automatically": [],
                                "manual_restore_required": [], "unsupported": [], "not_verified": []}
+
+    used: set[str] = set()
+
+    def uniq(path: Path) -> Path:
+        """Equal names (two sections called 'Theme') must not overwrite each other: Theme.mid, Theme_2.mid."""
+        p, i = path, 2
+        while str(p).lower() in used:
+            p, i = path.with_name(f"{path.stem}_{i}{path.suffix}"), i + 1
+        used.add(str(p).lower())
+        return p
 
     def reg(path: Path, kind: str, **meta):
         files.append({"path": str(path.relative_to(root)).replace("\\", "/"), "kind": kind, "sha256": sha256(path),
@@ -115,6 +127,7 @@ def export(prj: Project, out_root: str | Path, mode: str = "EDITABLE_PRODUCTION"
 
     # ---------------------------------------------------------------- MIDI
     midi_info = {}
+    midi_files: dict[str, str] = {}
     if inc["midi"]:
         r = smf.export_project(prj, root / "01_MIDI" / "Full_Project.mid", tracks=sel, window=window)
         reg(root / "01_MIDI" / "Full_Project.mid", "smf_full", notes=r["notes_per_track"])
@@ -124,7 +137,8 @@ def export(prj: Project, out_root: str | Path, mode: str = "EDITABLE_PRODUCTION"
         for t in sel:
             if t.kind != "midi" or not t.clips:
                 continue
-            p = root / "01_MIDI" / "Individual_Tracks" / f"{t.order:02d}_{safe(t.name)}.mid"
+            p = uniq(root / "01_MIDI" / "Individual_Tracks" / f"{t.order:02d}_{safe(t.name)}.mid")
+            midi_files[t.id] = str(p.relative_to(root)).replace("\\", "/")
             rr = smf.export_project(prj, p, tracks=[t], include_harmony_guide=True, window=window)
             reg(p, "smf_track", track_id=t.id, notes=rr["notes_per_track"].get(t.name, 0))
             gen = [c for c in t.clips if c.source == "generated"]
@@ -132,13 +146,13 @@ def export(prj: Project, out_root: str | Path, mode: str = "EDITABLE_PRODUCTION"
             for sub, clips in (("Generated_Parts", gen), ("Original_Melodies", orig)):
                 if clips:
                     tt = t.model_copy(update={"clips": clips})
-                    pp = root / "01_MIDI" / sub / f"{safe(t.name)}.mid"
+                    pp = uniq(root / "01_MIDI" / sub / f"{safe(t.name)}.mid")
                     smf.export_project(prj, pp, tracks=[tt], window=window)
                     reg(pp, f"smf_{sub.lower()}", track_id=t.id)
         for b in prj.blocks:
             if regions and b.name not in regions and b.id not in regions:
                 continue
-            p = root / "01_MIDI" / "Composition_Blocks" / f"{safe(b.name)}.mid"
+            p = uniq(root / "01_MIDI" / "Composition_Blocks" / f"{safe(b.name)}.mid")
             smf.export_project(prj, p, tracks=sel, window=(b.start, b.end))
             reg(p, "smf_block", block_id=b.id)
         report["transferred_fully"].append("MIDI notes, velocities, channels, CC, pitch bend, program changes (SMF type 1, PPQ 960)")
@@ -165,7 +179,7 @@ def export(prj: Project, out_root: str | Path, mode: str = "EDITABLE_PRODUCTION"
         # Scaler-ready: one chord block per section as plain MIDI (one chord per bar-slot, root-position voicings)
         if hg:
             for b in prj.blocks:
-                p = root / "02_Harmony" / "Scaler_MIDI" / f"{safe(b.name)}_chords.mid"
+                p = uniq(root / "02_Harmony" / "Scaler_MIDI" / f"{safe(b.name)}_chords.mid")
                 smf.export_project(prj, p, tracks=[hg], window=(b.start, b.end), include_harmony_guide=True)
                 reg(p, "scaler_block", block_id=b.id)
         report["transferred_fully"].append("harmony as MIDI guide + JSON maps (chords, scales, modulations)")
@@ -238,11 +252,11 @@ def export(prj: Project, out_root: str | Path, mode: str = "EDITABLE_PRODUCTION"
                 desc["track"] = t.name
                 desc["state_note"] = ("state_chunk_b64 is a REAPER FX state chunk, NOT a VST3 preset; load in REAPER only"
                                       if pl.state_chunk_b64 else None)
-                p = d / f"{safe(t.name)}__{safe(pl.name)}.json"
+                p = uniq(d / f"{safe(t.name)}__{safe(pl.name)}.json")
                 _wjson(p, desc)
                 reg(p, "plugin_descriptor", track_id=t.id)
                 if pl.vstpreset_file and Path(pl.vstpreset_file).exists():
-                    dst = d / Path(pl.vstpreset_file).name
+                    dst = uniq(d / Path(pl.vstpreset_file).name)
                     shutil.copy2(pl.vstpreset_file, dst)
                     reg(dst, "vstpreset", track_id=t.id)
                     report["transferred_fully"].append(f"{t.name}: {pl.name} preset as .vstpreset")
@@ -301,7 +315,7 @@ def export(prj: Project, out_root: str | Path, mode: str = "EDITABLE_PRODUCTION"
                 if not srcp.exists():
                     report["not_verified"].append(f"stem missing on disk: {src}")
                     continue
-                dst = root / folder.get(kind, "07_Audio_Wet") / f"{safe(key)}__{kind}{srcp.suffix}"
+                dst = uniq(root / folder.get(kind, "07_Audio_Wet") / f"{safe(key)}__{kind}{srcp.suffix}")
                 shutil.copy2(srcp, dst)
                 reg(dst, f"stem_{kind}", source_key=key)
         report["transferred_fully"].append("audio stems (copied bit-exact; no normalisation)")
@@ -338,7 +352,7 @@ def export(prj: Project, out_root: str | Path, mode: str = "EDITABLE_PRODUCTION"
         report["not_verified"].append("DAWproject import into Cubase 16 (XSD-valid; run the Cubase import test to confirm)")
     # ---------------------------------------------------------------- track mapping, assistant, docs
     mapping = [{"order": t.order, "rmim_id": t.id, "name": t.name, "role": t.role, "reaper_guid": t.reaper_guid,
-                "midi_file": f"01_MIDI/Individual_Tracks/{t.order:02d}_{safe(t.name)}.mid", "midi_channel": t.midi_channel,
+                "midi_file": midi_files.get(t.id), "midi_channel": t.midi_channel, "mute": t.mute,
                 "instrument": t.instrument.name if t.instrument else None} for t in sorted(sel, key=lambda x: x.order)]
     _wjson(root / "13_Cubase_Import" / "Track_Mapping.json", {"tracks": mapping})
     reg(root / "13_Cubase_Import" / "Track_Mapping.json", "track_mapping")
@@ -375,7 +389,7 @@ def export(prj: Project, out_root: str | Path, mode: str = "EDITABLE_PRODUCTION"
         diff = incremental_diff(json.loads(Path(previous_manifest).read_text(encoding="utf-8")), prj)
         _wjson(root / "14_Reports" / "Incremental_Diff.json", diff)
     manifest = {"schema": PACKAGE_SCHEMA, "ir_schema": prj.schema_version, "project_id": prj.id, "project_title": prj.title,
-                "project_version": prj.version, "mode": mode, "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "project_version": prj.version, "mode": mode, "window": window, "track_ids": [t.id for t in sel], "rules_applied": bool(rules), "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 "target": "Cubase Pro 16", "ppq": smf.PPQ, "tempo_map": prj.tempo_map.model_dump(),
                 "object_hashes": object_hashes(prj), "files": files, "report": report, "incremental_diff": diff}
     _wjson(root / "project_manifest.json", manifest)
@@ -423,7 +437,7 @@ def incremental_diff(prev_manifest: dict, prj: Project) -> dict:
         if not tid.startswith("__") and tid not in new:
             removed.append({"id": tid, "track": old[tid].get("name")})
     return {"from_version": prev_manifest.get("project_version"), "to_version": prj.version, "changed": changed, "added": added,
-            "removed": removed, "policy": "changed parts are exported as new versioned files; existing Cubase material is never overwritten"}
+            "removed": removed, "policy": "the export is written into a new folder; earlier packages and Cubase material are never overwritten"}
 
 
 def verify_package(root: Path, prj: Project) -> dict:
@@ -431,27 +445,56 @@ def verify_package(root: Path, prj: Project) -> dict:
     man = json.loads((root / "project_manifest.json").read_text(encoding="utf-8"))
     bad = [f["path"] for f in man["files"] if not (root / f["path"]).exists() or sha256(root / f["path"]) != f["sha256"]]
     vr.add_check("files_present_and_checksums", not bad, {"bad": bad[:10], "count": len(man["files"])})
+    from ..compose import cubase_rules
+    from ..midi.channels import out_channel
+    from ..reaper.sync import _dedupe_overlaps
+    if man.get("rules_applied"):  # the package holds the project after the standing rules: compare with the same state
+        prj = prj.model_copy(deep=True)
+        cubase_rules.apply_all(prj)
+    window = tuple(man["window"]) if man.get("window") else None
+    ids = man.get("track_ids")
+    sel = [t for t in prj.tracks if t.kind == "midi" and (ids is None or t.id in ids or t.role == cubase_rules.CHORDS_ROLE)]
+
+    def planned(t, win):
+        return _dedupe_overlaps(smf.window_notes(t.clips, win, out_channel(t)))
     full = root / "01_MIDI" / "Full_Project.mid"
     if full.exists():
+        tm = smf.window_tempo_map(prj.tempo_map, window) if window else prj.tempo_map
+        markers = [m for m in prj.markers if not window or window[0] <= m.beat < window[1]]
         back = smf.read_smf(full)
-        tempo_ok = abs(back["tempo"][0]["bpm"] - prj.tempo_map.points[0].bpm) < .01 if back["tempo"] else False
+        tempo_ok = abs(back["tempo"][0]["bpm"] - tm.stepped()[0].bpm) < .01 if back["tempo"] else False
         vr.add_check("tempo_map", tempo_ok, back["tempo"][:4])
         ts = back["time_signatures"][0] if back["time_signatures"] else None
-        vr.add_check("time_signature", bool(ts and ts["num"] == prj.tempo_map.time_sigs[0].num and ts["den"] == prj.tempo_map.time_sigs[0].den), ts)
+        vr.add_check("time_signature", bool(ts and ts["num"] == tm.time_sigs[0].num and ts["den"] == tm.time_sigs[0].den), ts)
         mk = [m["text"] for m in back["markers"] if m["type"] == "marker" and not m["text"].endswith(" END")]
-        vr.add_check("markers", sorted(mk) == sorted(m.name[:60] for m in prj.markers) if not man["mode"] == "SELECTED_REGIONS" else True,
-                     {"found": len(mk), "expected": len(prj.markers)})
-        by_name = {t["name"]: t for t in back["tracks"]}
-        for t in prj.tracks:
-            if t.kind != "midi" or not any(c.notes for c in t.clips) or t.name not in by_name:
+        vr.add_check("markers", sorted(mk) == sorted(m.name[:60] for m in markers), {"found": len(mk), "expected": len(markers)})
+        by_name: dict[str, list[dict]] = {}
+        for x in back["tracks"][1:]:
+            by_name.setdefault(x["name"], []).append(x)
+        for t in sel:
+            want = planned(t, window)
+            if not want:
                 continue
-            if man["mode"] == "SELECTED_REGIONS":
+            same = by_name.get(t.name[:60], [])
+            got = next((x for x in same if smf.compare_notes(want, x["notes"], tol_beats=1.01 / smf.PPQ)["exact"]), same[0] if same else None)
+            if got is None:
+                vr.add_check(f"midi_roundtrip:{t.name}", False, "track is missing in Full_Project.mid")
                 continue
-            from ..midi.channels import planned_notes
-            from ..reaper.sync import _dedupe_overlaps
-            cmp_ = smf.compare_notes(_dedupe_overlaps(planned_notes(t)), by_name[t.name]["notes"], tol_beats=1.01 / smf.PPQ)
+            same.remove(got)  # tracks with equal names: each file track is counted once
+            cmp_ = smf.compare_notes(want, got["notes"], tol_beats=1.01 / smf.PPQ)
             vr.add_check(f"midi_roundtrip:{t.name}", cmp_["exact"], {k: cmp_[k] for k in ("planned", "actual", "matched")})
-            vr.add_check(f"no_hanging_notes:{t.name}", by_name[t.name]["hanging_notes"] == 0, by_name[t.name]["hanging_notes"])
+            vr.add_check(f"no_hanging_notes:{t.name}", got["hanging_notes"] == 0, got["hanging_notes"])
+    wrong = []
+    for f in man["files"]:
+        blk = next((b for b in prj.blocks if b.id == f.get("block_id")), None)
+        if f["kind"] not in ("smf_block", "scaler_block") or blk is None or not (root / f["path"]).exists():
+            continue
+        who = sel if f["kind"] == "smf_block" else [t for t in prj.tracks if t.role == cubase_rules.CHORDS_ROLE][:1]
+        want = [n for t in who for n in planned(t, (blk.start, blk.end))]
+        have = [n for x in smf.read_smf(root / f["path"])["tracks"] for n in x["notes"]]
+        if not smf.compare_notes(want, have, tol_beats=1.01 / smf.PPQ)["exact"]:
+            wrong.append(f["path"])
+    vr.add_check("section_files", not wrong, {"wrong": wrong[:10]})
     dp = list((root / "13_Cubase_Import").glob("*.dawproject"))
     for p in dp:
         import zipfile
