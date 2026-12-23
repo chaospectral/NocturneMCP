@@ -508,10 +508,31 @@ function R.render_tracks()
   return { files = files, start = s, ["end"] = e, tail_s = A.tail_s or 0 }
 end
 
+-- ------------------------------------------------------------------ third-party VST3 only (no Rea*, no JSFX)
+local COCKOS = {}
+for n in ("eq verb verbate comp xcomp gate delay pitch tune fir surround surroundpan stream insert samplomatic synth controlmidi limit vocode voice cast ninjam nqi"):gmatch("%S+") do COCKOS["rea" .. n] = true end
+
+local function fx_forbidden(name)
+  local n = tostring(name or ""):lower():gsub("^%s+", "")
+  if n:match("^jsf?x?:") or n:find("cockos", 1, true) or n:find("%.jsfx") or n:find("scalemapper", 1, true) then return true end
+  local kind = n:match("^(%w+):")
+  if kind and kind ~= "vst3" and kind ~= "vst3i" then return true end
+  return COCKOS[(n:gsub("^%w+:%s*", "")):match("^%a+") or ""] or false
+end
+
+-- Adds an FX instance and checks what REAPER really loaded: its name search is fuzzy.
 local function add_fx(tr, name, input_fx, pos)
+  if fx_forbidden(name) then error("FX_NOT_ALLOWED: " .. tostring(name) .. " (third-party VST3 only)") end
   local idx = reaper.TrackFX_AddByName(tr, name, input_fx and true or false, pos)
   if idx < 0 then return nil, "FX_NOT_FOUND: " .. tostring(name) end
-  return idx, ({ reaper.TrackFX_GetFXName(tr, idx, "") })[2]
+  local at = input_fx and idx < 0x1000000 and idx + 0x1000000 or idx
+  local _, got = reaper.TrackFX_GetFXName(tr, at, "")
+  local ok, typ = reaper.TrackFX_GetNamedConfigParm(tr, at, "fx_type")
+  if fx_forbidden(got) or (ok and not tostring(typ):match("^VST3")) then
+    reaper.TrackFX_Delete(tr, at)
+    error("FX_NOT_ALLOWED: '" .. tostring(name) .. "' loads " .. tostring(got) .. " (third-party VST3 only)")
+  end
+  return at, got
 end
 
 function R.fx_add()
@@ -688,6 +709,9 @@ function R.push_arrangement()
   -- args.tracks = {{rmim_id, name, color, mute, instrument, clips={{id,name,start_qn,length_qn,notes={{p,s,d,v,c}},cc,pb,pc,at}}, envelopes={...}}}
   -- Tracks of an earlier push (same rmim_id) are updated in place: RMIM clips are replaced, everything else stays.
   -- All or nothing: any error restores the previous content before it is reported.
+  for _, t in ipairs(A.tracks or {}) do
+    if t.instrument and fx_forbidden(t.instrument) then error("FX_NOT_ALLOWED: " .. t.instrument .. " (third-party VST3 only)") end
+  end
   if A.new_tab then
     reaper.Main_OnCommand(41929, 0)
     if reaper.CountTracks(0) > 0 then error("NEW_TAB_NOT_EMPTY") end
