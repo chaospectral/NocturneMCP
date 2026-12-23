@@ -100,7 +100,8 @@ class RMIMServiceExt(Production, RMIMService):
                            "lock_up", "lock_block", "white_keys"] = "chromatic", root: str = "D", mode: str = "phrygian", input_quantize: str = "off") -> dict:
         from .theory.core import mode_intervals
         if map_mode!="chromatic" or input_quantize!="off":
-            return {"blocked":True,"reason":"No JSFX in DMPS. Use offline MIDI mapping/quantization."}
+            return {"blocked":True,"reason":"No JSFX in DMPS. Record chromatic, then map or quantize the notes.",
+                    "use_instead":["midi_map_to_mode","midi_quantize"]}
         mask = sum(1 << i for i in mode_intervals(mode))
         mm = ["chromatic", "lock_nearest", "lock_down", "lock_up", "lock_block", "white_keys"].index(map_mode)
         qg = ["off", "1/4", "1/8", "1/16", "1/32", "1/8T", "1/16T"].index(input_quantize)
@@ -123,16 +124,16 @@ return {{recinput=reaper.GetMediaTrackInfo_Value(tr,'I_RECINPUT')}}"""
         back = self._b().lua("read_track_notes", track=track_guid)
         return {"notes": len(back.get("notes", [])), "items": back.get("items")}
 
-    @op("midi", "Set live scale lock on an armed track (JSFX input FX).", mutates_reaper=True)
+    @op("midi", "Live scale lock: blocked (it needs a JSFX). Record chromatic, then use midi_map_to_mode.", mutates_reaper=True)
     def midi_enable_scale_lock(self, track_guid: str, root: str, mode: str, strategy: Literal["lock_nearest", "lock_down", "lock_up", "lock_block"] = "lock_nearest",
                                device_index: int = 62) -> dict:
         return self.midi_prepare_input(track_guid, device_index, 0, strategy, root, mode)
 
-    @op("midi", "White Keys Mode: white keys play consecutive degrees of any mode (incl. non-7-note modes); C4 = tonal centre.", mutates_reaper=True)
+    @op("midi", "Live White Keys Mode: blocked (it needs a JSFX). Record chromatic, then use midi_map_to_mode(map_mode='white_keys').", mutates_reaper=True)
     def midi_enable_white_keys_mode(self, track_guid: str, root: str, mode: str, device_index: int = 62) -> dict:
         return self.midi_prepare_input(track_guid, device_index, 0, "white_keys", root, mode)
 
-    @op("midi", "Input quantization on the armed track (adds latency up to one grid step).", mutates_reaper=True)
+    @op("midi", "Live input quantization: blocked (it needs a JSFX). Record, then use midi_quantize.", mutates_reaper=True)
     def midi_enable_input_quantization(self, track_guid: str, grid: str = "1/16", device_index: int = 62) -> dict:
         return self.midi_prepare_input(track_guid, device_index, 0, "chromatic", "C", "chromatic", grid)
 
@@ -175,7 +176,7 @@ return {{recinput=reaper.GetMediaTrackInfo_Value(tr,'I_RECINPUT')}}"""
             ns = hum(ns, .01 * humanize, 6 * humanize, seed)
         return {"notes": _notes(ns)}
 
-    @op("midi", "Map notes into a mode (white-keys mapping / scale lock) offline — same logic as the live JSFX.")
+    @op("midi", "Map notes into a mode (white-keys mapping / scale lock) offline, after recording.")
     def midi_map_to_mode(self, notes: NoteList, root: str, mode: str, map_mode: str = "white_keys", anchor: int = 60) -> dict:
         from .midi.performance import ScaleMapper
         m = ScaleMapper(to_pc(root), mode, map_mode, anchor)
@@ -557,19 +558,27 @@ return {{recinput=reaper.GetMediaTrackInfo_Value(tr,'I_RECINPUT')}}"""
                 out["installed_error"] = str(e)
         return out
 
+    def _scaler_name(self) -> str:
+        """Exact VST3 display name of Scaler 3: a bare 'Scaler 3' may load the VST2 build."""
+        names = [p["raw"].partition(" || ")[0] for p in self.plugin_scan(query="Scaler 3")["plugins"] if p.get("format") == "VST3"]
+        if not names:
+            raise ValueError("Scaler 3 VST3 is not installed (VST3 only)")
+        return names[0]
+
     @op("scaler", "Create a Scaler track with MIDI routing: source track -> Scaler (MIDI send) and Scaler MIDI out -> target instrument track.",
         mutates_reaper=True)
     def scaler_configure_routing(self, source_track_guid: str, target_track_guid: str) -> dict:
+        name = self._scaler_name()
         code = """
 local function T(g) for i=0,reaper.CountTracks(0)-1 do local t=reaper.GetTrack(0,i) if reaper.GetTrackGUID(t)==g then return t,i end end error('NO_TRACK '..g) end
 local src,si=T(args.src) local dst=T(args.dst)
 reaper.InsertTrackAtIndex(si+1,true) local sc=reaper.GetTrack(0,si+1)
 reaper.GetSetMediaTrackInfo_String(sc,'P_NAME','Scaler 3 (RMIM)',true)
-local fx=reaper.TrackFX_AddByName(sc,'Scaler 3',false,-1000) if fx<0 then error('SCALER_NOT_FOUND') end
+local fx=reaper.TrackFX_AddByName(sc,args.name,false,-1000) if fx<0 then reaper.DeleteTrack(sc) error('SCALER_NOT_FOUND') end
 local s1=reaper.CreateTrackSend(src,sc) reaper.SetTrackSendInfo_Value(src,0,s1,'I_SRCCHAN',-1) reaper.SetTrackSendInfo_Value(src,0,s1,'I_MIDIFLAGS',0)
 local s2=reaper.CreateTrackSend(sc,dst) reaper.SetTrackSendInfo_Value(sc,0,s2,'I_SRCCHAN',-1) reaper.SetTrackSendInfo_Value(sc,0,s2,'I_MIDIFLAGS',0)
 return {scaler_track=reaper.GetTrackGUID(sc), fx_guid=reaper.TrackFX_GetFXGUID(sc,fx), sends={s1,s2}}"""
-        r = self._b().send("run_script", {"code": code, "args": {"src": source_track_guid, "dst": target_track_guid}}).get("data", {}).get("return_value")
+        r = self._b().send("run_script", {"code": code, "args": {"src": source_track_guid, "dst": target_track_guid, "name": name}}).get("data", {}).get("return_value")
         return {"routing": r, "note": "Scaler must have its MIDI output enabled in its own settings ('MIDI Out' / DAW MIDI) — not reachable by API"}
 
     @op("scaler", "Prepare harmony for Scaler: per-section chord MIDI (and melody) exported as plain MIDI blocks.")
