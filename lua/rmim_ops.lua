@@ -122,7 +122,7 @@ function R.save_project_as()
   if not path or not path:match("%.[rR][pP][pP]$") then error("BAD_PATH") end
   local f = io.open(path, "r")
   if f then f:close(); if not A.allow_overwrite then error("FILE_EXISTS: " .. path) end end
-  reaper.Main_SaveProjectEx(0, path, 0)
+  reaper.Main_SaveProjectEx(0, path, 8) -- 8: the tab takes this file name
   return { saved = path }
 end
 
@@ -463,7 +463,7 @@ function R.render_tracks()
   for _, g in ipairs(A.tracks or {}) do reaper.SetTrackSelected((find_track(g)), true) end
   local s = reaper.TimeMap2_QNToTime(p, A.start_qn or 0)
   local e = reaper.TimeMap2_QNToTime(p, A.end_qn or reaper.TimeMap2_timeToQN(p, reaper.GetProjectLength(p)))
-  reaper.GetSetProjectInfo(p, "RENDER_SETTINGS", A.master and 0 or 2, true) -- 0 master mix, 2 stems of selected tracks (post-fader, pre-master)
+  reaper.GetSetProjectInfo(p, "RENDER_SETTINGS", A.master and 0 or 3, true) -- 0 master mix, 3 stems of the selected tracks only (2 alone renders the master mix)
   reaper.GetSetProjectInfo(p, "RENDER_BOUNDSFLAG", 0, true)
   reaper.GetSetProjectInfo(p, "RENDER_STARTPOS", s, true)
   reaper.GetSetProjectInfo(p, "RENDER_ENDPOS", e + (A.tail_s or 0), true)
