@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..ir.model import Clip, NoteEv, Project, Track
+from ..midi.smf import chase
 from ..theory.core import CHORD_TEMPLATES, MODES, mode_intervals
 
 CHORDS_TRACK_NAME = "CHORDS to Cubase (muted)"
@@ -20,6 +21,7 @@ CHORDS_ROLE = "harmony_guide"
 CUBASE_SCALE = {"major": "Major", "ionian": "Major", "natural_minor": "Aeolian (nat. minor)", "aeolian": "Aeolian (nat. minor)",
                 "minor": "Aeolian (nat. minor)", "harmonic_minor": "Harmonic Minor", "melodic_minor": "Melodic Minor",
                 "dorian": "Dorian", "phrygian": "Phrygian", "lydian": "Lydian", "mixolydian": "Mixolydian", "locrian": "Locrian"}
+MIN_TAIL = .05  # beats: a shorter rest of a note behind a part boundary is trimmed, not written as a new note
 # candidates tried when the base mode does not contain all chord tones (closest first is decided by distance)
 CANDIDATES = ["natural_minor", "dorian", "phrygian", "harmonic_minor", "melodic_minor", "major", "mixolydian", "lydian", "locrian"]
 PC_NAMES_SHARP = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]  # Cubase root list uses sharps
@@ -148,8 +150,12 @@ def arranger_plan(prj: Project) -> dict[str, Any]:
 
 
 def split_clips_at_blocks(prj: Project) -> int:
-    """Rule 3 inside the IR/REAPER: cut every MIDI clip that spans a block boundary. Returns number of new clips."""
+    """Rule 3 inside the IR/REAPER: cut every MIDI clip that spans a block boundary. Returns number of new clips.
+    Each part works on its own: held notes are cut and go on in the next part, controllers, pitch bend, programs and
+    aftertouch start with the value in force there."""
     bounds = sorted({b.start for b in prj.blocks} | {b.end for b in prj.blocks})
+    keys = {"cc": lambda e: (e.controller, e.channel), "pitch_bend": lambda e: e.channel, "programs": lambda e: e.channel,
+            "aftertouch": lambda e: (e.pitch, e.channel)}
     added = 0
     for t in prj.tracks:
         if t.kind != "midi":
@@ -161,14 +167,21 @@ def split_clips_at_blocks(prj: Project) -> int:
                 out.append(c)
                 continue
             edges = [c.start] + cuts + [c.start + c.length]
-            for a, z in zip(edges, edges[1:]):
+            for i, (a, z) in enumerate(zip(edges, edges[1:])):
+                last = i == len(edges) - 2
                 part = c.model_copy(deep=True, update={"start": a, "length": z - a, "reaper_item_guid": None})
                 part.id = f"{c.id}_{int(round(a * 1000))}"
-                part.notes = [NoteEv(**{**n.model_dump(), "start": round(c.start + n.start - a, 6)})
-                              for n in c.notes if a - 1e-6 <= c.start + n.start < z - 1e-6]
-                part.cc = [x.model_copy(update={"time": round(c.start + x.time - a, 6)}) for x in c.cc if a - 1e-6 <= c.start + x.time < z - 1e-6]
-                part.pitch_bend = [x.model_copy(update={"time": round(c.start + x.time - a, 6)}) for x in c.pitch_bend
-                                   if a - 1e-6 <= c.start + x.time < z - 1e-6]
+                part.notes = []
+                for n in c.notes:
+                    n0, n1 = c.start + n.start, c.start + n.start + n.duration
+                    begins = (i == 0 or n0 >= a - 1e-6) and n0 < z - 1e-6
+                    if not begins and not (n0 < a and n1 > a + MIN_TAIL):
+                        continue
+                    s0, s1 = max(n0, a), n1 if last else min(n1, z)
+                    part.notes.append(NoteEv(**{**n.model_dump(), "start": round(s0 - a, 6), "duration": round(s1 - s0, 6)}))
+                for kind, key in keys.items():
+                    ev = chase(((c.start + e.time, key(e), e) for e in getattr(c, kind)), a, z)
+                    setattr(part, kind, [e.model_copy(update={"time": round(x, 6)}) for x, e in ev])
                 blk = next((b for b in prj.blocks if b.start - 1e-6 <= a < b.end - 1e-6), None)
                 part.block_id = blk.id if blk else c.block_id
                 out.append(part)
