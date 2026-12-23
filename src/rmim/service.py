@@ -315,7 +315,7 @@ class RMIMService:
         p = self._p()
         b = p.block(block)
         meter = p.tempo_map.time_sigs[0].num
-        sec = {"name": b.name, "function": b.function, "bars": int((b.end - b.start) / meter), "intensity": intensity or b.intensity,
+        sec = {"name": b.name, "function": b.function, "bars": int((b.end - b.start) / meter), "intensity": b.intensity if intensity is None else intensity,
                "mode": mode or b.mode, "root": root if root is not None else b.tonal_center}
         style = list(p.style)[0] if p.style else "dark_ambient"
         sub = compose_piece(title="tmp", style=style, root=sec["root"] if sec["root"] is not None else "D", mode=sec["mode"],
@@ -339,7 +339,12 @@ class RMIMService:
         b.intensity = sec["intensity"]
         b.mode = sec["mode"]
         sb = sub.blocks[0]
+        b.tonal_center = sb.tonal_center
         b.harmony = [h.model_copy(update={"start": h.start + b.start}) for h in sb.harmony]
+        # the project-wide lists feed the chords track, the scale plan and the export: keep them in step with the block
+        p.harmony = sorted([h for h in p.harmony if not b.start - 1e-6 <= h.start < b.end - 1e-6] + b.harmony, key=lambda h: h.start)
+        p.scales = sorted([x for x in p.scales if not b.start - 1e-6 <= x.start < b.end - 1e-6] +
+                          [x.model_copy(update={"start": x.start + b.start, "end": x.end + b.start}) for x in sub.scales], key=lambda x: x.start)
         p.record("composition_develop_block", f"regenerated {b.name}", replaced, reason=f"seed={seed}")
         self.memory.remember(p.id, "change", f"develop:{b.name}", {"seed": seed, "replaced": replaced, "kept_user": kept})
         self._save()
