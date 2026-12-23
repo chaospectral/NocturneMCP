@@ -467,13 +467,14 @@ class State:
         d = json.loads(self.file.read_text(encoding="utf-8")) if self.file.exists() else {}
         self.known = bool(d)
         self.source, self.revision = d.get("source"), d.get("revision", 0)
+        self.cpr = d.get("cpr")  # the project file, when it is refined live
         self.tempo = TempoMap.model_validate(d["tempo"]) if d.get("tempo") else None
         self.tracks = {k: Track.model_validate(v) for k, v in d.get("tracks", {}).items()}
 
     def save(self):
         self.dir.mkdir(parents=True, exist_ok=True)
         tmp = self.file.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"source": self.source, "revision": self.revision, "tempo": self.tempo.model_dump() if self.tempo else None,
+        tmp.write_text(json.dumps({"source": self.source, "revision": self.revision, "cpr": self.cpr, "tempo": self.tempo.model_dump() if self.tempo else None,
                                    "tracks": {k: t.model_dump() for k, t in self.tracks.items()}}, ensure_ascii=False), encoding="utf-8")
         tmp.replace(self.file)
 

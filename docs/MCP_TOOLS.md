@@ -1,6 +1,6 @@
 # MCP_TOOLS — RMIM operations
 
-Total operations: **185**, direct tools: **73 + 3 discovery tools**.
+Total operations: **188**, direct tools: **75 + 3 discovery tools**.
 
 
 ## arrangement
@@ -99,6 +99,9 @@ Total operations: **185**, direct tools: **73 + 3 discovery tools**.
 | `cubase_export_tempo_map` |  |  | Tempo map as SMF conductor + JSON (ramps approximated with measured error). |
 | `cubase_generate_import_report` |  |  | Regenerate the human-readable import report for an export folder. |
 | `cubase_list_changes` |  |  | What differs from the last file received from Cubase: changed and new tracks with bar numbers. |
+| `cubase_live_apply` | ✔ |  | Write the changed tracks into the project OPEN in Cubase. Without confirm=true only the plan: tracks, bars, seconds. Show it to the user and get a yes first. Cubase records the new bars in real time (hands off meanwhile), the previous part stays as a track version, every note is read back and compared, a mismatch is undone. New tracks must be added in Cubase by the user first (same name). The .cpr is not saved. |
+| `cubase_live_open` | ✔ |  | Work on the project that is OPEN in Cubase, no manual export: reads its notes, controllers, tempo and markers. project_path is the .cpr file (tells the folder; the file itself is not touched). The first call makes an RMIM project, later calls take over what was edited in Cubase. Then edit with midi_read_track / midi_write_track or generators and write back with cubase_live_apply. Muted tracks are not readable. |
+| `cubase_live_status` |  |  | Is Cubase reachable, and what is in the project open right now: tracks with mute/solo/record state, tempo, position. Reads only. |
 | `cubase_open_project` | ✔ |  | Open a Cubase project for refinement: reads a MIDI file or DAWproject exported from Cubase (.cpr cannot be read), makes an RMIM project of it (tracks, tempo, sections from markers, detected scales and chords) and remembers the original. Sections can be given: [{name, bar, bars}]. Then edit with midi_read_track / midi_write_track or any generator, and return the result with cubase_export_changes. |
 | `cubase_plan_export` |  |  | Plan an export (what goes into the package for a mode). |
 | `cubase_prepare_import` |  |  | Prepare import (= dependency check + checklist). |

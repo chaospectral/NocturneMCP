@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## 0.6.0 — 2026-12-23
+RMIM refines the project that is open in Cubase: no REAPER, no export or import by hand.
+* `cubase_live_open`: reads notes, controllers, tempo and markers of the open project; the next call takes over edits made in Cubase.
+* `cubase_live_apply`: without `confirm=true` only the plan (tracks, bars, seconds). Then Cubase records the new bars, RMIM puts them in place,
+  reads the project back and compares every track. The previous part stays as a track version; a mismatch is undone.
+* `cubase_live_status`: tracks, mute/solo/record state, tempo and position. Reads only.
+* Uses the NeoCP bridge installed with MusicAI (`cubase_bridge_python` in `config/rmim.json` for another place).
+* Found on the way, in the bridge: its default NRPN commands sometimes reach another track (a start of recording muted a track or moved the
+  selection) and `command()` fires twice. RMIM uses only its SysEx commands. The MusicAI tools still use the old way.
+
 ## 0.5.0 — 2026-12-23
 Refining projects that live in Cubase. The `.cpr` is never read or written; the exchange goes through files Cubase exports and imports.
 * `cubase_open_project`: MIDI file or DAWproject from Cubase -> RMIM project with tracks, tempo, meter, sections (markers or a given list),

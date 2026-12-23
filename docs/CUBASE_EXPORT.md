@@ -48,6 +48,14 @@ creation in Cubase (no verified automatic path); RMIM reports them as manual ste
 * Tracks are matched by name (then order). Of `Bass` and `Bass (RMIM 1)` the highest revision is current. Tolerance: 4/960 of a quarter.
 * `RMIM_Changes.mid` has no tempo, meter or markers. Tempo changes made in RMIM are listed in the steps instead.
 
+## The project open in Cubase (since 0.6.0)
+`cubase_live_open` -> edit -> `cubase_live_apply`. Code: `src/rmim/cubase_live.py` (what to replace), `src/rmim/cubase_live_worker.py` (how; runs
+with the Python of the NeoCP bridge). Baseline and merge are those of `cubase_refine.py`. Reading: *Write MIDI File to Project Folder*; a file of
+that name that was there before is kept. Writing one track: Duplicate Version -> the part is moved to the empty space behind the project -> per range:
+delete the bars, record the new ones further behind, cut the take at the exact tick, paste -> move the part back -> read and compare everything.
+The API has no command that inserts notes, and every split command cuts the held notes of all tracks; hence this way.
+Measured facts are listed at the top of the worker. Ranges are whole bars, widened until no note crosses their edges.
+
 ## Verification performed by RMIM
 checksums · MIDI note-exact round trip per track (pitch, start, length, velocity, channel) · tempo · meter · markers ·
 no hanging notes · DAWproject XSD · stem readability. `CUBASE_IMPORT_VERIFIED` is only reported by

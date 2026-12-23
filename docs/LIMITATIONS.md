@@ -34,4 +34,10 @@
 17. **Refining Cubase projects:** only notes, controllers, pitch bend, programs and aftertouch travel (from DAWproject: notes and
     controllers). Audio, automation, plugin settings, the Chord Track, the Arranger Track and expression maps stay in Cubase.
     A renamed track counts as new. `cubase_update_project` does not take over colours, volume, pan or section markers. The import of the
-    changes is manual. The readers were tested with files made by the tests and by RMIM; no file exported by Cubase itself was available.
+    changes is manual. The readers were tested with files made by the tests and by RMIM; MIDI files written by
+    Cubase 16.0.5 are read (0.6.0); no DAWproject from Cubase was available.
+18. **Project open in Cubase (0.6.0):** writing takes real time, about 80 s per range plus its length. New tracks must be added by the user (the dialog
+    cannot be confirmed). Muted tracks cannot be read or written. Notes may start up to 2 ticks (of 480) late; recorded controllers are smoothed
+    (a jump such as a sustain pedal may be reported as a deviation). Tempo changes are not written. Project duration must leave room for about
+    twice the music. Not tested: projects with audio, automation that follows events, meter changes, folders, more than 11 tracks.
+    After an undone write an unused track version can remain. MusicAI must not be connected at the same time.

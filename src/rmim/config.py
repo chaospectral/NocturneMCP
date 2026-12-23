@@ -32,6 +32,7 @@ class Config:
     http_port: int = 8765
     bridge_timeout_s: float = 60.0
     render_sample_rate: int = 48000
+    cubase_bridge_python: str | None = None  # Python with the neocp package; None = the MusicAI installation
 
     def __post_init__(self):
         h = Path(self.home)
