@@ -46,7 +46,7 @@ def test_polymetric_layers_on_separate_tracks_are_audible():
     p = Project(title="Poly")
     for i in range(2):
         p.tracks.append(Track(name=f"L{i}", role="sequence", clips=[Clip(length=8, notes=[
-            NoteEv(**{k: n[k] for k in ("pitch", "start", "duration", "velocity", "channel")}) for n in r["notes"] if n["channel"] == i])]))
+            NoteEv(**{k: n[k] for k in ("pitch", "start", "duration", "velocity", "channel")}) for n in r["layers"][i]])]))
     a = build_push_args(p)
     assert [len(t["clips"][0]["notes"]) > 0 for t in a["tracks"]] == [True, True]
     assert {n[4] for t in a["tracks"] for n in t["clips"][0]["notes"]} == {0}
