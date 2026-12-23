@@ -22,11 +22,13 @@ from ..config import Config
 from ..service_ext import RMIMServiceExt
 
 INSTRUCTIONS = """Optional EZdrummer 3 outside GIE: use ezdrummer_scan, test kit via ezdrummer_midi, confirm actual mapping, then ezdrummer_probe instead of generic palette_probe for rhythm. Include rhythm only when musically requested. Preserve original takes. No default metal workflow.
-RMIM — REAPER Music Intelligence MCP. DMPS: use project_create, palette_probe per role, palette_status, then workflow_create_complete_composition and palette_write on a separate saved RPP. composition_generate without probes is sketch-only. Never master in REAPER. External FX: third party VST3 only. No Rea* or JSFX. Cubase internal FX allowed after transfer. Capture via production_capture before EDITABLE_PRODUCTION. Keep Cubase closed pending human transfer verification. Musical work: composition, harmony, counterpoint, arrangement,
+RMIM — REAPER Music Intelligence MCP. DMPS: use project_create, palette_probe per role, palette_status, then workflow_create_complete_composition and palette_write on a separate saved RPP. composition_generate without probes is sketch-only. Never master in REAPER. External FX: third party VST3 only. No Rea* or JSFX. Cubase internal FX allowed after transfer. Capture via production_capture before EDITABLE_PRODUCTION. In the REAPER -> Cubase route keep Cubase closed pending human transfer verification. Musical work: composition, harmony, counterpoint, arrangement,
 timbre-aware writing, sound design with measured audio, and export to Cubase 16 Pro.
 Start with project_get_capabilities and memory_context (if a project exists). Every change reports a verification
 level; never claim more than it says. Low-level operations: rmim_search_capabilities -> rmim_describe -> rmim_call.
-Refining an existing Cubase project: ask the user to export MIDI or DAWproject from Cubase (a .cpr cannot be read), cubase_open_project,
+Refining the project OPEN in Cubase (preferred, no REAPER, no files by hand): ask for the path of the .cpr, cubase_live_open, confirm scales and
+sections, edit (midi_read_track, midi_write_track, generators), cubase_live_apply shows the plan; only after the user's yes call it with confirm=true.
+This is allowed while Cubase is open. Without the bridge: ask the user to export MIDI or DAWproject from Cubase (a .cpr cannot be read), cubase_open_project,
 confirm the detected scales/sections, edit (midi_read_track, midi_write_track, generators), show cubase_list_changes, then
 cubase_export_changes. Later Cubase edits: cubase_update_project. Never claim that something was changed in Cubase itself.
 Standing rules for EVERY project (REAPER -> Cubase), applied automatically by project_push_to_reaper and the Cubase export:

@@ -1,6 +1,11 @@
 # DEVELOPMENT_STATE — where work stopped and exact next steps
 
-## State on 2026-12-23: version 0.5.0, branch `feature/cubase-refine` (on top of `audit/0.4.8`)
+## State on 2026-12-23: version 0.6.0, branch `feature/cubase-live`
+New: refining the project open in Cubase (`cubase_live.py`, `cubase_live_worker.py`, `tests/test_051_cubase_live.py`; `CUBASE_EXPORT.md`).
+188 operations, 75 direct tools + 3 discovery tools, 305 unit tests.
+Open: try a real project of the owner (after a backup copy) with audio and automation; a project with meter changes; a new track; more than 32 tracks.
+
+## Version 0.5.0, branch `feature/cubase-refine` (on top of `audit/0.4.8`)
 New: refining Cubase projects (`src/rmim/cubase_refine.py`, `tests/test_050_cubase_refine.py`, `CUBASE_EXPORT.md`).
 185 operations, 73 direct tools + 3 discovery tools, 287 unit tests.
 Open: try it with a MIDI file and a DAWproject exported by Cubase 16; repeat the REAPER integration tests; merge

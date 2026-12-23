@@ -1,6 +1,9 @@
 # TESTING
 
-State on 2026-12-23 (0.5.0): 287 unit tests pass; 7/7 REAPER integration tests passed on 0.4.8 and were not repeated (`pytest -m reaper`; new tabs only, instrument
+State on 2026-12-23 (0.6.0): 305 unit tests pass. Live in Cubase 16.0.5 on a test copy (11 tracks, 68 bars, 78 BPM): replaced bars of a melody, of a
+sequence with controllers and of a bell track, all other tracks unchanged; a forced failure was undone completely. `tests/test_051_cubase_live.py`
+runs the same code against a model of Cubase with the measured quirks.
+REAPER: 7/7 REAPER integration tests passed on 0.4.8 and were not repeated (`pytest -m reaper`; new tabs only, instrument
 Padshop or `RMIM_TEST_INSTRUMENT`). `tests/test_048_*.py` hold one file per audit topic. The Lua code runs against a REAPER mock and needs
 `lupa` (in `requirements.txt`); without it these tests are skipped. The table below is the record of 2026-12-15.
 

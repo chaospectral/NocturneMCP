@@ -960,6 +960,86 @@ return {scaler_track=reaper.GetTrackGUID(sc), fx_guid=reaper.TrackFX_GetFXGUID(s
         self._save()
         return {"track": t.name, "notes": sum(len(c.notes) for c in t.clips), "backup": backup}
 
+    # ---- the same, but on the project that is open in Cubase right now (cubase_live.py)
+    def _live(self, job: dict, timeout: float) -> dict:
+        from . import cubase_live as cl
+        r = cl.run_worker(self.cfg.cubase_bridge_python, job, timeout)
+        if not r.get("ok") and "track" not in r:
+            raise RuntimeError(r.get("problem", "unknown error"))
+        return r
+
+    def _live_job(self, action: str, cpr: str) -> dict:
+        f = Path(cpr)
+        d = self.cfg.ws / "cubase" / "live"
+        d.mkdir(parents=True, exist_ok=True)
+        return {"action": action, "folder": str(f.parent), "stem": f.stem, "out": str(d / f"{f.stem}_{time.strftime('%Y%m%d-%H%M%S')}.mid")}
+
+    @op("cubase", "Is Cubase reachable, and what is in the project open right now: tracks with mute/solo/record state, tempo, position. Reads only.")
+    def cubase_live_status(self) -> dict:
+        return self._live({"action": "status"}, 40)
+
+    @op("cubase", "Work on the project that is OPEN in Cubase, no manual export: reads its notes, controllers, tempo and markers. project_path is the .cpr "
+        "file (tells the folder; the file itself is not touched). The first call makes an RMIM project, later calls take over what was edited in Cubase. "
+        "Then edit with midi_read_track / midi_write_track or generators and write back with cubase_live_apply. Muted tracks are not readable.", high_level=True)
+    def cubase_live_open(self, project_path: str, style: str = "dark_ambient", sections: Optional[list[dict]] = None,
+                         on_conflict: Literal["report", "cubase", "rmim"] = "report") -> dict:
+        from . import cubase_refine as cr
+        f = self.cfg.check_path(project_path, must_exist=True)
+        if f.suffix.lower() != ".cpr":
+            raise ValueError("project_path must be the .cpr file of the project that is open in Cubase")
+        job = self._live_job("read", str(f))
+        r = self._live(job, 60)
+        known = self.project is not None and cr.State(self.cfg.ws, self.project).cpr == str(f)
+        out = self.cubase_update_project(job["out"], on_conflict) if known else self.cubase_open_project(job["out"], f.stem, style, sections)
+        st = cr.State(self.cfg.ws, self._p())
+        st.cpr = str(f)
+        st.save()
+        muted = [t["name"] for t in r["tracks"] if t["mute"]]
+        return {**out, "read_from": "the project open in Cubase", "muted_tracks_not_read": muted, "tracks_in_cubase": [t["name"] for t in r["tracks"]]}
+
+    @op("cubase", "Write the changed tracks into the project OPEN in Cubase. Without confirm=true only the plan: tracks, bars, seconds. Show it to the user and "
+        "get a yes first. Cubase records the new bars in real time (hands off meanwhile), the previous part stays as a track version, every note is read back "
+        "and compared, a mismatch is undone. New tracks must be added in Cubase by the user first (same name). The .cpr is not saved.", high_level=True)
+    def cubase_live_apply(self, tracks: Optional[list[str]] = None, confirm: bool = False, max_seconds: int = 240) -> dict:
+        from . import cubase_live as cl, cubase_refine as cr
+        p = self._p()
+        st = cr.State(self.cfg.ws, p)
+        if not st.cpr:
+            raise ValueError("this project was not read from an open Cubase project: use cubase_live_open first")
+        if tracks:
+            p_names = {t.name for t in p.tracks} | {t.id for t in p.tracks}
+            if [n for n in tracks if n not in p_names]:
+                raise ValueError(f"no such track(s): {[n for n in tracks if n not in p_names]}")
+        diff = cr.changes(p, st)
+        ids = [x["id"] for k in ("changed", "new") for x in diff[k] if not tracks or x["track"] in tracks or x["id"] in tracks]
+        plans = [(p.track(i), cl.plan_track(p, st, p.track(i))) for i in ids]
+        plans = [(t, x) for t, x in plans if x["ranges"]]
+        view = [{"track": t.name, "bars": [r["bars"] for r in x["ranges"]], "seconds": x["seconds"], "new_in_cubase": t.id not in st.tracks} for t, x in plans]
+        out: dict = {"plan": view, "seconds": sum(x["seconds"] for x in view), "tempo_changed_not_written": diff["tempo_changed"]}
+        if not plans or not confirm:
+            out["next"] = "nothing to write" if not plans else ("show the plan to the user; after a yes call again with confirm=true. New tracks must exist in "
+                                                                "Cubase under the same name. Precount off, hands off Cubase while it records")
+            return out
+        self._backup_ir("before_live_apply")
+        done, left, spent = [], [], 0
+        for t, x in plans:
+            if done and (spent + x["seconds"] > max_seconds or not done[-1]["ok"]):
+                left.append(t.name)
+                continue
+            spent += x["seconds"]
+            job = {**self._live_job("apply", st.cpr), **x}
+            r = self._live(job, x["seconds"] * 2 + 120)
+            r["bars"] = [q["bars"] for q in x["ranges"]]
+            if r["ok"]:
+                cl.adopt(p, st, t, cr.read_source(Path(job["out"])))
+                st.save()
+                p.record("cubase_live_apply", f"{t.name}: bars {r['bars']}", [t.id])
+                self._save()
+            done.append(r)
+        ok = all(r["ok"] and r["check"].get("controllers_ok") and not r.get("mixer_changed") for r in done)
+        return {**out, "written": done, "not_written_yet": left, "level": (Level.CUBASE_IMPORT_VERIFIED if ok else Level.PARTIALLY_VERIFIED).value,
+                "note": "the previous part is the previous track version in Cubase (Track Versions in the Inspector); Ctrl+Z works too. The project is not saved"}
+
     def _range(self, block: Optional[str], start: Optional[float], end: Optional[float]) -> tuple[float, float]:
         if block:
             b = self._p().block(block)
