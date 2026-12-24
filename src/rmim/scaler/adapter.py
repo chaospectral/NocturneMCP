@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import threading
 import time
@@ -34,12 +35,30 @@ H = {
     "bind": "Bind Incoming MIDI notes to the Main Track chords",
     "preview": "Enable/disable MIDI note audio preview",
     "panic": "Stop all active MIDI notes",
+    "piano": "Display Scaler's Instrument Panel as a piano/keyboard",
     "sketch_play": "Play the Sketch row of chords sequentially",
-    "sketch_suggest": "Open suggest window to explore chord suggestions",
+    "sketch_add": "Add an empty chord and edit it in Suggest Variations",
+    "sketch_menu": "Open the row menu: options apply to all chords of the row",
+    "sketch_bind": "Bind Incoming MIDI notes to the row of chords",
     "motion_main": "Enable/disable Motion for Main Track chords",
     "humanize": "Enable/disable humanisation for Main Track Motion",
     "keys_lock": "Enable Keys Lock to map keyboard notes to scale or chord notes",
     "voice_grouping": "Enable Voice Grouping for the Main Track",
+    "volume": "Adjust track volume",
+    "pan": "Adjust track's stereo positioning",
+    "solo": "Solo track",
+    "mute": "Mute track",
+    "sound_on": "Enable/disable track's internal sound or instrument plugin",
+}
+# Panel "Sounds" > Internal Sounds of Scaler 3.4.0. To UI Automation its rows are only "Row 3", so the order is kept here; what was really chosen is read back from the mixer.
+SOUNDS = {
+    "Piano": ("Digital Piano", "Electric Piano", "Felt Piano", "Grand Piano", "Soft Piano", "Vintage Keys"),
+    "Synth": ("Celestial Existence", "Detroit", "Distance", "Dream On", "Dusty Nostalgia", "Ethereal Wonders", "Heavy Hitter", "Housey", "Lofi", "Marimba", "Old Swells", "Pluckity", "Simple FM",
+              "Simple Pulse", "Sine", "Square Saw", "Substantial", "Super Saw", "Wide Pad", "Wide Pluck"),
+    "Guitar": ("Acoustic Guitar", "Alternative Guitar", "Electric Guitar", "Retro Electric", "Six Strings", "Steel Acoustic"),
+    "Hybrid": ("Hybrid Keys", "Hybrid Orchestra", "Hybrid Staccato"),
+    "Orchestra": ("Brass Ensemble", "Choir", "Staccato Strings", "String Ensemble", "Wood Ensemble"),
+    "Bass": ("808 Bass", "Bass Guitar", "Chorus Bass", "FM Bass", "Jazz Bass", "Orchestral Bass", "Retro Bass", "Saw Bass", "Slap Bass", "Tight Bass"),
 }
 PAGES = {"browse": 0, "create": 1, "arrange": 2}
 PAGE_MARK = {"browse": H["detect_file"], "create": H["sketch_play"], "arrange": H["motions"]}
@@ -252,7 +271,7 @@ class ScalerAdapter:
     def page(self, els: list[dict] | None = None) -> str:
         els = els if els is not None else self.elements()
         for p, mark in PAGE_MARK.items():
-            if self.pick(els, help=mark):
+            if len(self.pick(els, help=mark)) >= (SKETCHES if p == "create" else 1):  # one alone can belong to the strip below, which may show a lane on any section
                 return p
         return "unknown"
 
@@ -262,7 +281,7 @@ class ScalerAdapter:
             r = cond()
             if r:
                 return r
-            if time.monotonic() - t0 > timeout:
+            if time.monotonic() - t0 >= timeout:
                 raise SyncLost(f"Scaler did not react as expected: {what}")
             self.sleep(.08)
 
@@ -317,7 +336,7 @@ class ScalerAdapter:
             out["tracks"] = self.tracks(els)
             out["visible_main_chords"] = [e["name"] for e in self._main_clips(els)]
         elif page == "create":
-            out["sketch_chords"] = [e["name"] for e in self._sketch_clips(els)]
+            out["sketches"] = self._sketch_lanes(els)
         return out
 
     def overlay(self, els: list[dict]) -> str | None:
@@ -326,6 +345,8 @@ class ScalerAdapter:
         for n in ("Export", "Motions"):
             if any(e["type"] == "Text" for e in self.pick(els, name=n)):
                 return n
+        if self.pick(els, name="Sounds", type="Text") and self.pick(els, name="Close", type="Button"):
+            return "Sounds"
         return None
 
     def is_alert(self, els: list[dict]) -> bool:
@@ -333,7 +354,9 @@ class ScalerAdapter:
         return bool(self.pick(els, name="OK", type="Button") and self.pick(els, name="Cancel", type="Button"))
 
     def _rows(self, els: list[dict]) -> list[dict]:
-        return sorted(self.pick(els, help=H["menu"]), key=lambda e: e["rect"][1])
+        """Main Track first, as in Scaler's own order: it is pinned while the User Tracks scroll under it, so scrolled ones can lie higher on the screen (seen 2026-12-24)."""
+        r = self.pick(els, help=H["menu"])
+        return r[:1] + sorted(r[1:], key=lambda e: e["rect"][1])
 
     def tracks(self, els: list[dict] | None = None) -> list[dict]:
         els = els if els is not None else self.elements()
@@ -349,7 +372,7 @@ class ScalerAdapter:
         out = []
         for i, r in enumerate(rows):
             y0 = r["rect"][1]
-            arm = next((a for a in arms if 0 <= a["rect"][1] - y0 < 60 * k), None)
+            arm = next((a for a in arms if 0 <= a["rect"][1] - y0 < 60 * k), None) if i else None
             out.append({"index": i, "name": names[i] if i < len(names) else None, "kind": "main" if i == 0 else "user" if arm else "motion", "armed": arm.get("on") if arm else None})
         return out
 
@@ -361,12 +384,17 @@ class ScalerAdapter:
         x0, y0 = rows[0]["rect"][0] + rows[0]["rect"][2], rows[0]["rect"][1]
         return sorted((e for e in els if e["type"] == "Text" and e.get("rect") and e["rect"][0] > x0 and -10 * k < e["rect"][1] - y0 < 60 * k), key=lambda e: e["rect"][0])
 
-    def _sketch_clips(self, els: list[dict]) -> list[dict]:
-        p, s = self.pick(els, help=H["sketch_play"]), self.pick(els, help=H["sketch_suggest"])
-        if not p or not s:
-            return []
-        x0, x1, y0, h = p[0]["rect"][0] + p[0]["rect"][2], s[0]["rect"][0], p[0]["rect"][1], p[0]["rect"][3]
-        return sorted((e for e in els if e["type"] == "Text" and e.get("rect") and x0 < e["rect"][0] < x1 and abs(e["rect"][1] - y0) < h), key=lambda e: e["rect"][0])
+    def _sketch_lanes(self, els: list[dict]) -> list[dict]:
+        k, mid = self.scale(els), lambda e: e["rect"][1] + e["rect"][3] / 2
+        out = []
+        for i, p in enumerate(sorted(self.pick(els, help=H["sketch_play"]), key=mid)[:SKETCHES]):  # an eighth one belongs to the strip below
+            x0 = p["rect"][0] + p["rect"][2]
+            row = [e for e in els if e.get("rect") and e["rect"][0] >= x0 and abs(mid(e) - mid(p)) < 46 * k]
+            bind = min((e["rect"][0] for e in self.pick(row, help=H["sketch_bind"])), default=float("inf"))
+            names = [e["name"] for e in sorted((e for e in row if e["type"] == "Text" and e["name"] and e["rect"][0] < bind), key=lambda e: e["rect"][0])]
+            first = any(e["rect"][0] - x0 < 60 * k for e in self.pick(row, help=H["sketch_add"]))
+            out.append({"lane": i + 1, "chords": names, "empty": not names and first})
+        return out
 
     # ---- moving about
     def goto(self, page: str) -> list[dict]:
@@ -375,9 +403,24 @@ class ScalerAdapter:
         if self.page(els) != page:
             k = self.scale(els)
             f = self.one("favourite", els)["rect"]
-            self.click_until(f"page '{page}' opens", f[0] - (103 + (2 - PAGES[page]) * 77) * k, f[1] + 24 * k, lambda: self.page() == page)
+            tab = (f[0] - (103 + (2 - PAGES[page]) * 77) * k, f[1] + 24 * k)
+            if page == "create":
+                self._open_sketch(*tab)
+            else:
+                self.click_until(f"page '{page}' opens", *tab, lambda: self.page() == page)
             els = self.elements()
         return els
+
+    def _open_sketch(self, x: float, y: float):
+        """The Create page comes back with the section used last (Circle Of Fifths, Colors ...); only Sketch has the lanes, and it is the lowest section."""
+        seen = lambda: self.page() == "create"
+        self.click(x, y)
+        try:
+            self.wait("page 'create' opens", seen, 1.5)
+        except SyncLost:
+            els = self.elements()
+            k, p = self.scale(els), self.one("piano", els)["rect"]
+            self.click_until("section 'Sketch' of the page 'create' opens", p[0] + p[2] / 2 + 38 * k, p[1] + p[3] / 2 - 246 * k, seen)
 
     def require_clear(self, els: list[dict] | None = None):
         d = self.w.call("dialogs")["dialogs"]
@@ -387,15 +430,20 @@ class ScalerAdapter:
         if o:
             raise SyncLost(f"the Scaler panel '{o}' is open; close it first")
 
-    def menu(self, open_it: Callable[[], None], must: str) -> list[str]:
+    def menu(self, open_it: Callable[[], None], *must: str) -> list[str]:
+        self.w.call("pointer")  # Scaler opens no menu at all while the mouse pointer is on another monitor (measured with 100 % and 175 %)
         open_it()
-        return self.wait(f"menu with '{must}'", lambda: (lambda m: m if must in m else None)(self.w.call("menu")["items"]))
+        return self.wait(f"menu with '{must[0]}'", lambda: (lambda m: m if any(x in m for x in must) else None)(self.w.call("menu")["items"]))
 
     def track_menu(self, els: list[dict], index: int, must: str):
         """Opened through the button's own Invoke action, so it also works for tracks scrolled out of sight."""
         rows = self.pick(els, help=H["menu"])
         nth = rows.index(self._rows(els)[index])
-        return self.menu(lambda: self.w.call("invoke", help=H["menu"], nth=nth), must)
+        items = self.menu(lambda: self.w.call("invoke", help=H["menu"], nth=nth), "Rename Track", "Clear Track")
+        if ("Rename Track" in items) != bool(index) or must not in items:  # only the Main Track cannot be renamed
+            self._close_menu()
+            raise SyncLost(f"the menu that opened does not belong to track {index}, or it has no '{must}'; nothing was chosen")
+        return items
 
     def choose(self, *path: str):
         for i, name in enumerate(path):
@@ -418,7 +466,7 @@ class ScalerAdapter:
             raise
 
     # ---- reading out
-    def _export(self, tab: int, button: str, title: str, path: Path, combos: dict[str, str] | None = None, patient: bool = True) -> Path:
+    def _export(self, tab: int, button: str, title: str, path: Path, combos: dict[str, str] | None = None, patient: bool = True, done: Callable[[], object] | None = None, limit: float = 8) -> Path:
         path = Path(path).resolve()
         if path.exists():
             raise ScalerError(f"{path} exists; exports never overwrite")
@@ -436,7 +484,7 @@ class ScalerAdapter:
                 self.w.call("invoke", name=button, type="Button")
                 self.file_dialog(title, path)
                 try:
-                    self.wait("the exported file appears", lambda: path.exists() and path.stat().st_size > 0, 8 if patient else 3)
+                    self.wait("the exported file appears", done or (lambda: path.exists() and path.stat().st_size > 0), limit if patient else 3)
                 except SyncLost:
                     raise NothingExported("the exported file did not appear: Scaler wrote no file, so either its tracks are all empty (no MIDI arrived?) or the export failed")
             finally:
@@ -473,6 +521,44 @@ class ScalerAdapter:
 
     def export_midi(self, path: Path, scope: str = "Arrangement", patient: bool = True) -> Path:
         return self._export(1, "Export MIDI", "MIDI location", path, {"Export Range": scope, "MIDI File Format": "Multi Track"}, patient)
+
+    def export_audio(self, path: Path, scope: str = "Arrangement") -> Path:
+        """WAV as Scaler plays it, sounds, faders, Solo and Mute included. Faster than real time (measured: 4:40 in 11 s)."""
+        path, seen = Path(path).resolve(), [0]
+
+        def complete():  # the header holds the length only when the file is finished
+            try:
+                size = path.stat().st_size
+                with path.open("rb") as f:
+                    head = f.read(8)
+            except OSError:
+                return False
+            before, seen[0] = seen[0], size
+            return size > 1000 and size == before and (head[:4] != b"RIFF" or int.from_bytes(head[4:], "little") + 8 >= size)
+        return self._export(0, "Export Audio", "", path, {"Export Range": scope}, done=complete, limit=240)
+
+    # ---- Solo and Mute
+    def _switches(self, key: str) -> tuple[list[int], list[bool]]:
+        """Places and states of the switch in the track rows, in the order of `named_tracks`. The mixer shows the same switches a second time."""
+        els = self.elements()
+        k, every = self.scale(els), self.pick(els, help=H[key])
+        rows = [i for i, e in enumerate(every) if abs(e["rect"][0] - every[0]["rect"][0]) < 8 * k]
+        return rows, [bool(every[i].get("on")) for i in rows]
+
+    def switches(self, key: str) -> list[bool]:
+        self.show_mixer()
+        return self._switches(key)[1]
+
+    def set_switches(self, key: str, want: list[bool]):
+        with self.front():
+            self.show_mixer()
+            rows, now = self._switches(key)
+            if len(now) != len(want):
+                raise NotAvailable(f"Scaler shows {len(now)} '{H[key]}' switches for {len(want)} tracks")
+            for i, (place, a, b) in enumerate(zip(rows, now, want)):
+                if a != b:
+                    self.w.call("invoke", help=H[key], nth=place)
+                    self.wait(f"'{H[key]}' of track {i + 1} changes", lambda: self._switches(key)[1][i] == b)
 
     def export_chord_set(self, path: Path) -> Path:
         return self._export(2, "Export Main Track Chord Set", "chord set", path)
@@ -579,27 +665,127 @@ class ScalerAdapter:
             self._section_a("Select All")
             self._section_a("Add to Sketch ...", f"Add To Sketch: Sketch {n}")
 
-    def show_sketch(self, n: int) -> list[str]:
-        """Select a lane on the Create page and read its chord names."""
+    def sketches(self) -> list[dict]:
+        """All seven lanes as the section Sketch shows them. A lane counts as empty only when it has no names AND its Add button stands in the first cell: chords without a name leave no text."""
+        with self.front():
+            return self._sketch_lanes(self.goto("create"))
+
+    def clear_sketch(self, lane: int, expect: Sequence[str]) -> list[dict]:
+        """Only a lane that shows exactly the expected chord names is cleared."""
         with self.front():
             els = self.goto("create")
-            k = self.scale(els)
-            p = self.one("sketch_play", els)["rect"]
-            want = f"Sketch {n}"
-            self.menu(lambda: self.click(p[0] - 432 * k, p[1] + 33 * k), want)
-            self.choose(want)
-            self.sleep(.4)
-            return [e["name"] for e in self._sketch_clips(self.elements())]
+            before = self._sketch_lanes(els)
+            if not expect or before[lane - 1]["chords"] != list(expect):
+                raise SyncLost(f"Sketch {lane} does not hold the expected chords; nothing was deleted")
+            rows = self.pick(els, help=H["sketch_menu"])
+            nth = rows.index(sorted(rows, key=lambda e: e["rect"][1])[lane - 1])
+            self.menu(lambda: self.w.call("invoke", help=H["sketch_menu"], nth=nth), "Delete All")
+            self.choose("Delete All")
+            self.wait(f"Sketch {lane} is empty", lambda: self._sketch_lanes(self.elements())[lane - 1]["empty"])
+            after = self._sketch_lanes(self.elements())
+            if any(x != y for x, y in zip(before, after) if x["lane"] != lane):
+                raise SyncLost(f"another lane changed while Sketch {lane} was cleared")
+            return after
 
     def show_mixer(self) -> list[dict]:
         """Track names are readable only in the mixer strips."""
         els = self.goto("arrange")
-        strips = lambda: self.pick(self.elements(), help="Adjust track volume")
+        strips = lambda: self.pick(self.elements(), help=H["volume"])
         if not strips():
             k, r = self.scale(els), self.one("preview", els)["rect"]
             self.click_until("the mixer opens", r[0] + 68 * k, r[1] + 334 * k, strips)
             els = self.elements()
         return els
+
+    def strips(self) -> list[dict]:
+        """Mixer strips that are completely in view (about six): sound or plug-in, volume in dB, stereo position in %."""
+        with self.front():
+            els = self.show_mixer()
+            k, main = self.scale(els), self.pick(els, name="Main Track", type="Text")
+            if not main:
+                return []
+            y, num, out = main[0]["rect"][1], lambda e: float((re.search(r"-?\d+(\.\d+)?", e.get("value") or "") or ["0"])[0]), []
+            for i, h in enumerate(sorted((e for e in els if e["type"] == "Text" and e.get("rect") and abs(e["rect"][1] - y) < 6 * k), key=lambda e: e["rect"][0])):
+                if h["name"] == "Master":
+                    break
+                x0, x1 = h["rect"][0] - 2 * k, h["rect"][0] + h["rect"][2] + 2 * k
+                own = [e for e in els if e.get("rect") and x0 <= e["rect"][0] and e["rect"][0] + e["rect"][2] <= x1 and y < e["rect"][1] < y + 330 * k]
+                on, vol, pan = (self.pick(own, help=H[n]) for n in ("sound_on", "volume", "pan"))
+                mid = lambda e: e["rect"][1] + e["rect"][3] / 2
+                label = [e for e in own if on and e["type"] == "Text" and abs(mid(e) - mid(on[0])) < 14 * k]
+                if label and vol and pan:
+                    out.append({"index": i, "name": h["name"], "sound": label[0]["name"], "volume_db": num(vol[0]), "pan": num(pan[0]),
+                                "at": label[0]["rect"], "nth": {n: [e is x for e in self.pick(els, help=H[n])].index(True) for n, x in (("volume", vol[0]), ("pan", pan[0]))}})
+            return out
+
+    def strip(self, name: str) -> dict:
+        r = next((s for s in self.strips() if s["name"] == name), None)
+        if not r:
+            raise NotAvailable(f"the mixer strip of '{name}' is not in view; Scaler shows about six strips to other programs")
+        return r
+
+    def set_sound(self, name: str, sound: str) -> dict:
+        """One of Scaler's internal sounds, chosen in the panel 'Sounds' and proved by the name in the mixer."""
+        group = next((g for g, v in SOUNDS.items() if sound in v), None)
+        if not group:
+            raise NotAvailable(f"'{sound}' is not one of Scaler's internal sounds: {', '.join(x for v in SOUNDS.values() for x in v)}")
+        with self.front():
+            s = self.strip(name)
+            if s["sound"] == sound:
+                return s
+            self.require_clear()
+            x, y, w, h = s["at"]
+            self.click(x + w / 2, y + h / 2)
+            is_open = lambda: self.overlay(self.elements()) == "Sounds"
+            self.wait("the panel 'Sounds' opens", is_open)
+            try:
+                for column, row in ((0, 2), (1, list(SOUNDS).index(group)), (2, SOUNDS[group].index(sound))):
+                    self._sound_row(column, row)
+                    self.sleep(.45)  # the next column is filled anew
+            finally:
+                if is_open():  # it closes by itself only after a sound was chosen
+                    self.w.call("invoke", name="Close", type="Button")
+                    self.wait("the panel 'Sounds' closes", lambda: not is_open())
+            self.wait(f"'{name}' plays '{sound}'", lambda: self.strip(name)["sound"] == sound)
+            return self.strip(name)
+
+    def _sound_row(self, column: int, row: int):
+        """Click a row by its number. Ten rows fit; the longer list is paged with its scroll bar, the only way that works (measured)."""
+        def look():
+            els = self.elements()
+            k, t = self.scale(els), self.pick(els, name="Sounds", type="Text")[0]["rect"]
+            rows = [e for e in els if e["type"] == "ListItem" and e.get("rect") and t[0] <= e["rect"][0] < t[0] + t[2]]  # a hidden list lies outside the panel
+            xs = sorted({e["rect"][0] for e in rows})
+            top = min((e["rect"][1] for e in rows if e["rect"][0] == xs[0]), default=0)
+            r = next((e["rect"] for e in rows if len(xs) > column and e["rect"][0] == xs[column] and e["name"] == f"Row {row + 1}"), None)
+            return k, top, r, r is not None and top - 2 <= r[1] and r[1] + r[3] / 2 < top + 757 * k
+        self.wait(f"row {row + 1} of column {column + 1} exists", lambda: look()[2] or row > 9)
+        k, top, r, visible = look()
+        for _ in range(3):  # the list opens where the present sound is, so the row can lie above or below
+            if visible:
+                break
+            right = max(e["rect"][0] + e["rect"][2] for e in self.elements() if e["type"] == "ListItem" and e.get("rect"))
+            up = r is not None and r[1] < top
+            self.click(right - 12 * k, top + (20 if up else 735) * k)
+            try:
+                self.wait(f"row {row + 1} comes into view", lambda: look()[3], 1.5)
+            except SyncLost:
+                pass
+            k, top, r, visible = look()
+        if not visible:
+            raise SyncLost(f"Scaler did not react as expected: row {row + 1} of the sound list comes into view")
+        self.click(r[0] + r[2] * .3, r[1] + r[3] / 2)
+
+    def set_level(self, name: str, volume_db: float | None = None, pan: float | None = None) -> dict:
+        """Fader (-96..12 dB) and stereo position (-100..100 %) of one strip, proved by reading them again."""
+        with self.front():
+            s = self.strip(name)
+            for key, field_, want, tol in (("volume", "volume_db", volume_db, .11), ("pan", "pan", pan, 1.01)):
+                if want is None or abs(s[field_] - want) < tol / 2:
+                    continue
+                self.w.call("setrange", help=H[key], nth=s["nth"][key], value=float(want))
+                self.wait(f"{key} of '{name}' becomes {want}", lambda: abs(self.strip(name)[field_] - want) < tol)
+            return self.strip(name)
 
     def clip_menu(self, *path: str):
         """Context menu of the first Main Track chord."""
@@ -759,9 +945,46 @@ class ScalerAdapter:
                 raise SyncLost("DAW Sync did not change")
             return now
 
-    def _close_menu(self):
-        self.w.call("menu_close")
-        self.wait("the menu closes", lambda: not self.w.call("menu")["items"])
+    def _close_menu(self, settle: float = 0.0):
+        """Escape goes out only while a menu is really there: without one it closes the plug-in window in Cubase (seen 2026-12-24).
+        settle = seconds a menu may take to vanish by itself after something was chosen."""
+        gone = lambda: not self.w.call("menu")["items"]
+        for _ in range(5):
+            try:
+                self.wait("the menu closes", gone, settle)
+                return
+            except SyncLost:
+                self.w.call("menu_close")  # a submenu goes first, its parent with the next one
+            settle = max(settle, .5)
+        self.wait("the menu closes", gone)
+
+    def midi_channel(self, index: int, want: int | None = None) -> int:
+        """MIDI output channel (1..16) of one track, from the ticks of its menu; set if asked, and read again."""
+        if want is not None and not 1 <= want <= 16:
+            raise ValueError(f"MIDI channel {want} is not in 1..16")
+
+        def look() -> int:
+            self.track_menu(self.elements(), index, "MIDI Output Channel")
+            self.w.call("pick", name="MIDI Output Channel", expand=True)
+            seen = self.wait("the list of channels opens", lambda: (lambda c: c if any(k.startswith("Midi Ch: ") for k in c) else None)(self.w.call("menu_checked")["checked"]))
+            on = [int(k.rsplit(" ", 1)[1]) for k, v in seen.items() if v and k.startswith("Midi Ch: ")]
+            if len(on) != 1:
+                self._close_menu()
+                raise SyncLost(f"the MIDI channel of track {index} cannot be read: {on}")
+            return on[0]
+        with self.front():
+            self.goto("arrange")
+            now = look()
+            if want is None or now == want:
+                self._close_menu()
+                return now
+            self.w.call("pick", name=f"Midi Ch: {want}")
+            self._close_menu(1.0)
+            now = look()
+            self._close_menu()
+            if now != want:
+                raise SyncLost(f"track {index} stayed on MIDI channel {now}")
+            return now
 
     def playing(self) -> bool:
         """Seen on the Play button itself. The button is a toggle, so nothing is pressed without knowing this first."""

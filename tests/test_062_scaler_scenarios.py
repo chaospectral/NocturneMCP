@@ -7,6 +7,7 @@ from scaler_fake import FakePlayer, FakeScaler
 from rmim import registry
 from rmim.config import Config
 from rmim.gateway.server import build
+from rmim.scaler import ops
 from rmim.scaler.adapter import ScalerAdapter
 from rmim.theory.core import Note
 from test_061_scaler_live import quick  # noqa: F401  (fixture)
@@ -102,3 +103,12 @@ def test_F_readback_impossible_is_never_a_success(mcp, monkeypatch):
     monkeypatch.setattr(mcp.fake, "_save_midi", once)
     a = mcp("apply_arrangement", plan_id=r["plan_id"], confirm=True)
     assert a["status"] == "FAILED" and "exported file" in a["error"] and "scaler_rollback" in a["hint"]
+
+
+def test_a_whole_piece_is_listened_to_after_it_was_written(mcp, monkeypatch):
+    monkeypatch.setattr(ops, "LISTEN", True)
+    r = mcp("compose", prompt="Dark Ambient, 16 bars, 60 BPM, D Phrygian: harmony, drone, main melody, one counterpoint", confirm=True)
+    b = r["applied"]["balance"]
+    assert r["status"] == "VERIFIED_IN_SCALER" and mcp.fake.audio_exports == len(mcp.fake.tracks) == len(b["tracks"]) and b["tracks"]["SIE Lead Melody"]["part"] == "lead"
+    assert not b["ok"] and b["suggestion"]["sounds"]["SIE Lead Melody"] == "Dusty Nostalgia", "new tracks start with the sound nobody hears"
+    assert not any(t.get("solo") or t.get("mute") for t in mcp.fake.tracks)

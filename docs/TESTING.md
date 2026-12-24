@@ -1,6 +1,6 @@
 # TESTING
 
-0.7.0 (2026-12-23): 444 tests pass, 134 of them for the Scaler engine (`tests/test_060…063`); the 7 REAPER integration tests were not run.
+0.8.0 (2026-12-24): 501 tests pass (`tests/gie` included), 188 of them for the Scaler engine (`tests/test_060…063`); the 7 REAPER integration tests were not run.
 `tests/scaler_fake.py` is a model of Scaler 3.4.0 with its measured limits: it proves the logic of RMIM, not Scaler. What the real Scaler did
 is in `SCALER_REPORT_RU.md`. Use `--basetemp` with a different folder per process when parts of the suite run in parallel.
 

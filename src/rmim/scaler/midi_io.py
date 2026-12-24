@@ -56,6 +56,19 @@ def read_midi(path: Path) -> list[list[Note]]:
     return out
 
 
+def named_tracks(path: Path) -> dict[str, list[Note]]:
+    """Tracks with their names, as Cubase writes them (names in UTF-8); empty ones are left out."""
+    out: dict[str, list[Note]] = {}
+    for t, ns in zip(mido.MidiFile(path, charset="latin-1").tracks, read_midi(path)):
+        if not ns:
+            continue
+        name = t.name.encode("latin-1", "replace").decode("utf-8", "replace") or "unnamed"
+        while name in out:
+            name += "'"
+        out[name] = ns
+    return out
+
+
 def compare(want: Sequence[Note], got: Sequence[Note], velocity: bool = True) -> dict:
     """Every planned note must come back once, and nothing else may be there."""
     left = list(got)
@@ -79,6 +92,15 @@ def constant_shift(want: Sequence[Note], got: Sequence[Note]) -> float | None:
     a, b = sorted(want, key=lambda n: (n.start, n.pitch)), sorted(got, key=lambda n: (n.start, n.pitch))
     d = [y.start - x.start for x, y in zip(a, b)]
     return round(d[0], 3) if all(x.pitch == y.pitch for x, y in zip(a, b)) and max(d) - min(d) < TOL_START * 2 and abs(d[0]) > TOL_START else None
+
+
+def take_offset(want: Sequence[Note], got: Sequence[Note], grid: float = .25) -> float | None:
+    """Beats by which a take missed the grid as a whole: positive = late, -grid = early, seen by the loss of nothing but the notes on the very first beat. None = another fault."""
+    s = constant_shift(want, got)
+    if s is not None:
+        return s
+    rest = [n for n in want if n.start > TOL_START]
+    return -grid if rest and len(rest) < len(want) and compare(rest, got)["exact"] else None
 
 
 # ------------------------------------------------------------------------------------------ chords <-> equal slots

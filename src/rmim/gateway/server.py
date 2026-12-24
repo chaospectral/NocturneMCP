@@ -50,7 +50,12 @@ open in this mode only; the closed-Cubase rule of the REAPER route is unchanged)
 scaler_reharmonize, scaler_generate_counterpoint...) -> PREVIEW (show the variants, let the user choose) -> APPLY with confirm=true only after the
 user's yes -> READBACK -> VERIFY (done by the operation). Fill the structured task yourself from the user's words; explicit user values override
 genre defaults. Report the returned status literally: PLAN_ONLY, VERIFIED_IN_SCALER, EXPORTED_MIDI_ONLY, MANUAL_ACTION_REQUIRED or FAILED. MIDI in
-Cubase or in a file is not a result inside Scaler. While SIE writes, the user must not touch Scaler nor switch windows while tracks are made. Undo: scaler_rollback."""
+Cubase or in a file is not a result inside Scaler. While SIE writes, the user must not touch Scaler nor switch windows while tracks are made. Undo: scaler_rollback.
+Verified notes say nothing about the sound: new tracks start with 'Felt Piano' at 0 dB, which nobody hears under the chords. Read 'balance' in the answer (measured on Scaler's own audio; scaler_check_balance repeats
+it), tell the user in plain words what is masked, and offer scaler_set_sounds with its suggestion.
+Scaler's voices on Cubase instruments: one MIDI channel per track (scaler_midi_channels). Let the Main Track itself feed the chord instrument, never a copy, so that every change of its chords is heard; it strikes chords
+anew per slot, so give that instrument a slow attack and a long release. Prove routes by arriving notes. Hand-over to Cubase as MIDI: scaler_export_to_cubase (ties the repeated chords, plans Chord Track, scales and Arranger
+Track), then scaler_check_in_cubase. Afterwards Monitor off on these tracks and the Chord Track muted, or notes sound twice; say that the parts no longer follow Scaler. Chord and Arranger Track have no interface: look."""
 
 log = logging.getLogger("rmim")
 

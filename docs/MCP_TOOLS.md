@@ -1,6 +1,6 @@
 # MCP_TOOLS — RMIM operations
 
-Total operations: **219**, direct tools: **76 + 3 discovery tools**.
+Total operations: **225**, direct tools: **76 + 3 discovery tools**.
 
 
 ## arrangement
@@ -267,6 +267,9 @@ Total operations: **219**, direct tools: **76 + 3 discovery tools**.
 | `scaler_apply_modulation` |  |  | Write the chosen modulation into Scaler. Appended to the current harmony when it was planned with continue_from_scaler; replaces nothing without replace_existing. |
 | `scaler_capabilities` |  |  | Scaler Capability Matrix: what was really proved, reading and writing apart, for the connected host. |
 | `scaler_capture_midi` |  | reads | Capture MIDI produced by Scaler: read the recorded/rendered MIDI on the target track and store it as an editable IR clip. |
+| `scaler_check_balance` |  |  | Listen: exports the audio of Scaler track by track and measures whether the melody and every other voice are heard, whether a sound only strikes or throbs, and whether the mix may clip. Suggests sounds or faders for scaler_set_sounds. Uses Solo and Mute for a moment and puts them back; about 13 seconds per track, Scaler's window stays in front. tracks = only these against the rest. Runs by itself after a verified write or change of sounds (check_sound=false skips it). |
+| `scaler_check_in_cubase` |  |  | Prove that an export of scaler_export_to_cubase is in the project OPEN in Cubase: Cubase writes its own MIDI file, every voice is compared with its track note by note. Reads only. project_path = the .cpr file. Muted tracks and muted events are not readable. Chord Track and Arranger Track cannot be read by any interface of Cubase: look at them. |
+| `scaler_clear_sketch` |  |  | Empty the Sketch lanes that SIE wrote and nobody changed since; every other lane stays. Lanes are not part of a version, so scaler_rollback leaves them alone. |
 | `scaler_compose` | ✔ |  | Compose from a Russian or English prompt, or from a structured task: tonal map, harmony in 3 variants, modulations, independent voices, quality scores. Returns a plan; with confirm=true it is also written into the connected Scaler and verified by readback. timbre_profiles = measured TimbreProfiles by role; those of the open RMIM project are used by themselves. |
 | `scaler_configure_routing` |  | mutates | Create a Scaler track with MIDI routing: source track -> Scaler (MIDI send) and Scaler MIDI out -> target instrument track. |
 | `scaler_connect` |  |  | Connect to an ALREADY OPEN Scaler 3 (plug-in window in Cubase 16, or standalone). Reads only. SCALER_FIRST works inside Scaler, SCALER_ASSISTED prepares and checks while the user acts, RMIM_FIRST only plans. Allowed while Cubase is open; the CUBASE_LOCK of REAPER workflows is not affected. |
@@ -276,6 +279,7 @@ Total operations: **219**, direct tools: **76 + 3 discovery tools**.
 | `scaler_doctor` |  |  | Check everything the Scaler engine needs: Scaler, windows, MIDI port, UI Automation, interface scale, workspace. Changes nothing. |
 | `scaler_edit_track` |  |  | Change a range of bars of a voice in Scaler and prove that all other bars stayed the same. operation: replace (with notes), transpose (semitones), delete, or rework (new independent, more expressive line). The new version becomes a new track; the old one is removed only if SIE made it or replace_original=true. |
 | `scaler_export_midi` |  |  | Export MIDI: from Scaler itself, or of a plan (EXPORTED_MIDI_ONLY: that is not a change in Scaler). |
+| `scaler_export_to_cubase` |  |  | Hand the piece over to Cubase as files: every voice as exact MIDI cut at the parts, the Main Track's repeated chords tied to held ones, a chord guide for the Chord Track, scales, and the parts for the Arranger Track. parts = [{name, from_bar, to_bar}] covering every bar; left out, they are suggested from the entries of the voices. track_names = {Scaler track: Cubase track} is needed for scaler_check_in_cubase. Cubase itself is not touched: EXPORTED_MIDI_ONLY. |
 | `scaler_generate_bass` |  |  | Bass or drone under existing harmony. |
 | `scaler_generate_counterpoint` |  |  | Independent counterpoint to a voice of the current material: free, imitation, canon, inversion, augmentation, diminution, or strict species 1-4. count=2 writes two complementary lines. |
 | `scaler_generate_harmony` |  |  | Harmony only, in at least three variants (atmospheric smooth, dark expressive, experimental). |
@@ -286,6 +290,7 @@ Total operations: **219**, direct tools: **76 + 3 discovery tools**.
 | `scaler_get_state` |  |  | Read Scaler now: chords of the Main Track and the notes of every track, through Scaler's own MIDI export. Stored as a version. |
 | `scaler_harmonize_melody` |  |  | Harmonise a melody (notes, or a voice read from Scaler) in several variants; the mode is found from the melody unless given. |
 | `scaler_import_harmony` |  |  | Prepare harmony for Scaler: per-section chord MIDI (and melody) exported as plain MIDI blocks. |
+| `scaler_midi_channels` |  |  | MIDI output channels of Scaler's tracks: each Cubase instrument track listens to one. Without arguments only reads them. channels = {track: 1..16}; without confirm only the plan. Every channel is set through the menu of exactly that track and read again. The Main Track can feed an instrument directly, then every later change of its chords is heard at once. |
 | `scaler_plan_modulation` |  |  | Plan a modulation in three readings: seamless, dark_cinematic, abyssal. Gives common and changed degrees, distance, motion of every voice, tension, strength of the new centre. |
 | `scaler_preview_modulation` |  |  | One variant of a planned modulation in full: chords, voicings, MIDI file. Nothing is written to Scaler. |
 | `scaler_readback` |  |  | Read Scaler again and compare with a version or a plan. |
@@ -294,10 +299,11 @@ Total operations: **219**, direct tools: **76 + 3 discovery tools**.
 | `scaler_route_midi` |  |  | MIDI ports for writing exact voices into Scaler and what has to be set in Cubase or in the standalone. Changes nothing. |
 | `scaler_save_state` |  | reads | Save Scaler's state (REAPER FX chunk + params) to project memory. |
 | `scaler_scan_capabilities` |  |  | What RMIM can verifiably do with Scaler on this machine. |
+| `scaler_set_sounds` |  |  | Sounds, volume and stereo position of Scaler's tracks. Without arguments: what is set now and which internal sounds exist. sounds = {track: internal sound}, volumes_db = {track: -96..12}, pans = {track: -100..100}. Without confirm only the plan. Notes are not touched; sounds are not part of a version, so 'before' in the answer is the way back. |
 | `scaler_status` |  |  | Connection, open Scaler instances, known versions and plans. |
 | `scaler_suggest_chords` |  |  | Suggest what may follow the given chords (or the current Main Track), with reasons. |
 | `scaler_verify` |  |  | Read Scaler and check it against a plan note by note; also quality scores of what is really there. |
-| `scaler_voice_leading` |  |  | Re-voice existing chords for 2-8 singing voices (classical, minimal_movement, dark_choir, open_cinematic, medieval, dungeon_synth, berlin_school, ambient_drone, gothic, extreme_metal_orchestration). compare_with_scaler=true also runs Scaler's own Auto Voice Leading on a verified backup, reads it and restores the original (standalone only). |
+| `scaler_voice_leading` |  |  | Re-voice existing chords for 2-8 singing voices (classical, minimal_movement, dark_choir, open_cinematic, medieval, dungeon_synth, berlin_school, ambient_drone, gothic, extreme_metal_orchestration). compare_with_scaler=true also runs Scaler's own Auto Voice Leading on a verified backup, reads it and restores the original (in a DAW only when the chords can be written back exactly). |
 
 ## sequencer
 

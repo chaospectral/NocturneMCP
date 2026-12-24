@@ -1,5 +1,39 @@
 # CHANGELOG
 
+## 0.8.0 — 2026-12-24
+From Scaler to Cubase: voices on Cubase instruments, exact MIDI parts, and plans for Chord Track and Arranger Track.
+* New `scaler_midi_channels`: reads and sets the MIDI output channel of every Scaler track and reads it again. The Main Track can feed an instrument directly; then a change of its chords is heard at once.
+* New `scaler_export_to_cubase`: every voice as exact MIDI, cut at the parts. Scaler strikes a held chord anew in every slot; here it is tied, and voices that move overlap by 1/16. Chord names come from the plan if
+  Scaler still holds it. Parts are suggested or given. The steps name the chords that Cubase leaves out by itself: those it has no name for (quartal) and those with the same tones as the chord before.
+* New `scaler_check_in_cubase`: Cubase writes its own MIDI file, every voice is compared note by note. It recognises a Chord Track that plays into monitored tracks: seen live, 68 extra notes on each of five tracks.
+* Fixed: Escape is sent only while a menu of Scaler is open. In Cubase it closed the window of the plug-in otherwise.
+* Chord Track and Arranger Track cannot be written or read by any interface of Cubase. They are made by hand or by screen control, and checked by looking.
+
+## 0.7.3 — 2026-12-24
+* Fixed: with five or more tracks the list in Scaler scrolls, and User Tracks scrolled above the pinned Main Track were counted before it. The menus, arming and deleting of the first tracks could then reach
+  another track (seen live: two MIDI channels were given to each other's voices). The Main Track now always counts first, as in Scaler's own order.
+* A track menu is used only if it belongs to the right kind of track: only the Main Track has no 'Rename Track'. Otherwise it is closed and nothing is chosen.
+
+## 0.7.2 — 2026-12-24
+RMIM listens. The notes of a piece were proved, and its listener heard no melody, only thumping: every fader stood at 0 dB.
+* New `scaler_check_balance`: takes the audio of every track from Scaler's own Export Audio and measures whether the melody and the other voices stand out from the rest, whether a sound only strikes, whether a
+  drone throbs, whether the mix may clip. It suggests sounds or faders. Solo and Mute are used for a moment and put back; the audio files are deleted.
+* The same check runs by itself after a verified write, an edit and a change of sounds (`check_sound=false` skips it). A failed measurement never undoes a proved change.
+* Fixed: a Cubase project whose name contains 'Scaler' was taken for a Scaler window that waits for an answer.
+* New `scaler_set_sounds` (2026-12-24): shows and sets the internal sound, volume and stereo position of Scaler's tracks, read back from the mixer. Scaler opens its sound list at the present sound; the list is paged up as well as down.
+* An edited voice keeps its sound, volume and stereo position on the new track. Before, it fell back to Scaler's default sound.
+
+## 0.7.1 — 2026-12-23
+What 0.7.0 had not tried in Cubase, tried there, and what that brought to light.
+* Rollback in a DAW records deleted or replaced User Tracks again from the stored version and proves them note by note. Before, they were lost.
+* Fixed: Sketch failed when the Create page showed another section. All seven lanes are now read at once; a lane with nameless chords no longer counts as empty.
+* New `scaler_clear_sketch`: empties only lanes SIE wrote and nobody changed since.
+* SIE recognises its own unchanged tracks in a later session, so an edit replaces them instead of leaving a double.
+* Auto Voice Leading can be compared in a DAW too, if the chords can be written back exactly.
+* After recording with DAW Sync on, the answer says that Scaler misses the first start of the DAW.
+* Fixed (2026-12-24): Scaler opens no menu while the mouse pointer is on another monitor (seen with 100 % and 175 %), so nothing could be recorded. The pointer is moved to Scaler's window for the menu and put back.
+* Fixed (2026-12-24): the start of a recording drifts with the machine, and whole takes came 1/16 late or lost their first note. Such a take is repeated at the same tempo with the timing corrected by half a 1/16; the correction is kept, for later sessions too.
+
 ## 0.7.0 — 2026-12-23
 Scaler Intelligence Engine: RMIM works inside a Scaler 3 that is already open and proves every change by reading it back.
 * 31 new `scaler_*` operations; `scaler_compose` is a direct tool, the rest go through `rmim_call`. The five REAPER-based ones are unchanged.

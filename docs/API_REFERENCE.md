@@ -5351,6 +5351,11 @@ Write a plan into Scaler: harmony to the Main Track, each voice to its own User 
    "default": true,
    "title": "Set Tempo",
    "type": "boolean"
+  },
+  "check_sound": {
+   "default": true,
+   "title": "Check Sound",
+   "type": "boolean"
   }
  },
  "required": [
@@ -5383,6 +5388,11 @@ Write the chosen modulation into Scaler. Appended to the current harmony when it
   "replace_existing": {
    "default": false,
    "title": "Replace Existing",
+   "type": "boolean"
+  },
+  "check_sound": {
+   "default": true,
+   "title": "Check Sound",
    "type": "boolean"
   }
  },
@@ -5432,6 +5442,89 @@ Capture MIDI produced by Scaler: read the recorded/rendered MIDI on the target t
  "required": [
   "target_track_guid"
  ],
+ "type": "object"
+}
+```
+
+## `scaler_check_balance`
+
+Listen: exports the audio of Scaler track by track and measures whether the melody and every other voice are heard, whether a sound only strikes or throbs, and whether the mix may clip. Suggests sounds or faders for scaler_set_sounds. Uses Solo and Mute for a moment and puts them back; about 13 seconds per track, Scaler's window stays in front. tracks = only these against the rest. Runs by itself after a verified write or change of sounds (check_sound=false skips it).
+
+```json
+{
+ "properties": {
+  "tracks": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Tracks"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `scaler_check_in_cubase`
+
+Prove that an export of scaler_export_to_cubase is in the project OPEN in Cubase: Cubase writes its own MIDI file, every voice is compared with its track note by note. Reads only. project_path = the .cpr file. Muted tracks and muted events are not readable. Chord Track and Arranger Track cannot be read by any interface of Cubase: look at them.
+
+```json
+{
+ "properties": {
+  "export_id": {
+   "title": "Export Id",
+   "type": "string"
+  },
+  "project_path": {
+   "title": "Project Path",
+   "type": "string"
+  }
+ },
+ "required": [
+  "export_id",
+  "project_path"
+ ],
+ "type": "object"
+}
+```
+
+## `scaler_clear_sketch`
+
+Empty the Sketch lanes that SIE wrote and nobody changed since; every other lane stays. Lanes are not part of a version, so scaler_rollback leaves them alone.
+
+```json
+{
+ "properties": {
+  "lanes": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "integer"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Lanes"
+  },
+  "confirm": {
+   "default": false,
+   "title": "Confirm",
+   "type": "boolean"
+  }
+ },
  "type": "object"
 }
 ```
@@ -5755,6 +5848,11 @@ Compose from a Russian or English prompt, or from a structured task: tonal map, 
    ],
    "default": null,
    "title": "Timbre Profiles"
+  },
+  "check_sound": {
+   "default": true,
+   "title": "Check Sound",
+   "type": "boolean"
   }
  },
  "type": "object"
@@ -5930,6 +6028,11 @@ Create one new User Track with exact notes (given, or one role of a plan).
    "default": false,
    "title": "Confirm",
    "type": "boolean"
+  },
+  "check_sound": {
+   "default": true,
+   "title": "Check Sound",
+   "type": "boolean"
   }
  },
  "required": [
@@ -6026,6 +6129,11 @@ Change a range of bars of a voice in Scaler and prove that all other bars stayed
    "default": false,
    "title": "Confirm",
    "type": "boolean"
+  },
+  "check_sound": {
+   "default": true,
+   "title": "Check Sound",
+   "type": "boolean"
   }
  },
  "required": [
@@ -6060,6 +6168,64 @@ Export MIDI: from Scaler itself, or of a plan (EXPORTED_MIDI_ONLY: that is not a
    ],
    "default": null,
    "title": "Path"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `scaler_export_to_cubase`
+
+Hand the piece over to Cubase as files: every voice as exact MIDI cut at the parts, the Main Track's repeated chords tied to held ones, a chord guide for the Chord Track, scales, and the parts for the Arranger Track. parts = [{name, from_bar, to_bar}] covering every bar; left out, they are suggested from the entries of the voices. track_names = {Scaler track: Cubase track} is needed for scaler_check_in_cubase. Cubase itself is not touched: EXPORTED_MIDI_ONLY.
+
+```json
+{
+ "properties": {
+  "parts": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Parts"
+  },
+  "track_names": {
+   "anyOf": [
+    {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Track Names"
+  },
+  "source": {
+   "default": "scaler",
+   "title": "Source",
+   "type": "string"
+  },
+  "title": {
+   "default": "Scaler",
+   "title": "Title",
+   "type": "string"
+  },
+  "meter": {
+   "default": 4,
+   "title": "Meter",
+   "type": "integer"
   }
  },
  "type": "object"
@@ -8591,6 +8757,38 @@ Prepare harmony for Scaler: per-section chord MIDI (and melody) exported as plai
 }
 ```
 
+## `scaler_midi_channels`
+
+MIDI output channels of Scaler's tracks: each Cubase instrument track listens to one. Without arguments only reads them. channels = {track: 1..16}; without confirm only the plan. Every channel is set through the menu of exactly that track and read again. The Main Track can feed an instrument directly, then every later change of its chords is heard at once.
+
+```json
+{
+ "properties": {
+  "channels": {
+   "anyOf": [
+    {
+     "additionalProperties": {
+      "type": "integer"
+     },
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Channels"
+  },
+  "confirm": {
+   "default": false,
+   "title": "Confirm",
+   "type": "boolean"
+  }
+ },
+ "type": "object"
+}
+```
+
 ## `scaler_plan_modulation`
 
 Plan a modulation in three readings: seamless, dark_cinematic, abyssal. Gives common and changed degrees, distance, motion of every voice, tension, strength of the new centre.
@@ -9163,6 +9361,73 @@ What RMIM can verifiably do with Scaler on this machine.
 }
 ```
 
+## `scaler_set_sounds`
+
+Sounds, volume and stereo position of Scaler's tracks. Without arguments: what is set now and which internal sounds exist. sounds = {track: internal sound}, volumes_db = {track: -96..12}, pans = {track: -100..100}. Without confirm only the plan. Notes are not touched; sounds are not part of a version, so 'before' in the answer is the way back.
+
+```json
+{
+ "properties": {
+  "sounds": {
+   "anyOf": [
+    {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Sounds"
+  },
+  "volumes_db": {
+   "anyOf": [
+    {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Volumes Db"
+  },
+  "pans": {
+   "anyOf": [
+    {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Pans"
+  },
+  "confirm": {
+   "default": false,
+   "title": "Confirm",
+   "type": "boolean"
+  },
+  "check_sound": {
+   "default": true,
+   "title": "Check Sound",
+   "type": "boolean"
+  }
+ },
+ "type": "object"
+}
+```
+
 ## `scaler_status`
 
 Connection, open Scaler instances, known versions and plans.
@@ -9266,7 +9531,7 @@ Read Scaler and check it against a plan note by note; also quality scores of wha
 
 ## `scaler_voice_leading`
 
-Re-voice existing chords for 2-8 singing voices (classical, minimal_movement, dark_choir, open_cinematic, medieval, dungeon_synth, berlin_school, ambient_drone, gothic, extreme_metal_orchestration). compare_with_scaler=true also runs Scaler's own Auto Voice Leading on a verified backup, reads it and restores the original (standalone only).
+Re-voice existing chords for 2-8 singing voices (classical, minimal_movement, dark_choir, open_cinematic, medieval, dungeon_synth, berlin_school, ambient_drone, gothic, extreme_metal_orchestration). compare_with_scaler=true also runs Scaler's own Auto Voice Leading on a verified backup, reads it and restores the original (in a DAW only when the chords can be written back exactly).
 
 ```json
 {

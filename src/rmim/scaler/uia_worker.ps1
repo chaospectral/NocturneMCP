@@ -14,6 +14,10 @@ public class SW {
  [DllImport("user32.dll", EntryPoint="SendMessageTimeoutW")] public static extern IntPtr SendInt(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint t, out IntPtr r);
  [DllImport("user32.dll", EntryPoint="SendMessageTimeoutW", CharSet=CharSet.Unicode)] public static extern IntPtr GetText(IntPtr h, uint m, IntPtr w, StringBuilder l, uint f, uint t, out IntPtr r);
  [DllImport("user32.dll")] public static extern bool ScreenToClient(IntPtr h, ref POINT p);
+ [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT p);
+ [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+ [DllImport("user32.dll")] public static extern IntPtr MonitorFromPoint(POINT p, uint f);
+ [DllImport("user32.dll")] public static extern IntPtr MonitorFromWindow(IntPtr h, uint f);
  [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint f);
  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
  [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
@@ -46,7 +50,7 @@ public class SW {
 [void][SW]::SetProcessDPIAware()
 $AE = [System.Windows.Automation.AutomationElement]; $TS = [System.Windows.Automation.TreeScope]; $CT = [System.Windows.Automation.ControlType]
 $ANCHOR = "Open Scaler's Export window"
-$script:pidT = 0; $script:root = [IntPtr]::Zero; $script:surface = [IntPtr]::Zero; $script:back = [IntPtr]::Zero
+$script:pidT = 0; $script:root = [IntPtr]::Zero; $script:surface = [IntPtr]::Zero; $script:back = [IntPtr]::Zero; $script:ptrOld = $null; $script:ptrNew = $null
 function New-Cond($prop, $v) { New-Object System.Windows.Automation.PropertyCondition($prop, $v) }
 function Get-Root { if (-not [SW]::IsWindow($script:root)) { throw 'LOST: the Scaler window is gone' }; $AE::FromHandle($script:root) }
 function Find-All($a) {
@@ -72,10 +76,12 @@ function Set-Target($h, $p, $force) {
   while ($x) { if ($x.Current.NativeWindowHandle -ne 0) { $s = [IntPtr]$x.Current.NativeWindowHandle; break }; $x = $w.GetParent($x) }
   $script:surface = $s
 }
+# The project itself may be called 'Scaler ...'; the plug-in window never carries the title of the main window
+function Test-MainTitle($t) { $t -match 'Cubase|REAPER' -and ($t -notmatch 'Scaler' -or $t -match '^Cubase \w+ Project - | - REAPER v?\d') }
 function Show-Root {
   # Cubase hides its plug-in windows while another program is active; they come back with its main window
   if ([SW]::IsWindowVisible($script:root)) { return $true }
-  $m = [SW]::Wins([uint32]$script:pidT) | Where-Object { $_[2] -match 'Cubase|REAPER' -and $_[2] -notmatch 'Scaler' } | Sort-Object { -[int]$_[3] } | Select-Object -First 1
+  $m = [SW]::Wins([uint32]$script:pidT) | Where-Object { Test-MainTitle $_[2] } | Sort-Object { -[int]$_[3] } | Select-Object -First 1
   if (-not $m) { return $false }
   for ($i = 0; $i -lt 40 -and -not [SW]::IsWindowVisible($script:root); $i++) { if ($i % 10 -eq 0) { [void][SW]::Front([IntPtr][long]$m[0]) }; Start-Sleep -Milliseconds 50 }
   [SW]::IsWindowVisible($script:root)
@@ -89,7 +95,7 @@ function Do-Op($q) {
       foreach ($p in Get-Process | Where-Object { $_.ProcessName -match $a.processes }) {
         foreach ($w in [SW]::Wins([uint32]$p.Id)) {
           if ([int]$w[3] -lt 300 -or [int]$w[4] -lt 200 -or $w[1] -eq '#32770') { continue }
-          $isMain = $p.ProcessName -match 'Cubase|reaper' -and $w[2] -match 'Cubase|REAPER' -and $w[2] -notmatch 'Scaler'
+          $isMain = $p.ProcessName -match 'Cubase|reaper' -and (Test-MainTitle $w[2])
           if ($isMain -and -not $a.deep) { continue }  # the host's main window is huge and is not a plug-in window
           try { $r = $AE::FromHandle([IntPtr][long]$w[0]); $e = $r.FindFirst($TS::Descendants, (New-Cond $AE::HelpTextProperty $ANCHOR)) } catch { $e = $null }
           if ($e) { $out += , @{ pid = $p.Id; process = $p.ProcessName; hwnd = [long]$w[0]; title = $w[2]; size = @([int]$w[3], [int]$w[4]); dpi = [SW]::GetDpiForWindow([IntPtr][long]$w[0]); iconic = [SW]::IsIconic([IntPtr][long]$w[0]); file = $p.Path } }
@@ -98,7 +104,7 @@ function Do-Op($q) {
       }
       foreach ($p in Get-Process | Where-Object { $_.ProcessName -match $a.processes -and $_.ProcessName -match 'Cubase|reaper' }) {
         foreach ($w in [SW]::Wins([uint32]$p.Id, $false)) {
-          if ($w[2] -match 'Scaler' -and [int]$w[3] -ge 300 -and [int]$w[4] -ge 200) { $hidden += , @{ pid = $p.Id; process = $p.ProcessName; hwnd = [long]$w[0]; title = $w[2]; size = @([int]$w[3], [int]$w[4]); iconic = $false; hidden = $true; file = $p.Path } }
+          if ($w[2] -match 'Scaler' -and -not (Test-MainTitle $w[2]) -and [int]$w[3] -ge 300 -and [int]$w[4] -ge 200) { $hidden += , @{ pid = $p.Id; process = $p.ProcessName; hwnd = [long]$w[0]; title = $w[2]; size = @([int]$w[3], [int]$w[4]); iconic = $false; hidden = $true; file = $p.Path } }
         }
       }
       $hosts = @(Get-Process | Where-Object { $_.ProcessName -match $a.processes } | ForEach-Object { @{ pid = $_.Id; process = $_.ProcessName; title = $_.MainWindowTitle } })
@@ -121,7 +127,7 @@ function Do-Op($q) {
       }
       @{ elements = $o; total = $all.Count }
     }
-    'find' { @{ elements = @(Find-All $a | ForEach-Object { Read-El $_ }) } }
+    'find' { $o = @(); foreach ($e in (Find-All $a)) { $o += , (Read-El $e) }; @{ elements = $o } }
     'invoke' { $e = Pick $a; $p = Get-Pat $e ([System.Windows.Automation.InvokePattern]); if (-not $p) { throw 'NOPATTERN: Invoke' }; $p.Invoke(); @{ done = $true } }
     'setrange' { $e = Pick $a; $p = Get-Pat $e ([System.Windows.Automation.RangeValuePattern]); if (-not $p) { throw 'NOPATTERN: RangeValue' }
       if ($a.value -lt $p.Current.Minimum -or $a.value -gt $p.Current.Maximum) { throw "RANGE: $($p.Current.Minimum)..$($p.Current.Maximum)" }; $p.SetValue([double]$a.value); @{ done = $true } }
@@ -197,7 +203,17 @@ function Do-Op($q) {
       for ($i = 0; $i -lt 20 -and [SW]::IsWindow($h); $i++) { Start-Sleep -Milliseconds 50 }; @{ closed = -not [SW]::IsWindow($h) }
     }
     'front' { $f = [SW]::GetForegroundWindow(); $top = [SW]::GetAncestor($script:root, 2); if ($f -ne $top) { $script:back = $f }; [void](Show-Root); $ok = $false; for ($i = 0; $i -lt 40 -and -not $ok; $i++) { $ok = [SW]::Front($top); if (-not $ok) { Start-Sleep -Milliseconds 60 } }; @{ front = ($ok -and [SW]::IsWindowVisible($script:root)) } }
-    'restore' { $r = $false; if ($script:back -ne [IntPtr]::Zero -and [SW]::IsWindow($script:back)) { for ($i = 0; $i -lt 10 -and -not $r; $i++) { $r = [SW]::Front($script:back); if (-not $r) { Start-Sleep -Milliseconds 60 } } }; $script:back = [IntPtr]::Zero; @{ restored = $r } }
+    'pointer' {
+      # onto the title bar of Scaler's window, where no menu item lies under it; 'restore' puts it back unless the user has moved it meanwhile
+      $p = New-Object SW+POINT; [void][SW]::GetCursorPos([ref]$p)
+      if ([SW]::MonitorFromPoint($p, 2) -eq [SW]::MonitorFromWindow($script:surface, 2)) { return @{ moved = $false } }
+      $r = New-Object SW+RECT; [void][SW]::GetWindowRect($script:root, [ref]$r); $script:ptrOld = $p
+      [void][SW]::SetCursorPos([int]($r.L + ($r.R - $r.L) * 0.4), [int]([Math]::Max($r.T, 0) + 14)); Start-Sleep -Milliseconds 120
+      $n = New-Object SW+POINT; [void][SW]::GetCursorPos([ref]$n); $script:ptrNew = $n; @{ moved = $true }
+    }
+    'restore' {
+      if ($script:ptrOld) { $p = New-Object SW+POINT; [void][SW]::GetCursorPos([ref]$p); if ($p.X -eq $script:ptrNew.X -and $p.Y -eq $script:ptrNew.Y) { [void][SW]::SetCursorPos($script:ptrOld.X, $script:ptrOld.Y) }; $script:ptrOld = $null }
+      $r = $false; if ($script:back -ne [IntPtr]::Zero -and [SW]::IsWindow($script:back)) { for ($i = 0; $i -lt 10 -and -not $r; $i++) { $r = [SW]::Front($script:back); if (-not $r) { Start-Sleep -Milliseconds 60 } } }; $script:back = [IntPtr]::Zero; @{ restored = $r } }
     'playing' {
       # The Play button says nothing to UI Automation, but it is drawn as a bright square while Scaler plays and as a triangle otherwise:
       # the upper right corner of the symbol is filled only in the square. Read from the window itself, relative to the named button.
