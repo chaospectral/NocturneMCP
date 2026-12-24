@@ -3,10 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from rmim.compose import cubase_rules as R
-from rmim.export.cubase import export
-from rmim.ir.model import ChordEv, Clip, CompositionBlock, Marker, NoteEv, Project, Track
-from rmim.theory.core import MODES
+from nocturne.compose import cubase_rules as R
+from nocturne.export.cubase import export
+from nocturne.ir.model import ChordEv, Clip, CompositionBlock, Marker, NoteEv, Project, Track
+from nocturne.theory.core import MODES
 
 
 def project(names="ABC", mode="aeolian"):

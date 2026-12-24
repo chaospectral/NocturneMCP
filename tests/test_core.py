@@ -1,14 +1,14 @@
-"""Unit tests: theory, harmony, melody, counterpoint, parts, styles, performance (no REAPER needed)."""
+"""Unit tests: theory, harmony, melody, counterpoint, parts, styles, performance (no Cubase needed)."""
 import pytest
 
-from rmim.compose import counterpoint as cpt
-from rmim.compose.harmony import analyze_voice_leading, harmonize, plan_modulation, suggest_next, voice_progression
-from rmim.compose.melody import DEVELOPMENTS, develop, generate_melody, invert, retrograde
-from rmim.compose.parts import arpeggiate, euclid, generate_bass, generate_rhythm, polymetric_sequence, sequence
-from rmim.compose.styles import STYLES, blend, get_style
-from rmim.midi.performance import ScaleMapper, extract_groove, grid_value, quantize
-from rmim.theory.analysis import detect_modes, find_motifs, segment_phrases
-from rmim.theory.core import Chord, Note, Scale, TimedChord, dissonance, identify_chord, mode_intervals, notes_from, parse_chord, register_mode, roman_numeral
+from nocturne.compose import counterpoint as cpt
+from nocturne.compose.harmony import analyze_voice_leading, harmonize, plan_modulation, suggest_next, voice_progression
+from nocturne.compose.melody import DEVELOPMENTS, develop, generate_melody, invert, retrograde
+from nocturne.compose.parts import arpeggiate, euclid, generate_bass, generate_rhythm, polymetric_sequence, sequence
+from nocturne.compose.styles import STYLES, blend, get_style
+from nocturne.midi.performance import ScaleMapper, extract_groove, grid_value, quantize
+from nocturne.theory.analysis import detect_modes, find_motifs, segment_phrases
+from nocturne.theory.core import Chord, Note, Scale, TimedChord, dissonance, identify_chord, mode_intervals, notes_from, parse_chord, register_mode, roman_numeral
 
 D_PHRYG_MELODY = [(62, 0, 2), (63, 2, 1), (65, 3, 1), (63, 4, 2), (62, 6, 2), (60, 8, 1), (58, 9, 1), (60, 10, 2), (62, 12, 4),
                   (69, 16, 2), (70, 18, 1), (69, 19, 1), (67, 20, 2), (65, 22, 1), (63, 23, 1), (62, 24, 4), (62, 28, 4)]
@@ -186,7 +186,7 @@ def test_styles_and_blend():
 
 
 # ---------------------------------------------------------------------------- performance
-def test_white_keys_mapping_matches_jsfx_reference():
+def test_white_keys_mapping():
     m = ScaleMapper(2, "phrygian", "white_keys", 60)
     assert [m.map_note(k) for k in [60, 62, 64, 65, 67, 69, 71, 72, 61]] == [62, 63, 65, 67, 69, 70, 72, 74, None]
 

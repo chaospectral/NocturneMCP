@@ -1,45 +1,44 @@
-"""0.4.8 audit: no JSFX and no Cockos FX in the shipped code, scripts and tests."""
+"""Nocturne has one host: nothing of REAPER is left in code, scripts and tool texts. The history (CHANGELOG, origin notes) may name it."""
 import re
 from pathlib import Path
 
 import pytest
 
-from rmim.config import Config
-from rmim.service_ext import RMIMServiceExt
+from nocturne import registry
+from nocturne.config import Config
+from nocturne.gateway import server
 
 ROOT = Path(__file__).resolve().parents[1]
+WORDS = re.compile(r"reaper|jsfx|cockos|CUBASE_LOCK|\brpp\b|\bsws\b", re.I)
+ORIGIN = re.compile(r"Fork of RMIM|separate project from RMIM|two REAPER effects of RMIM")
 
 
-def cfg(tmp_path, **kw):
-    return Config(home=str(tmp_path), workspace=str(tmp_path / "ws"), library_roots=[], **kw)
+def test_no_reaper_in_code_and_scripts():
+    bad = []
+    for d in ("src", "scripts", "setup", "tools"):
+        for f in (ROOT / d).rglob("*"):
+            if f.suffix in (".py", ".ps1", ".cmd", ".json", ".md", ".txt") and "egg-info" not in str(f):
+                bad += [f"{f.name}:{i}" for i, ln in enumerate(f.read_text(encoding="utf-8-sig").splitlines(), 1) if WORDS.search(ln) and not ORIGIN.search(ln)]
+    assert not bad
 
 
-def test_nothing_installs_or_loads_the_scale_mapper():
-    for f in ["scripts/install.ps1", "scripts/update.ps1", "setup/bootstrap.ps1"]:
-        assert not re.search(r"Copy-Item[^\n]*jsfx", (ROOT / f).read_text(encoding="utf-8-sig"), re.I), f
+def test_tool_texts_name_no_missing_operation(tmp_path):
+    srv, _ = server.build(Config(home=str(tmp_path)))
+    text = server.INSTRUCTIONS + Path(server.__file__).read_text(encoding="utf-8") + " ".join(s.summary for s in registry.REGISTRY.values())
+    known = set(registry.REGISTRY) | {"nocturne_search_capabilities", "nocturne_describe", "nocturne_call"}
+    heads = {n.split("_")[0] for n in registry.REGISTRY} - {"automation", "bassline", "midi", "memory", "nocturne", "melody", "rhythm", "audio", "sequence", "scaler", "guitar", "project"}
+    named = {w for w in re.findall(r"\b[a-z]+(?:_[a-z0-9]+)+\b", text) if w.split("_")[0] in heads}
+    left = {w for w in named - known if not any(k.startswith(w) for k in known)}
+    assert not left - {"cubase_track", "cubase_steps", "cubase_live", "plugin_id", "composition_only", "sound_test"}, left
 
 
-def test_operation_descriptions_do_not_promise_jsfx():
-    for n in ("midi_enable_scale_lock", "midi_enable_white_keys_mode", "midi_enable_input_quantization"):
-        d = getattr(RMIMServiceExt, n)._rmim_op.summary
-        assert "blocked" in d.lower(), (n, d)
+@pytest.mark.parametrize("old", ["project_push_to_reaper", "audio_render", "palette_probe", "production_capture", "arranger_edit_reaper"])
+def test_reaper_operations_are_gone(tmp_path, old):
+    server.build(Config(home=str(tmp_path)))
+    assert old not in registry.REGISTRY
 
 
-def test_blocked_live_modes_name_the_working_alternative(tmp_path):
-    s = RMIMServiceExt(cfg(tmp_path), bridge=object())
-    r = s.midi_enable_white_keys_mode("{T}", "D", "dorian")
-    assert r["blocked"] and r["use_instead"] == ["midi_map_to_mode", "midi_quantize"]
-
-
-def test_integration_tests_use_no_cockos_fx():
-    assert not re.search(r"ReaSynth|ReaEQ|JS:", (ROOT / "tests/test_reaper_integration.py").read_text(encoding="utf-8"))
-
-
-def test_scaler_is_loaded_by_exact_vst3_name(tmp_path):
-    s = RMIMServiceExt(cfg(tmp_path), bridge=object())
-    s.plugin_scan = lambda **k: {"plugins": [{"format": "VST", "raw": "VSTi: Scaler 3 (Scaler Music) || a.dll"},
-                                             {"format": "VST3", "raw": "VST3i: Scaler 3 (Scaler Music) || b.vst3"}]}
-    assert s._scaler_name() == "VST3i: Scaler 3 (Scaler Music)"
-    s.plugin_scan = lambda **k: {"plugins": [{"format": "VST", "raw": "VSTi: Scaler 3 (Scaler Music) || a.dll"}]}
-    with pytest.raises(ValueError, match="VST3"):
-        s._scaler_name()
+def test_scaler_is_not_loaded_blindly(tmp_path):
+    """The user opens Scaler in Cubase; no operation may promise to do it."""
+    server.build(Config(home=str(tmp_path)))
+    assert not [n for n in registry.REGISTRY if n.startswith("scaler_") and "load_plugin" in n]

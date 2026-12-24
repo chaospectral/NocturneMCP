@@ -1,5 +1,5 @@
 import pytest
-from rmim.gie.core import generate
+from nocturne.gie.core import generate
 
 def trial(shift,kind="odin2_keys",art="tap",root=52):
     c=dict(genre="true-black",doubles=1,studio_diagnostic=True,

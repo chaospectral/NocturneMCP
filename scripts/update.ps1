@@ -1,10 +1,10 @@
-# Updates dependencies (and code when RMIM is a git clone with a remote). Never touches REAPER settings, plugins or other MCP servers.
+# Updates dependencies (and code when Nocturne is a git clone with a remote). Never touches Cubase, plug-ins or other MCP servers.
 . (Join-Path $PSScriptRoot '_common.ps1')
 & (Join-Path $PSScriptRoot 'backup.ps1') | Out-Null
-if (Test-Path (Join-Path $RMIM_ROOT '.git')) {
+if (Test-Path (Join-Path $NOCTURNE_ROOT '.git')) {
   if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Write-Warn2 'git not found: code not updated, dependencies only' }
   else {
-    Push-Location $RMIM_ROOT
+    Push-Location $NOCTURNE_ROOT
     try {
       $remote = & git remote
       Assert-ExitCode 'git remote'
@@ -12,8 +12,8 @@ if (Test-Path (Join-Path $RMIM_ROOT '.git')) {
     } finally { Pop-Location }
   }
 }
-& $RMIM_PY -m pip install -q -r (Join-Path $RMIM_ROOT 'requirements.txt')
+& $NOCTURNE_PY -m pip install -q -r (Join-Path $NOCTURNE_ROOT 'requirements.txt')
 Assert-ExitCode 'installing requirements.txt'
-& $RMIM_PY -m pip install -q -e $RMIM_ROOT
-Assert-ExitCode 'installing rmim'
+& $NOCTURNE_PY -m pip install -q -e $NOCTURNE_ROOT
+Assert-ExitCode 'installing nocturne'
 & (Join-Path $PSScriptRoot 'health_check.ps1')

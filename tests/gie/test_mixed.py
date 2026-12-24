@@ -1,8 +1,8 @@
 import json,tempfile,unittest
 from pathlib import Path
-from rmim.gie.core import generate,compile_guitar,event,GM_PREVIEW
-from rmim.gie.midi import read_notes
-from rmim.gie.export import make_package,verify_package
+from nocturne.gie.core import generate,compile_guitar,event,GM_PREVIEW
+from nocturne.gie.midi import read_notes
+from nocturne.gie.export import make_package,verify_package
 class Mixed(unittest.TestCase):
  def cfg(self):
     c=json.loads((Path(__file__).parents[2]/'examples/mixed_instruments_demo.json').read_text())

@@ -1,14 +1,10 @@
 # DEVELOPMENT
 
-* Add an operation: write a method on `RMIMService`/`RMIMServiceExt`, decorate with
-  `@op(category, summary, high_level=..., mutates_reaper=..., needs_reaper=...)`. Schema, search and `rmim_call` pick it up.
-  Use `typing` annotations (they become the JSON schema). Return JSON-serialisable dicts.
-* REAPER-side logic: add a function `R.<name>()` to `lua/rmim_ops.lua`, read arguments from `A`, return a table. Call it
-  with `bridge.lua("<name>", **args)`. Keep one logical change per call (one undo point). Address tracks by GUID or
-  `rmim:<id>`; FX by GUID or `index:<n>`.
-* Generators must be deterministic for a seed and must never overwrite `Clip.locked` / non-generated clips.
-* Every mutating op must read back and return a `verification` object; never claim more than the checks prove.
-* Live REAPER work during development can be driven through the daemon inbox (see `tests/test_reaper_integration.py`).
-* Regenerate docs: `python tools/gen_docs.py` (or the snippet in CHANGELOG 0.1.0) to rebuild MCP_TOOLS / API_REFERENCE.
+* Add an operation: a method on one of the service classes with `@op(category, summary, high_level=..., needs_cubase=..., mutates_cubase=...)`. Schema, search and `nocturne_call` pick it up. Type annotations become the JSON schema. Return JSON-serialisable dicts.
+* Anything that changes the open project: without `confirm` only the plan; then change, read back, report `applied` per item; keep the values before.
+* New commands for Cubase go into `cubase_live_worker.py`. It runs in another Python: only the standard library, `mido` and `neocp`, no import of Nocturne. Extend `FakeStudio` (`tests/test_100_cubase_ops.py`) or `FakeCubase` (`tests/test_051_cubase_live.py`) by what the real Cubase did, not by what would be handy.
+* Generators are deterministic for a seed and never touch `Clip.locked`.
+* Rebuild `MCP_TOOLS.md`, `API_REFERENCE.md` and `SCALER_CAPABILITY_MATRIX.md`: `python tools/gen_docs.py`.
+* `tests/test_048_policy.py` keeps the other host out and finds texts that name a missing operation.
 
-State of development and the exact next steps: `docs/DEVELOPMENT_STATE.md`.
+Next steps: `DEVELOPMENT_STATE.md`.

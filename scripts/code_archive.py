@@ -1,4 +1,4 @@
-"""python code_archive.py <new zip>: the program files of RMIM (no settings, no workspace, no .venv)."""
+"""python code_archive.py <new zip>: the program files of Nocturne (no settings, no workspace, no .venv)."""
 import sys
 import zipfile
 from pathlib import Path
@@ -19,7 +19,7 @@ def main(dst: str) -> int:
                     z.write(f, f.relative_to(ROOT).as_posix())
                     n += 1
     with zipfile.ZipFile(out) as z:
-        assert z.testzip() is None and "src/rmim/__init__.py" in z.namelist()
+        assert z.testzip() is None and "src/nocturne/__init__.py" in z.namelist()
     print(f"  {n} files -> {out}")
     return 0
 

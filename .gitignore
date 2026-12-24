@@ -13,5 +13,5 @@ __pycache__/
 # manual pre-git backups
 backup_before_*/
 # machine-local
-config/rmim.json
+config/nocturne.json
 config/clients/

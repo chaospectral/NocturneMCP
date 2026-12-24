@@ -1,15 +1,16 @@
 # TROUBLESHOOTING
 
-| Symptom | Cause | Fix |
-|---|---|---|
-| `BRIDGE_DISCONNECTED` | reaper-daemon Lua not running / REAPER closed / heartbeat stale | start REAPER; run the bridge action from reaper-daemon; `health_check.ps1` |
-| `SCRIPT_BLOCKED` | daemon gate `allow_script_execution` false | `python D:\Tools\reaper-daemon\setup\install.py --allow-script-execution`, then `reload_bridge` |
-| renders blocked | `allow_audio_writes` false | `... install.py --allow-audio-writes` |
-| render produced no file | output path or render prefs | check `workspace\renders`; SWS installed (auto-close safety) |
-| A modal dialog appeared in REAPER and RMIM times out | MIDI import dialog / plugin UI / save prompt | close it; set REAPER "Import MIDI as in-project" once |
-| `TIMEOUT` with `may_have_executed: true` | slow plugin load/render | do **not** blindly retry; `project_get_state` first |
-| Padshop/Arturia presets list is empty | REAPER exposes no programs for them | save/export `.vstpreset` files; RMIM searches `Documents\VST3 Presets` |
-| Notes differ after push | overlapping same-pitch notes trimmed by REAPER | expected (RMIM models it); if other differences: `verify_midi` details |
-| Timbre profile `silent: true` | instrument offline, library missing, routing | load the plugin UI once (licence/library), re-run |
-| Claude does not show RMIM | config not registered | `install.ps1 -RegisterClaudeDesktop`, restart Claude Desktop |
-| Cubase DAWproject import empty MIDI tracks | Cubase limitation with plain MIDI tracks | use the MIDI file path; RMIM already writes instrument tracks |
+| Message or symptom | Fix |
+|---|---|
+| `the bridge ... is not installed` | install MusicAI or set `cubase_bridge_python` (`INSTALLATION.md`, 3) |
+| `timeout waiting for Cubase (hello)` | open a project; close dialogs in Cubase; loopMIDI running; *MIDI Remote Manager*: `NeoCP - Bridge` enabled, *Reload Scripts*; disconnect MusicAI |
+| `was changed in Cubase since Nocturne read it` | `cubase_live_open` again |
+| `the project is too short` | *Project > Project Setup > Duration* |
+| `is muted` | unmute the track, repeat |
+| plug-in shows no parameters | open its window once in Cubase |
+| parameter `applied: false` | the plug-in ignores or rounds the value: look at `after` and `display` |
+| `there is sound before the first note` | export from the bar where the test begins, with this track alone |
+| `the notes drift` | the test was made for another tempo: make it again with the tempo of the project |
+| `Silent instrument` | sound loaded, MIDI channel, mute, output |
+| `the package was made for ... BPM` | set `bpm` in the guitar config to the tempo of the project, generate again |
+| new operations are missing in Claude | restart the client: running servers keep the old code |

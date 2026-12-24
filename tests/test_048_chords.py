@@ -2,9 +2,9 @@
 import json
 from pathlib import Path
 
-from rmim.compose import cubase_rules as R
-from rmim.export.cubase import export
-from rmim.ir.model import ChordEv, Clip, CompositionBlock, Marker, NoteEv, Project, Track
+from nocturne.compose import cubase_rules as R
+from nocturne.export.cubase import export
+from nocturne.ir.model import ChordEv, Clip, CompositionBlock, Marker, NoteEv, Project, Track
 
 
 def project(names="ABC", mode="aeolian"):

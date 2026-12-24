@@ -6,11 +6,11 @@ import pytest
 from scaler_fake import FakePlayer, FakeScaler
 from test_061_scaler_live import CH, CPT, MEL, _voices, mcp, quick, rig  # noqa: F401 - fixtures
 
-from rmim import cubase_live
-from rmim.scaler import adapter as ad
-from rmim.scaler import midi_io, to_cubase
-from rmim.scaler.adapter import ScalerAdapter, SyncLost
-from rmim.theory.core import Note, TimedChord, parse_chord
+from nocturne import cubase_live
+from nocturne.scaler import adapter as ad
+from nocturne.scaler import midi_io, to_cubase
+from nocturne.scaler.adapter import ScalerAdapter, SyncLost
+from nocturne.theory.core import Note, TimedChord, parse_chord
 
 
 # ------------------------------------------------------------------ channels

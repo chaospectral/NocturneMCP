@@ -1,10 +1,10 @@
 {
   "servers": {
-    "rmim": {
+    "nocturne": {
       "type": "stdio",
       "command": "${workspaceFolder}/.venv/Scripts/python.exe",
-      "args": ["-m", "rmim.gateway.server"],
-      "env": { "RMIM_CONFIG": "${workspaceFolder}/config/rmim.json" }
+      "args": ["-m", "nocturne.gateway.server"],
+      "env": { "NOCTURNE_CONFIG": "${workspaceFolder}/config/nocturne.json" }
     }
   }
 }

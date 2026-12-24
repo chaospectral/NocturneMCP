@@ -6,9 +6,9 @@ from pathlib import Path
 import mido
 import pytest
 
-from rmim import cubase_live as cl, cubase_live_worker as w
-from rmim.config import Config
-from rmim.service_ext import RMIMServiceExt
+from nocturne import cubase_live as cl, cubase_live_worker as w
+from nocturne.config import Config
+from nocturne.service_ext import NocturneServiceExt
 from test_050_cubase_refine import BASS, LEAD, notes, song
 
 
@@ -201,7 +201,7 @@ def rig(tmp_path, monkeypatch):
     (d / "My Song.cpr").write_bytes(b"RIFF original")
     song(d / "My Song.src.mid", names=("Melody", "Bass", "Pad"))
     fake = FakeCubase(d, "My Song")
-    svc = RMIMServiceExt(Config(home=str(tmp_path), workspace=str(tmp_path / "ws"), library_roots=[str(tmp_path)]), bridge=object())
+    svc = NocturneServiceExt(Config(home=str(tmp_path), workspace=str(tmp_path / "ws"), library_roots=[str(tmp_path)]))
 
     def worker(python, job, timeout):
         job = json.loads(json.dumps(job))

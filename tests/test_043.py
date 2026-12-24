@@ -1,7 +1,7 @@
 import pytest
-from rmim.gie.instruments import validate_odin_slides
-from rmim.gie.core import generate
-from rmim.service_ext import RMIMServiceExt
+from nocturne.gie.instruments import validate_odin_slides
+from nocturne.gie.core import generate
+from nocturne.service_ext import NocturneServiceExt
 
 @pytest.mark.parametrize("art",["slide_fast","slide_slow"])
 def test_slides(art):
@@ -14,7 +14,7 @@ def test_slides(art):
     assert not validate_odin_slides([dict(pitch=52,art="picked")],False)["auto_transpose"]
 
 def test_calibrated_map():
-    assert RMIMServiceExt.gie_studio_maps(None)["odin2_slide_measurements"]["silent"]==[48,50,52]
+    assert NocturneServiceExt.gie_studio_maps(None)["odin2_slide_measurements"]["silent"]==[48,50,52]
 
 def test_render_guard():
     c=dict(genre="true-black",doubles=1,studio_diagnostic=True,

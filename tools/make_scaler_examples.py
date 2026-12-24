@@ -4,9 +4,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from rmim.scaler import midi_io, planning, quality  # noqa: E402
-from rmim.scaler.task import ROLE_NAMES, parse_prompt  # noqa: E402
-from rmim.theory.core import Note  # noqa: E402
+from nocturne.scaler import midi_io, planning, quality  # noqa: E402
+from nocturne.scaler.task import ROLE_NAMES, parse_prompt  # noqa: E402
+from nocturne.theory.core import Note  # noqa: E402
 
 PIECES = {
     "A": ("dark_ambient_D_phrygian_F_locrian", "Dark Ambient, 64 bars, 60 BPM, D Phrygian: harmony, drone, main melody, two slow counterpoints; last 16 bars smooth modulation to F Locrian"),

@@ -1,6 +1,6 @@
 import pytest
-from rmim.gie.core import generate, GM_PREVIEW
-from rmim.gie.instruments import studio_rules
+from nocturne.gie.core import generate, GM_PREVIEW
+from nocturne.gie.instruments import studio_rules
 def run(cal,art):
     tr=dict(instrument='odin2_keys',odin_note_shift=12,odin_calibration=cal,preset="test",version="test",tuning_confirmed=True,
             guitar_map=dict(confirmed=True,instrument="odin2_keys",source="fixture",articulations=studio_rules("odin2_keys")),

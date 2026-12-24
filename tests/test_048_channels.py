@@ -1,8 +1,8 @@
-"""0.4.8 audit: melodic tracks leave RMIM on MIDI channel 1 (Falcon / Omnisphere listen there), drums keep theirs."""
+"""0.4.8 audit: melodic tracks leave Nocturne on MIDI channel 1 (Falcon / Omnisphere listen there), drums keep theirs."""
 import pytest
 
-from rmim.ir.model import AftertouchEv, CCEv, Clip, CompositionBlock, NoteEv, PitchBendEv, PluginRef, ProgramEv, Project, Track
-from rmim.reaper.sync import build_push_args
+from nocturne.ir.model import AftertouchEv, CCEv, Clip, CompositionBlock, NoteEv, PitchBendEv, PluginRef, ProgramEv, Project, Track
+from nocturne.midi.channels import out_channel, planned_notes
 
 FALCON = "VST3i: Falcon (UVI)"
 
@@ -14,9 +14,10 @@ def project(role="lead", ch=4, midi_channel=0):
         aftertouch=[AftertouchEv(time=0, value=3, channel=ch)])])], blocks=[CompositionBlock(name="A", end=16)])
 
 
-def pushed(p, **kw):
-    c = build_push_args(p, **kw)["tracks"][0]["clips"][0]
-    return {c["notes"][0][4], c["cc"][0][3], c["pb"][0][2], c["pc"][0][2], c["at"][0][3]}
+def pushed(p, instrument=None):
+    t = p.tracks[0]
+    ch = out_channel(t, instrument)
+    return {n["channel"] for n in planned_notes(t, instrument)} | ({ch} if ch is not None else set())
 
 
 def test_melodic_track_goes_to_channel_1():
@@ -33,36 +34,28 @@ def test_drum_track_keeps_its_channel():
 
 @pytest.mark.parametrize("name", [FALCON, "VST3i: Omnisphere (Spectrasonics)"])
 def test_drum_role_on_channel_1_instrument(name):
-    assert pushed(project("rhythm", 9, 9), instruments={"rhythm": name}) == {0}
+    assert pushed(project("rhythm", 9, 9), name) == {0}
     p = project("rhythm", 9, 9)
     p.tracks[0].instrument = PluginRef(name=name)
     assert pushed(p) == {0}
 
 
 def test_polymetric_layers_on_separate_tracks_are_audible():
-    from rmim.compose.parts import polymetric_sequence
-    from rmim.theory.core import Scale
+    from nocturne.compose.parts import polymetric_sequence
+    from nocturne.theory.core import Scale
     r = polymetric_sequence(Scale(2, "aeolian"), [{"steps": 5}, {"steps": 7}], bars=2)
     p = Project(title="Poly")
     for i in range(2):
         p.tracks.append(Track(name=f"L{i}", role="sequence", clips=[Clip(length=8, notes=[
             NoteEv(**{k: n[k] for k in ("pitch", "start", "duration", "velocity", "channel")}) for n in r["layers"][i]])]))
-    a = build_push_args(p)
-    assert [len(t["clips"][0]["notes"]) > 0 for t in a["tracks"]] == [True, True]
-    assert {n[4] for t in a["tracks"] for n in t["clips"][0]["notes"]} == {0}
-
-
-def test_verification_uses_the_same_rule():
-    from rmim.reaper.bridge import Bridge, FakeTransport
-    from rmim.reaper.sync import push_project
-    r = push_project(Bridge(FakeTransport(), timeout_s=3, lua_ops_path="x"), project())
-    assert r["verification"]["level"] == "MIDI_VERIFIED"
+    a = [planned_notes(t) for t in p.tracks]
+    assert all(a) and {n["channel"] for ns in a for n in ns} == {0}
 
 
 def test_cubase_midi_and_dawproject_follow_the_rule(tmp_path):
-    from rmim.export import dawproject
-    from rmim.export.cubase import export
-    from rmim.midi.smf import read_smf
+    from nocturne.export import dawproject
+    from nocturne.export.cubase import export
+    from nocturne.midi.smf import read_smf
     r = export(project(), tmp_path, "COMPOSITION_ONLY")
     assert r["verification"]["level"] == "EXPORT_VERIFIED"
     from pathlib import Path

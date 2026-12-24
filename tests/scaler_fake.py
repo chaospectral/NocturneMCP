@@ -12,9 +12,9 @@ import mido
 import numpy as np
 import soundfile as sf
 
-from rmim.scaler.adapter import H, PAGES, SOUNDS, NotAvailable, ScalerError, SyncLost
-from rmim.scaler.midi_io import read_midi, write_midi
-from rmim.theory.core import Note
+from nocturne.scaler.adapter import H, PAGES, SOUNDS, NotAvailable, ScalerError, SyncLost
+from nocturne.scaler.midi_io import read_midi, write_midi
+from nocturne.theory.core import Note
 
 
 class FakePlayer:

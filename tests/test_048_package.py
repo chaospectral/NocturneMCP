@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from rmim.export.cubase import export, verify_package
-from rmim.ir.model import AutoPoint, AutomationLane, ChordEv, Clip, CompositionBlock, Marker, NoteEv, ProgramEv, Project, Track
-from rmim.midi.smf import read_smf
+from nocturne.export.cubase import export, verify_package
+from nocturne.ir.model import AutoPoint, AutomationLane, ChordEv, Clip, CompositionBlock, Marker, NoteEv, ProgramEv, Project, Track
+from nocturne.midi.smf import read_smf
 
 
 def project(names="ABC", mode="aeolian"):

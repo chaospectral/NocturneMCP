@@ -1,11 +1,11 @@
-# MCP_TOOLS — RMIM operations
+# MCP_TOOLS — Nocturne operations
 
-Total operations: **225**, direct tools: **76 + 3 discovery tools**.
+Total operations: **202**, direct tools: **70 + 3 discovery tools**.
 
 
 ## arrangement
 
-| Operation | Direct | REAPER | Summary |
+| Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|
 | `arrangement_analyze` |  |  | Dramaturgy analysis: intensity curve, entries/exits, climax position, contrast, verbatim repetition. |
 | `arrangement_compare_variants` |  |  | Compare stored arrangement/harmony variants of the project. |
@@ -14,22 +14,9 @@ Total operations: **225**, direct tools: **76 + 3 discovery tools**.
 | `arrangement_orchestrate` |  |  | Show orchestration per section (which roles play, registers, densities) and role thresholds. |
 | `arrangement_suggest_improvements` |  |  | Concrete improvement suggestions for the arrangement. |
 
-## arranger
-
-| Operation | Direct | REAPER | Summary |
-|---|---|---|---|
-| `arranger_edit_reaper` | ✔ | mutates | Edit parts with all their content in REAPER: edit=duplicate|move|delete|reorder; part='C' or 'C Theme'; to=part or 'end'; order=['A','C','B','D'] for reorder. Constant tempo only; items re-coloured by part afterwards. |
-| `arranger_list_reaper` |  |  | List the arranger parts (regions) and the chain in the current REAPER project. |
-| `arranger_set_chain_reaper` |  | mutates | Set Arranger Chain 1 (play order with repeats): chain=[{part:1,count:1},{id:<region>,count:2}]; rewrites the SWS Region Playlist when the project is saved. |
-| `arranger_setup_in_reaper` | ✔ | mutates | Create the REAPER Arranger analog: coloured part regions (A Intro, B ...), Arranger Chain 1 as an SWS Region Playlist (verified by save/reload), and colours for tracks, items (by part) and mixer strips. |
-| `arranger_write_sws_playlist` |  | mutates | Write Arranger Chain 1 into the SWS Region Playlist of the saved RMIM project and verify it by save/reload. |
-| `reaper_colorize` |  | mutates | Colour REAPER tracks (also mixer strips) by role and items by arranger part. |
-| `sws_info` |  |  | SWS info: version and the exact names of Region Playlist actions found in this REAPER (nothing guessed). |
-| `sws_region_playlist_action` |  | mutates | Run one SWS Region Playlist action by its exact name from sws_info (e.g. open the Region Playlist window). |
-
 ## audio
 
-| Operation | Direct | REAPER | Summary |
+| Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|
 | `audio_analyze` | ✔ |  | Full measurement of an audio file (loudness, true peak, dynamics, spectrum, MFCC, chroma, HPSS, onsets, stereo, clipping, DC). |
 | `audio_analyze_dynamics` |  |  | Dynamics: LUFS-I/short-term/momentary, LRA, RMS, peak, true peak, crest, dynamic range. |
@@ -37,29 +24,27 @@ Total operations: **225**, direct tools: **76 + 3 discovery tools**.
 | `audio_analyze_stereo` |  |  | Stereo: correlation, balance, side/mid, mono compatibility. |
 | `audio_compare` |  |  | Compare two renders (before/after or A/B): loudness, peak, spectrum bands, MFCC timbre distance, correlation. |
 | `audio_detect_masking` |  |  | Spectral masking between two renders (per band overlap and dominance). |
-| `audio_render` | ✔ | mutates | Render tracks (stems of selected tracks, or master) to WAV 32-bit float; render settings and selection are restored. |
+| `audio_encode_mp3` |  |  | Make an MP3 of an exported WAV for listening elsewhere; the file is read back. |
 
 ## automation
 
-| Operation | Direct | REAPER | Summary |
+| Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|
-| `automation_analyze` |  | reads | Read real envelopes of a REAPER track. |
-| `automation_apply` |  | mutates | Write a lane to REAPER (volume/pan/bound plugin param) and verify the real envelope points. |
-| `automation_bind` |  | reads | Bind a semantic lane (e.g. filter_cutoff) to a real plugin parameter found by scan (never invented). |
+| `automation_bind` |  | reads | Bind a planned lane (e.g. filter_cutoff) to a parameter that the plug-in in Cubase really has. cubase_track and slot: where the plug-in is. |
 | `automation_create` | ✔ |  | Create an automation lane in the IR (volume, pan, plugin param) with musical curve shapes (linear, s-curve, exponential, LFO, tempo-synced, slow evolution). |
 | `automation_generate_evolution` |  |  | Slow evolving modulation across a block for a track (macro/filter/width). |
 | `automation_generate_transition` |  |  | Transition automation between two blocks (filter/reverb/volume). |
-| `automation_verify` |  | reads | Verify IR lanes against REAPER envelopes for a track. |
+| `automation_steps` |  |  | The planned automation of a track as a table to draw in Cubase: lane, bar, beat, value in percent, shape of the curve. Nocturne does not write automation into Cubase. |
 
 ## bassline
 
-| Operation | Direct | REAPER | Summary |
+| Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|
 | `bassline_generate` | ✔ |  | Bass part from chords (pedal, root, root_fifth, ostinato, arpeggiated, berlin_sequence, synthwave, modal_walk, drone). |
 
 ## composition
 
-| Operation | Direct | REAPER | Summary |
+| Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|
 | `composition_analyze` |  |  | Analyse material (notes or current block): modes with confidence, phrases, motifs, contour. |
 | `composition_create_block` |  |  | Create a CompositionBlock (section/phrase/motif) with tonal centre, mode, function and intensity. |
@@ -72,7 +57,7 @@ Total operations: **225**, direct tools: **76 + 3 discovery tools**.
 
 ## counterpoint
 
-| Operation | Direct | REAPER | Summary |
+| Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|
 | `counterpoint_check` |  |  | Check two lines: motion types, parallels, crossings, strong-beat dissonance, rhythmic independence. |
 | `counterpoint_generate` | ✔ |  | Generate counterpoint variants (roles: atmospheric_slow, active, ostinato, pedal, imitation, canon, rhythmic_independent). |
@@ -80,58 +65,70 @@ Total operations: **225**, direct tools: **76 + 3 discovery tools**.
 
 ## cubase
 
-| Operation | Direct | REAPER | Summary |
+| Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|
+| `cubase_capture_mixer` |  | reads | Note down instruments, inserts and faders of the open Cubase project in the project memory; cubase_export_project puts them into its package. |
 | `cubase_check_dependencies` |  |  | Run the Import Assistant checks (integrity, plugins, libraries) on an export folder. |
-| `cubase_compare_projects` |  |  | Compare a MIDI file exported back from Cubase with the RMIM project (note-exact per track name). |
+| `cubase_compare_projects` |  |  | Compare a MIDI file exported back from Cubase with the Nocturne project (note-exact per track name). |
 | `cubase_export_arrangement` |  |  | Export arrangement maps (sections, markers, transitions, track structure). |
 | `cubase_export_articulations` |  |  | Export articulation tables for Expression Maps. |
 | `cubase_export_automation` |  |  | Export automation (JSON/CSV, CC only for confirmed mappings). |
-| `cubase_export_changes` | ✔ |  | Hand the refined project back to Cubase: a MIDI file with only the changed and new tracks (named 'Lead (RMIM 1)', no tempo or markers), to be imported into the open project next to the originals, plus step-by-step instructions. Nothing in Cubase is overwritten. |
+| `cubase_export_changes` | ✔ |  | Hand the refined project back to Cubase: a MIDI file with only the changed and new tracks (named 'Lead (Nocturne 1)', no tempo or markers), to be imported into the open project next to the originals, plus step-by-step instructions. Nothing in Cubase is overwritten. |
 | `cubase_export_harmony` |  |  | Export harmony (guide MIDI, chord/scale/modulation maps, Scaler blocks). |
 | `cubase_export_incremental` |  |  | INCREMENTAL export against a previous manifest: only changed objects, new versions, diff report; never overwrites Cubase edits. |
 | `cubase_export_midi` |  |  | Export only MIDI (COMPOSITION_ONLY). |
 | `cubase_export_presets` |  |  | Export plugin descriptors/presets and timbre profiles (SOUND_DESIGN). |
-| `cubase_export_project` | ✔ |  | Export the project for Cubase 16 Pro (default EDITABLE_PRODUCTION) and verify the package (EXPORT_VERIFIED). |
+| `cubase_export_project` | ✔ |  | Export the project as a package for a new Cubase 16 Pro project (default EDITABLE_PRODUCTION) and verify the package (EXPORT_VERIFIED). |
 | `cubase_export_selected_regions` |  |  | SELECTED_REGIONS export (blocks by name). |
 | `cubase_export_selected_tracks` |  |  | SELECTED_TRACKS export. |
-| `cubase_export_stems` |  | mutates | Render and export stems (dry/wet/group/FX) — pass rendered files, or let RMIM render per track first. |
+| `cubase_export_stems` |  |  | Put audio exported from Cubase into a package (MIXING_STEMS): folder = one export with 'Multiple'. Files are matched to project tracks by name. |
 | `cubase_export_tempo_map` |  |  | Tempo map as SMF conductor + JSON (ramps approximated with measured error). |
 | `cubase_generate_import_report` |  |  | Regenerate the human-readable import report for an export folder. |
 | `cubase_list_changes` |  |  | What differs from the last file received from Cubase: changed and new tracks with bar numbers. |
 | `cubase_live_apply` | ✔ |  | Write the changed tracks into the project OPEN in Cubase. Without confirm=true only the plan: tracks, bars, seconds. Show it to the user and get a yes first. Cubase records the new bars in real time (hands off meanwhile), the previous part stays as a track version, every note is read back and compared, a mismatch is undone. New tracks must be added in Cubase by the user first (same name). The .cpr is not saved. |
-| `cubase_live_open` | ✔ |  | Work on the project that is OPEN in Cubase, no manual export: reads its notes, controllers, tempo and markers. project_path is the .cpr file (tells the folder; the file itself is not touched). The first call makes an RMIM project, later calls take over what was edited in Cubase. Then edit with midi_read_track / midi_write_track or generators and write back with cubase_live_apply. Muted tracks are not readable. |
+| `cubase_live_open` | ✔ |  | Work on the project that is OPEN in Cubase, no manual export: reads its notes, controllers, tempo and markers. project_path is the .cpr file (tells the folder; the file itself is not touched). The first call makes a Nocturne project, later calls take over what was edited in Cubase. Then edit with midi_read_track / midi_write_track or generators and write back with cubase_live_apply. Muted tracks are not readable. |
 | `cubase_live_status` |  |  | Is Cubase reachable, and what is in the project open right now: tracks with mute/solo/record state, tempo, position. Reads only. |
-| `cubase_open_project` | ✔ |  | Open a Cubase project for refinement: reads a MIDI file or DAWproject exported from Cubase (.cpr cannot be read), makes an RMIM project of it (tracks, tempo, sections from markers, detected scales and chords) and remembers the original. Sections can be given: [{name, bar, bars}]. Then edit with midi_read_track / midi_write_track or any generator, and return the result with cubase_export_changes. |
+| `cubase_open_project` | ✔ |  | Open a Cubase project for refinement: reads a MIDI file or DAWproject exported from Cubase (.cpr cannot be read), makes a Nocturne project of it (tracks, tempo, sections from markers, detected scales and chords) and remembers the original. Sections can be given: [{name, bar, bars}]. Then edit with midi_read_track / midi_write_track or any generator, and return the result with cubase_export_changes. |
+| `cubase_pattern_bass` |  |  | Compose a bass under voices that are already there, and plan it as patterns for the Melodic Pattern Sequencer. Per chord one low tone that makes no second, seventh or tritone with drone, melody, counterpoints and sequence and no muddy third with other low notes. grooves = {part or bars: hold | half | pulse | drive}: a part by letter or name, bars as '13-16' (they win); what is left out stays silent. export_id = an export of scaler_export_to_cubase; under = plan_ids of other patterns (e.g. the sequence) to respect. 4/4, 4-bar thinking. PLAN_ONLY. |
+| `cubase_pattern_check` |  |  | Prove that the patterns of a plan are placed in the project OPEN in Cubase: Cubase writes its own MIDI file, every pattern is compared note by note (pitch, start, length, velocity). Tells apart a missing pattern, a transposition by the root note and notes moved by a wrong scale. Reads only; the track must not be muted. project_path = the .cpr file. |
+| `cubase_pattern_enter` |  |  | Play the notes of one planned pattern into the Pattern Editor that is OPEN in Cubase, step by step over MIDI. Before it by hand: the empty pattern with the planned number of steps, resolution, root and scale is on screen, Step Input and 'Record Note On Velocity' are on, the cursor is on the first step to fill. Without confirm only what would be sent. The bridge cannot see the editor: look at it, then place the pattern and prove it with cubase_pattern_check. |
+| `cubase_pattern_plan` |  |  | Plan a one-voice part (sequence, bass, arpeggio) as pattern events for Cubase's Melodic Pattern Sequencer: one pattern per chord, cut at the Arranger parts, with steps, resolution, velocities, gates, ties, and root and scale from the Chord Track. Notes: given (beats, 0 = bar 1) or a MIDI file. Chords, parts and scales: from an export of scaler_export_to_cubase, or chords = [{bar, bars, chord}], parts = [{name, from_bar, to_bar}], scales = [{from_bar, to_bar, root, scale}]. octave moves the whole part. Cubase is not touched: PLAN_ONLY. |
+| `cubase_pattern_sound` |  |  | Measure what the instrument makes of a planned part, on the exported audio of this ONE track (Cubase: Export Audio Mixdown, Multiple): in which octave it really sounds compared with the written notes, how much energy lies below 60 Hz and above 250 Hz (boomy or clear), how far long notes fade. Notes and meters show none of this. from_bar = the bar where the export begins; constant tempo. Reads files only. |
 | `cubase_plan_export` |  |  | Plan an export (what goes into the package for a mode). |
 | `cubase_prepare_import` |  |  | Prepare import (= dependency check + checklist). |
 | `cubase_restore_project` |  |  | Restore in Cubase: returns the ordered checklist; fully automatic restoration is not available (no verified Cubase API path). |
 | `cubase_revert_track` |  |  | Put a track back to the version last received from Cubase. |
-| `cubase_scan_capabilities` | ✔ |  | What the Cubase export can and cannot transfer (formats, verified status). |
-| `cubase_update_project` | ✔ |  | Take over edits made in Cubase: reads a new export (.mid or .dawproject) of the current project and merges it track by track. A track changed on both sides is a conflict: on_conflict=report keeps RMIM's version and lists it, cubase takes Cubase's, rmim keeps RMIM's. |
+| `cubase_scan_capabilities` | ✔ |  | What Nocturne can and cannot do with Cubase 16 (each with its proof). |
+| `cubase_update_project` | ✔ |  | Take over edits made in Cubase: reads a new export (.mid or .dawproject) of the current project and merges it track by track. A track changed on both sides is a conflict: on_conflict=report keeps Nocturne's version and lists it, cubase takes Cubase's, nocturne keeps Nocturne's. |
 | `cubase_verify_export` |  |  | Re-verify an export package (checksums, MIDI round-trip, tempo/meter/markers, DAWproject XSD, stems). |
 
 ## drums
 
-| Operation | Direct | REAPER | Summary |
+| Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|
-| `ezdrummer_midi` | ✔ |  | Create an editable SMF test or groove. Default GM numbers are unverified audition candidates. No DAW changes. |
-| `ezdrummer_probe` | ✔ | mutates | Profile a confirmed EZdrummer 3 kit via isolated hits on an empty REAPER track. Bind rhythm to the measured palette. |
-| `ezdrummer_scan` | ✔ | reads | Find EZdrummer VST3 instruments via live REAPER inventory. Never auto-load or assume a kit. |
+| `ezdrummer_midi` | ✔ |  | Make an editable MIDI file: a test of single hits (kind=test, for ezdrummer_probe) or a groove. The default notes are General MIDI guesses. bpm = tempo of the Cubase project. Nothing changes in Cubase. |
+| `ezdrummer_probe` | ✔ |  | Measure the exported audio of an ezdrummer_midi test and bind the kit to the role rhythm of the current project. Needs the confirmed kit name and the source of the note names. notes = corrected names after listening (the same keys as in the test). |
+| `ezdrummer_scan` | ✔ | reads | Is EZdrummer installed in Cubase? Searches its plug-in list. Never loads or assumes a kit. |
 
 ## guitar
 
-| Operation | Direct | REAPER | Summary |
+| Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|
-| `gie_analyze_wav` |  |  | Measure PCM WAV within workspace/gie. |
-| `gie_capabilities` | ✔ |  | Integrated GIE capabilities and mapping templates. No hardware detection. |
-| `gie_generate` | ✔ |  | Generate GIE MIDI, articulation CSV and Cubase expression guides. Paths under workspace/gie. Preview by default. |
-| `gie_studio_maps` | ✔ |  | Return observed Hydra and Odin II Swift and B keyswitch diagnostic maps. Audio validation is pending. |
-| `gie_verify_package` | ✔ |  | Verify GIE output hashes, not DAW playback. |
+| `gie_analyze_wav` |  |  | Peak, level, clipping and first onset of a PCM WAV in workspace/gie. |
+| `gie_capabilities` | ✔ |  | Guitar engine (GIE): genres, tunings, known instruments, what it needs. It writes playable riffs, counterpoint, tapping solos and drums as MIDI. |
+| `gie_generate` | ✔ |  | Generate a guitar package: MIDI per track, with key switches and as clean MIDI for a Cubase Expression Map, tables of the articulations. Paths under workspace/gie. Preview unless confirmed. bpm in the config = tempo of the Cubase project. Next: gie_to_project. |
+| `gie_measure_articulations` |  |  | Measure the exported audio of gie_test_articulations: does each articulation sound, on which pitch, how long and how bright, and does it differ from 'picked'? A switch that changes nothing is reported. A difference proves the switch does something, not that the name is right: listen. |
+| `gie_studio_maps` | ✔ |  | Key switch maps of Hydra and Odin II as observed in their windows. They count as unproved until gie_measure_articulations was run on the exported audio. |
+| `gie_test_articulations` |  |  | Make a MIDI test that plays every articulation of a guitar library on a few notes (instrument = hydra | odin2 | odin2_keys, or your own map {articulation: rule}). The user puts it on the track and exports the audio, gie_measure_articulations then shows which switches really do something. bpm = tempo of the Cubase project. |
+| `gie_to_project` | ✔ |  | Put the tracks of a guitar package into the current project from at_bar on. route=keyswitches: MIDI with key switches and controllers; route=expression_map: clean MIDI, the articulations are set in the Key Editor from the tables (never both on one track, or switches come twice). tracks = {package track: project track} (default: guitars and drums, same names). Existing notes there stop it unless replace=true. Then cubase_live_apply writes them into the project open in Cubase and compares every note. |
+| `gie_verify_package` | ✔ |  | Check the files of a guitar package against their hashes. Says nothing about playback. |
+| `guitar_process_audio` |  |  | Send a dry guitar recording (DI, exported from Cubase) through amp, cabinet, EQ and chorus into a new WAV. tone = clean | crunch | high_gain, changes = single values, stages = part of [amp, cab, eq, chorus]. The source file stays. |
+| `guitar_render` |  |  | Render a guitar part to audio without a plug-in, as a sketch: plucked strings, then amp, cabinet, EQ and chorus. Source: a track of the current project, or package_dir (all guitar tracks of a package, with palm mutes and harmonics). tone = clean | crunch | high_gain, changes = single values. Writes dry and processed WAV files from bar 1 for an audio track in Cubase. |
+| `guitar_tone_plan` |  |  | How to build the guitar sound with inserts in Cubase: amp, cabinet, EQ, chorus, room with starting values. search=true also lists matching plug-ins installed in Cubase, third party first. Load and set them with plugin_load and plugin_set_parameters. |
 
 ## harmony
 
-| Operation | Direct | REAPER | Summary |
+| Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|
 | `harmony_analyze` |  |  | Identify chords in polyphonic notes (per onset window) with roman numerals and functions. |
 | `harmony_analyze_voice_leading` |  |  | Voice-leading analysis of voicings (parallels, crossings, leaps, motion, common tones). |
@@ -144,14 +141,13 @@ Total operations: **225**, direct tools: **76 + 3 discovery tools**.
 
 ## mastering
 
-| Operation | Direct | REAPER | Summary |
+| Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|
 | `mastering_analyze` | ✔ |  | Master analysis: loudness, LRA, true peak, tonal balance, stereo, clipping. |
-| `mastering_create_preview` |  |  | Disabled by DMPS. Mastering belongs in Cubase. |
 
 ## melody
 
-| Operation | Direct | REAPER | Summary |
+| Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|
 | `melody_develop_motif` | ✔ |  | Develop a motif: inversion, retrograde, augmentation, diminution, sequence, interval expand/contract, rhythmic transforms, extension, truncation, question-answer. |
 | `melody_generate` | ✔ |  | Generate a phrase-planned motivic melody (seeded, register/chord/timbre aware). |
@@ -159,7 +155,7 @@ Total operations: **225**, direct tools: **76 + 3 discovery tools**.
 
 ## memory
 
-| Operation | Direct | REAPER | Summary |
+| Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|
 | `memory_context` |  |  | Full musical context of the current project for a newly connected client. |
 | `memory_recall` | ✔ |  | Recall project memory (by kind/key); include_history shows superseded decisions. |
@@ -167,92 +163,77 @@ Total operations: **225**, direct tools: **76 + 3 discovery tools**.
 
 ## midi
 
-| Operation | Direct | REAPER | Summary |
+| Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|
 | `midi_analyze` |  |  | Analyse MIDI (notes or .mid file): modes, phrases, motifs, chords. |
 | `midi_edit` |  |  | Edit notes: transpose, diatonic shift, velocity scale/offset, length scale, legato. |
-| `midi_enable_input_quantization` |  | mutates | Live input quantization: blocked (it needs a JSFX). Record, then use midi_quantize. |
-| `midi_enable_scale_lock` |  | mutates | Live scale lock: blocked (it needs a JSFX). Record chromatic, then use midi_map_to_mode. |
-| `midi_enable_white_keys_mode` |  | mutates | Live White Keys Mode: blocked (it needs a JSFX). Record chromatic, then use midi_map_to_mode(map_mode='white_keys'). |
 | `midi_export` |  |  | Export the current project (or selected tracks) as SMF type 1. |
-| `midi_list_devices` |  | reads | List MIDI input/output devices as REAPER sees them. |
 | `midi_map_to_mode` |  |  | Map notes into a mode (white-keys mapping / scale lock) offline, after recording. |
-| `midi_prepare_input` |  | mutates | Prepare MIDI recording on a track: input device, arm, monitoring, chromatic only, no JSFX. |
-| `midi_quantize` | ✔ |  | Quantize notes (grid incl. triplets/dotted, strength, swing, window, groove, duration quantize); on a REAPER track if track_guid is given. |
+| `midi_quantize` | ✔ |  | Quantize notes (grid incl. triplets/dotted, strength, swing, window, groove, duration quantize). With track instead of notes: the notes of a project track; write=true puts the result back there (a backup is kept). |
 | `midi_read_track` | ✔ |  | Read the notes of a project track (times in project beats, 0 = bar 1), for a section or a beat range. |
-| `midi_record` |  | mutates | Start recording (transport record). Stop with midi_stop_recording. |
-| `midi_stop_recording` |  | mutates | Stop recording and read back what was recorded on the track. |
 | `midi_write_track` | ✔ |  | Write notes into a project track. mode=replace swaps the notes that start in the range (section, or start/end beats, or the whole track), merge adds to them; controllers stay. relative=true: note times count from the start of the range (output of the generators). create=true makes a new track with the given role. A backup of the project is written first. |
 
 ## mixing
 
-| Operation | Direct | REAPER | Summary |
+| Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|
 | `mixing_analyze` | ✔ |  | Analyse rendered stems: loudness per role, spectrum, stereo, pairwise masking. |
-| `mixing_apply` |  | mutates | Apply gain moves of a mix plan to REAPER tracks (track volume) and verify by reading back. |
+| `mixing_apply` |  | changes | Move faders in the open Cubase project and read them back: moves = [{track, db}] (level) or [{track, by_db}] (change). Not while it plays. Without confirm only the plan. A fader with volume automation is moved back by Cubase on playback. |
+| `mixing_check_movement` |  |  | Does a pad or drone really move while a chord is held? Measures on the exported audio of ONE track how far its spectrum travels inside each span (0 = stands still). spans = [{from_bar, to_bar}] of held chords; default: the chords of the current project. |
+| `mixing_check_stems` | ✔ |  | Check an export of all tracks from Cubase: tracks that cancel each other in the lows (30-130 Hz), stereo per band, silent tracks, loudness and dynamics of the main output per section (squashed or alive), silences and clicks. folder = one export with 'Multiple' (WAV); from_bar = the bar where it begins; sections = [{name, from_bar, to_bar}], default: those of the current project. Reads files only. |
 | `mixing_compare` |  |  | Compare two mix renders (before/after). |
 | `mixing_create_plan` |  |  | Mix plan: gain staging by role, EQ cuts where masking is measured, phase checks (style-aware, no generic presets). |
 
 ## palette
 
-| Operation | Direct | REAPER | Summary |
+| Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|
-| `palette_probe` | ✔ | mutates | Measure one role on a dedicated empty instrument track and save its state. No existing MIDI items allowed. |
-| `palette_status` | ✔ |  | Compare measured role spectra and current live patches. Overlap is a review indicator, not a listening test. |
+| `palette_status` | ✔ |  | Are the measured sounds of all roles still valid, and which of them fill the same range? Overlap is a hint to listen, not a verdict. check_cubase=true also compares the plug-in settings in Cubase with those at the measurement. |
 
 ## plugin
 
-| Operation | Direct | REAPER | Summary |
+| Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|
-| `plugin_get_parameters` |  | reads | Real parameter scan (names, normalized + display values, steps/toggles, VST3 param idents) of a loaded plugin. |
-| `plugin_list_presets` |  | reads | List presets: REAPER-enumerable programs and .vstpreset files found on disk. |
-| `plugin_load` |  | mutates | Load a plugin on a track (by name as in REAPER's FX browser) and return its GUID. |
-| `plugin_load_preset` |  | mutates | Load a preset by REAPER name/index or by .vstpreset file path; reads back the active preset name. |
-| `plugin_restore_state` |  | mutates | Restore a saved parameter snapshot and verify every value. |
-| `plugin_save_state` |  | reads | Save the plugin state (REAPER FX chunk, clearly labelled as NOT a VST3 preset) + parameter snapshot into project memory. |
-| `plugin_scan` | ✔ | reads | Inventory of installed plugins as REAPER reports them (format, vendor, ident, adapter). |
-| `plugin_scan_capabilities` | ✔ | reads | Capability profile from real scans: semantic parameter map, presets (REAPER programs + .vstpreset files), adapter limits. |
-| `plugin_set_parameters` |  | mutates | Set parameters (normalized) and verify by reading them back (STATE_VERIFIED). |
-
-## production
-
-| Operation | Direct | REAPER | Summary |
-|---|---|---|---|
-| `palette_write` | ✔ | mutates | Write the measured composition to the same empty REAPER palette tracks after snapshot. Requires a saved dedicated RPP, matching tempo and no previous items. |
-| `production_capture` | ✔ | reads | Read live FX order, parameters, bypass, raw envelopes and levels for bound project tracks, for editable transfer. |
+| `plugin_get_parameters` |  | reads | Real parameters of a loaded plug-in in Cubase: index, name, normalized value, what is displayed. slot 0 = instrument, 1.. = inserts; text filters names. Some plug-ins (Acustica Audio) show them only after their window was opened once. |
+| `plugin_list_presets` |  |  | List .vstpreset files on disk for a plug-in, ranked by the words of a timbre kind when one is given. Loading one is a click in the header of the plug-in window. |
+| `plugin_load` |  | changes | Load a plug-in into a slot of a track in the open Cubase project, by its exact name from plugin_scan. An occupied slot is left alone unless replace=true (its settings are lost then). Without confirm only what would be done. The project is not saved. |
+| `plugin_restore_state` |  | changes | Put back parameter values saved by plugin_save_state or by plugin_set_parameters (undo_label), read back afterwards. Only values that differ are set. Without confirm only the list. |
+| `plugin_save_state` |  | reads | Save the parameter values of a plug-in in Cubase under a label. This is a list of parameters, not a VST3 preset: samples and internal settings are not in it. |
+| `plugin_scan` | ✔ | reads | Plug-ins installed in Cubase, from its own list: name, vendor, category, uid. query searches name, vendor and category; kind = instrument | effect. track: any track with such a slot (default: the selected one). Reads only. |
+| `plugin_scan_capabilities` | ✔ | reads | Capability profile from a real scan in Cubase: which parameters look like cutoff, attack, release, macro..., .vstpreset files on disk, known limits of the plug-in. |
+| `plugin_set_parameters` |  | changes | Set parameters of a plug-in in Cubase and read them back. values = [{index, normalized 0..1}] or [{index, display: '250 Hz'}]; index from plugin_get_parameters. plugin = its expected name, a guard against the wrong slot. The values before are saved under undo_label (plugin_restore_state). Without confirm only the plan. |
+| `plugin_slots` | ✔ | reads | Instrument, inserts, fader, pan and mute of tracks in the open Cubase project. Slot 0 = instrument, 1.. = inserts. Selects the tracks one after another, changes nothing. |
 
 ## project
 
-| Operation | Direct | REAPER | Summary |
+| Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|
+| `nocturne_version` | ✔ |  | Read running Nocturne code and installed distribution versions without contacting Cubase. |
 | `project_analyze` | ✔ |  | Analyse the current project: form/dramaturgy, harmony, counterpoint quality, repetition. |
-| `project_create` | ✔ |  | Create a new RMIM project (IR + memory). Optionally opens a fresh REAPER tab and writes tempo/meter. |
-| `project_get_capabilities` | ✔ |  | What this installation can really do right now (verified vs. not). |
-| `project_get_state` | ✔ |  | Current project state: IR summary and (if connected) the REAPER project's real state. |
-| `project_list` |  |  | List stored RMIM projects. |
+| `project_create` | ✔ |  | Create a new Nocturne project (notes, form, memory). Cubase is not touched. |
+| `project_get_capabilities` | ✔ |  | What this installation can really do right now (verified vs. not). check_cubase=true also asks the open Cubase. |
+| `project_get_state` | ✔ |  | Current project state: summary of the Nocturne project and, on request, what is open in Cubase right now. |
+| `project_list` |  |  | List stored Nocturne projects. |
 | `project_load` | ✔ |  | Load a stored project by id or title and make it current (memory context included). |
-| `project_push_to_reaper` | ✔ | mutates | Push the IR (tracks, clips, tempo, regions, volume automation) into REAPER and verify by reading notes back. new_tab=False updates the tracks of the previous push in the active tab (no copies; other tracks, FX, names and colours stay). Stops with USER_EDITED if RMIM clips were changed in REAPER, unless overwrite_edited=true. expected_rpp guards against the wrong tab. See `audibility` for silent tracks. |
-| `project_restore` |  |  | Restore the IR from a stored snapshot/variant id (REAPER .rpp snapshots are restored by opening the backup file). |
-| `project_save` |  |  | Persist the IR project + memory; optionally save the REAPER project (gated by reaper-daemon allow_project_save). |
-| `project_snapshot` |  | reads | Snapshot: write a copy of the REAPER project (.rpp) + IR version into backups. |
-| `rmim_version` | ✔ |  | Read running RMIM code and installed distribution versions without contacting REAPER. |
+| `project_restore` |  |  | Restore the Nocturne project from a stored snapshot id. The present state is kept as a snapshot first. |
+| `project_save` |  |  | Store the Nocturne project and its memory. The .cpr is saved by the user in Cubase (Ctrl+S). |
+| `project_snapshot` |  |  | Snapshot of the Nocturne project (not of the .cpr); restore it with project_restore. |
 
 ## reference
 
-| Operation | Direct | REAPER | Summary |
+| Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|
 | `reference_analyze` | ✔ |  | Analyse a reference: tempo, key/mode hypotheses, sections, dynamics, spectrum, space, tension (all with confidence). |
 | `reference_analyze_structure` |  |  | Structure only: section boundaries and form labels with confidence. |
 | `reference_compare_project` |  |  | Compare a project render with a reference (loudness, spectrum, stereo, dynamics). |
 | `reference_extract_style_profile` | ✔ |  | Build a ReferenceStyleProfile from one or more references (principles only, never notes). |
 | `reference_generate_composition_plan` |  |  | Turn a ReferenceStyleProfile into a composition plan (style blend, tempo, modes, section plan). |
-| `reference_import` |  |  | Import a local reference file (audio/MIDI/RPP) into the workspace (links/streams: only with permitted local copies). |
+| `reference_import` |  |  | Import a local reference file (audio/MIDI) into the workspace (links/streams: only with permitted local copies). |
 
 ## rhythm
 
-| Operation | Direct | REAPER | Summary |
+| Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|
-| `rhythm_analyze_drum_mapping` |  | reads | Discover the real note map of a loaded drum instrument (reaper-daemon discover_drum_map) and store it. |
 | `rhythm_create_variation` |  |  | Variation of a drum part: density change, accent shift, ghost notes, humanize. |
 | `rhythm_generate` | ✔ |  | Rhythm part (ritual, four_floor, halftime, cinematic, march, sequencer, polyrhythm, euclidean, sparse) with swing, humanize, ghost notes, fills. |
 | `rhythm_generate_fill` |  |  | Fill-in for transitions. |
@@ -260,19 +241,17 @@ Total operations: **225**, direct tools: **76 + 3 discovery tools**.
 
 ## scaler
 
-| Operation | Direct | REAPER | Summary |
+| Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|
 | `scaler_analyze` |  |  | Analyse harmony and voices: tonal centres along the piece, chords with functions, tension, voice leading, independence. source = 'scaler' (read now) or a plan_id. |
 | `scaler_apply_arrangement` |  |  | Write a plan into Scaler: harmony to the Main Track, each voice to its own User Track, then read back and compare every note. Without confirm it only shows what would happen. |
 | `scaler_apply_modulation` |  |  | Write the chosen modulation into Scaler. Appended to the current harmony when it was planned with continue_from_scaler; replaces nothing without replace_existing. |
 | `scaler_capabilities` |  |  | Scaler Capability Matrix: what was really proved, reading and writing apart, for the connected host. |
-| `scaler_capture_midi` |  | reads | Capture MIDI produced by Scaler: read the recorded/rendered MIDI on the target track and store it as an editable IR clip. |
 | `scaler_check_balance` |  |  | Listen: exports the audio of Scaler track by track and measures whether the melody and every other voice are heard, whether a sound only strikes or throbs, and whether the mix may clip. Suggests sounds or faders for scaler_set_sounds. Uses Solo and Mute for a moment and puts them back; about 13 seconds per track, Scaler's window stays in front. tracks = only these against the rest. Runs by itself after a verified write or change of sounds (check_sound=false skips it). |
 | `scaler_check_in_cubase` |  |  | Prove that an export of scaler_export_to_cubase is in the project OPEN in Cubase: Cubase writes its own MIDI file, every voice is compared with its track note by note. Reads only. project_path = the .cpr file. Muted tracks and muted events are not readable. Chord Track and Arranger Track cannot be read by any interface of Cubase: look at them. |
 | `scaler_clear_sketch` |  |  | Empty the Sketch lanes that SIE wrote and nobody changed since; every other lane stays. Lanes are not part of a version, so scaler_rollback leaves them alone. |
-| `scaler_compose` | ✔ |  | Compose from a Russian or English prompt, or from a structured task: tonal map, harmony in 3 variants, modulations, independent voices, quality scores. Returns a plan; with confirm=true it is also written into the connected Scaler and verified by readback. timbre_profiles = measured TimbreProfiles by role; those of the open RMIM project are used by themselves. |
-| `scaler_configure_routing` |  | mutates | Create a Scaler track with MIDI routing: source track -> Scaler (MIDI send) and Scaler MIDI out -> target instrument track. |
-| `scaler_connect` |  |  | Connect to an ALREADY OPEN Scaler 3 (plug-in window in Cubase 16, or standalone). Reads only. SCALER_FIRST works inside Scaler, SCALER_ASSISTED prepares and checks while the user acts, RMIM_FIRST only plans. Allowed while Cubase is open; the CUBASE_LOCK of REAPER workflows is not affected. |
+| `scaler_compose` | ✔ |  | Compose from a Russian or English prompt, or from a structured task: tonal map, harmony in 3 variants, modulations, independent voices, quality scores. Returns a plan; with confirm=true it is also written into the connected Scaler and verified by readback. timbre_profiles = measured TimbreProfiles by role; those of the open Nocturne project are used by themselves. |
+| `scaler_connect` |  |  | Connect to an ALREADY OPEN Scaler 3 (plug-in window in Cubase 16, or standalone). Reads only. SCALER_FIRST works inside Scaler, SCALER_ASSISTED prepares and checks while the user acts, NOCTURNE_FIRST only plans. Cubase stays open. |
 | `scaler_create_sketch` |  |  | Put alternatives into separate EMPTY Sketch lanes (8 chords each); Main Track and filled lanes are never touched. |
 | `scaler_create_track` |  |  | Create one new User Track with exact notes (given, or one role of a plan). |
 | `scaler_disconnect` |  |  | End the Scaler session. Scaler and Cubase stay open; versions, backups and plans are kept in the workspace. |
@@ -295,10 +274,8 @@ Total operations: **225**, direct tools: **76 + 3 discovery tools**.
 | `scaler_preview_modulation` |  |  | One variant of a planned modulation in full: chords, voicings, MIDI file. Nothing is written to Scaler. |
 | `scaler_readback` |  |  | Read Scaler again and compare with a version or a plan. |
 | `scaler_reharmonize` |  |  | New harmony for a range of bars (or all); the other bars stay exactly as they are and the voices connect smoothly. |
-| `scaler_rollback` |  |  | Go back to an earlier version of Scaler's content and prove it by a new export. The current content is kept as a version too. session = an earlier session folder, after a restart of RMIM. |
+| `scaler_rollback` |  |  | Go back to an earlier version of Scaler's content and prove it by a new export. The current content is kept as a version too. session = an earlier session folder, after a restart of Nocturne. |
 | `scaler_route_midi` |  |  | MIDI ports for writing exact voices into Scaler and what has to be set in Cubase or in the standalone. Changes nothing. |
-| `scaler_save_state` |  | reads | Save Scaler's state (REAPER FX chunk + params) to project memory. |
-| `scaler_scan_capabilities` |  |  | What RMIM can verifiably do with Scaler on this machine. |
 | `scaler_set_sounds` |  |  | Sounds, volume and stereo position of Scaler's tracks. Without arguments: what is set now and which internal sounds exist. sounds = {track: internal sound}, volumes_db = {track: -96..12}, pans = {track: -100..100}. Without confirm only the plan. Notes are not touched; sounds are not part of a version, so 'before' in the answer is the way back. |
 | `scaler_status` |  |  | Connection, open Scaler instances, known versions and plans. |
 | `scaler_suggest_chords` |  |  | Suggest what may follow the given chords (or the current Main Track), with reasons. |
@@ -307,7 +284,7 @@ Total operations: **225**, direct tools: **76 + 3 discovery tools**.
 
 ## sequencer
 
-| Operation | Direct | REAPER | Summary |
+| Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|
 | `arpeggio_generate` |  |  | Arpeggiator over chords (up/down/updown/random/order, octaves, gate, ratchets, accents). |
 | `rhythm_euclidean` |  |  | Euclidean rhythm pattern (pulses over steps with rotation). |
@@ -316,59 +293,44 @@ Total operations: **225**, direct tools: **76 + 3 discovery tools**.
 
 ## sound_design
 
-| Operation | Direct | REAPER | Summary |
+| Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|
-| `sound_design_analyze_timbre` | ✔ | mutates | Render a timbre test on a track (instrument already loaded) and build a TimbreProfile from the real audio. |
-| `sound_design_audition_presets` | ✔ | mutates | PRESET_FIRST audition: load each candidate preset, render, profile, score against the spec, pick the best. |
-| `sound_design_create_patch` |  | mutates | Create a patch (PRESET_FIRST or CUSTOM_SYNTHESIS) — dispatches to audition/refine. |
 | `sound_design_create_plan` | ✔ |  | Create a timbre plan (spec with measurable targets) for a role and timbre type. |
-| `sound_design_find_presets` |  |  | Find candidate presets by keywords from the timbre spec among .vstpreset files / REAPER programs. |
-| `sound_design_refine_patch` | ✔ | mutates | CUSTOM_SYNTHESIS: iterative parameter refinement in small groups with render/analyze/keep-or-revert. |
-| `sound_design_save_patch` |  | mutates | Save the current patch state (parameter snapshot + REAPER chunk) and verify that it reloads. |
-
-## transaction
-
-| Operation | Direct | REAPER | Summary |
-|---|---|---|---|
-| `transaction_list` |  |  | List RMIM transactions. |
-| `transaction_undo` |  | mutates | Undo the last committed RMIM transaction by compensating actions (reports anything irreversible). |
+| `sound_design_evaluate` |  |  | Compare measured sounds with the wanted kind of timbre and rank them. results = names returned by sound_test_measure or ezdrummer_probe (default: the chosen sound of the role). With track and slot of the plug-in in Cubase also the next small parameter changes for plugin_set_parameters; after them export and measure again and keep them only if the score rises. |
+| `sound_test_measure` | ✔ |  | Measure the exported audio of a sound_test_midi test: attack, release, brightness, register, response to velocity, rules for composing. choose=true makes it the sound of the role in the current project (palette); choose=false keeps it as a candidate for sound_design_evaluate. cubase_track (and slot): also remember the plug-in settings, so that palette_status can notice changes. |
+| `sound_test_midi` | ✔ |  | Make a MIDI test for an instrument in Cubase (single notes in three registers and three strengths, short and repeated notes, chord, phrase). The user puts it on the track and exports the audio; sound_test_measure then measures it. bpm = tempo of the open Cubase project (default: current project). For drums: ezdrummer_midi. |
 
 ## transition
 
-| Operation | Direct | REAPER | Summary |
+| Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|
 | `transition_analyze` |  |  | Analyse two adjacent sections (keys, common tones, density, entering/leaving instruments). |
-| `transition_generate` | ✔ |  | Realise a transition option in the IR (clips/automation). Audition it in REAPER with project_push_to_reaper before keeping. |
+| `transition_generate` | ✔ |  | Realise a transition option in the IR (clips/automation). Bring it into Cubase with cubase_live_apply or cubase_export_changes to hear it. |
 | `transition_generate_automation` |  |  | Transition automation only (filter sweep / reverb tail / volume cross-fade). |
 | `transition_generate_modulation` |  |  | Transition by modulation between the sections' scales (pivot / common tone / modal / chromatic / mediant). |
 | `transition_suggest` | ✔ |  | Several transition options with logic, duration, contrast, harmony changes, parts, automation and emotional effect. |
 
 ## verification
 
-| Operation | Direct | REAPER | Summary |
+| Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|
 | `verify_audio` |  |  | Verify an audio file: exists, readable, not silent, duration, peak/true peak, clipping. |
-| `verify_automation` |  | reads | Verify automation lanes of a track against REAPER. |
-| `verify_change` |  | mutates | Generic verify_change on a plugin parameter: read before -> set -> read after -> compare. |
 | `verify_export` |  |  | Verify an export folder (alias of cubase_verify_export). |
-| `verify_midi` | ✔ | reads | Verify every IR MIDI track against REAPER's real notes (MIDI_VERIFIED). |
-| `verify_plugin_state` |  | reads | Verify a plugin's parameters against a saved snapshot. |
-| `verify_project` |  | reads | Project-level verification: MIDI vs REAPER + musical validation. |
-| `verify_tracks_audible` | ✔ | reads | Find tracks that cannot be heard in REAPER and say why (no notes, muted, no/bypassed/offline instrument, volume, routing, MIDI channel). render=true also renders each remaining track and measures its level. |
+| `verify_midi` | ✔ | reads | Compare all notes of the current project with the project OPEN in Cubase (Cubase writes its own MIDI file, nothing is changed). Muted tracks are not readable. |
+| `verify_tracks_audible` | ✔ |  | Which tracks are silent in an export from Cubase, and which tracks of the project are missing in it. folder = one export with 'Multiple'. |
 
 ## workflow
 
-| Operation | Direct | REAPER | Summary |
+| Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|
 | `workflow_compose_from_harmony` | ✔ |  | Chord progression -> melody -> counterpoint -> arrangement. |
-| `workflow_compose_from_melody` | ✔ |  | Melody -> modes -> harmonisations -> counterpoint -> bass -> arrangement -> (optional) REAPER push + verify. |
+| `workflow_compose_from_melody` | ✔ |  | Melody -> modes -> harmonisations -> counterpoint -> bass -> arrangement. |
 | `workflow_compose_from_reference` | ✔ |  | Reference (local file) -> style profile -> composition plan -> composition. |
-| `workflow_create_complete_composition` | ✔ |  | Production composition gated by measured palette. Write only on explicit request. Export separately after review. |
-| `workflow_create_full_arrangement` | ✔ |  | Full arrangement from a style and a section plan, then validation and (optionally) REAPER push. |
+| `workflow_create_complete_composition` | ✔ |  | Composition written for measured sounds: refuses until every role of the style has one (sound_test_*, ezdrummer_*) and pairs that fill the same range were listened to (reviewed_pairs). For a sketch without measurements use composition_generate. |
+| `workflow_create_full_arrangement` | ✔ |  | Full arrangement from a style and a section plan, then its analysis. |
 | `workflow_create_transition` | ✔ |  | Create a transition between two blocks: analyse -> options -> realise chosen option. |
-| `workflow_design_instrument` | ✔ | mutates | Design an instrument for a role: load plugin -> capability scan -> timbre test -> (preset audition | refinement) -> save -> profile. |
-| `workflow_export_to_cubase` | ✔ |  | Export to Cubase (EDITABLE_PRODUCTION): optional stem render, package, verification, import assistant. |
+| `workflow_export_to_cubase` | ✔ |  | Package for a new Cubase project: export, verification, import assistant. |
 | `workflow_generate_timbre_aware_counterpoint` | ✔ |  | Timbre-aware counterpoint for a block using measured profiles. |
-| `workflow_mix_project` | ✔ | mutates | Mix workflow: render stems -> analyse -> plan -> (optional) apply gains -> render again -> compare. |
-| `workflow_record_and_harmonize` | ✔ |  | Record a melody (or pass a synthetic stream), quantize, map to mode, analyse and harmonise. |
+| `workflow_mix_project` | ✔ |  | Mix pass on audio exported from Cubase: check, analyse, plan. roles = {track: lead | counter | pad | drone | bass | rhythm...} (default: roles of the project). Returns fader moves for mixing_apply and EQ advice; changes nothing itself. |
+| `workflow_record_and_harmonize` | ✔ |  | Quantize a melody, map it to a mode if wanted, analyse and harmonise it. track = a track of the current project, for example one the user played into Cubase and cubase_live_open read; or notes. |
 | `workflow_refine_composition` | ✔ |  | Refinement pass: validate, suggest improvements, regenerate weakest block with a new seed (user parts kept). |

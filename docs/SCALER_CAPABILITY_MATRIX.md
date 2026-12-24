@@ -1,7 +1,7 @@
 # Scaler Capability Matrix
 
 Измерено: Scaler 3 v3.4.0, отдельное приложение, Windows 11, 2026-12-23.
-Четвёртый столбец — плагин в Cubase 16 Pro, тот же день. `MANUAL` в нём значит «там ещё не проверено»: RMIM сменит статус, когда подтвердит операцию чтением (`scaler_capabilities`).
+Четвёртый столбец — плагин в Cubase 16 Pro, тот же день. `MANUAL` в нём значит «там ещё не проверено»: Nocturne сменит статус, когда подтвердит операцию чтением (`scaler_capabilities`).
 
 | Операция | Чтение | Запись | В Cubase 16: чтение / запись | Как проверено |
 |---|---|---|---|---|
@@ -19,7 +19,7 @@
 | `tempo` | UI_VERIFIED | UI_VERIFIED | UI_VERIFIED / UI_VERIFIED | Global tempo field; locked while DAW Sync is on |
 | `transport` | — | UI_VERIFIED | UI_VERIFIED / UI_VERIFIED | Rewind, play, stop |
 | `daw_sync` | — | — | UI_VERIFIED / UI_VERIFIED | Plug-in only: menu of the Play button. SIE switches it off while it records and on again afterwards. In Cubase 16 Scaler follows start and stop (tried from bar 1), but misses the first start after it was stopped with its own button |
-| `auto_voice_leading` | NATIVE_VERIFIED | UI_VERIFIED | NATIVE_VERIFIED / UI_VERIFIED | Button in the chord editor when chords are selected; the result is read by MIDI export and compared with RMIM |
+| `auto_voice_leading` | NATIVE_VERIFIED | UI_VERIFIED | NATIVE_VERIFIED / UI_VERIFIED | Button in the chord editor when chords are selected; the result is read by MIDI export and compared with Nocturne |
 | `voice_grouping_motion_humanize` | UI_VERIFIED | MANUAL | MANUAL / MANUAL | Switch state is readable; not driven by SIE because it changes playback of exact notes |
 | `motion_tracks` | NATIVE_VERIFIED | MANUAL | MANUAL / MANUAL | Exported with the arrangement; choosing a Motion is left to the user |
 | `explore_colors_circle_modulation_pages` | — | MANUAL | — / MANUAL | Pages open and their buttons are named; results are musical suggestions for the user, SIE has its own engine |

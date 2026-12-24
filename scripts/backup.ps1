@@ -1,16 +1,16 @@
-# Zips RMIM config + workspace data (projects, memory, presets, logs; renders optional). Returns the path of the archive.
-# Not included: REAPER projects (.rpp), exports and audio kept in the workspace.
-param([switch]$IncludeRenders, [string]$Destination, [string]$Python)
+# Zips Nocturne config + workspace data (projects, memory, presets, logs; audio optional). Returns the path of the archive.
+# Not included: Cubase projects and exports. -IncludeAudio adds audio exported from Cubase that is kept in the workspace.
+param([switch]$IncludeAudio, [string]$Destination, [string]$Python)
 . (Join-Path $PSScriptRoot '_common.ps1')
-if (-not $Python) { $Python = $RMIM_PY }
-$ws = Join-Path $RMIM_ROOT 'workspace'
+if (-not $Python) { $Python = $NOCTURNE_PY }
+$ws = Join-Path $NOCTURNE_ROOT 'workspace'
 if (-not $Destination) { $Destination = Join-Path $ws 'backups' }
 New-Item -ItemType Directory -Force -Path $Destination | Out-Null
-$dst = Join-Path $Destination ("rmim_backup_{0}.zip" -f (Get-Date -Format yyyyMMdd-HHmmss))
-$tmp = Join-Path ([IO.Path]::GetTempPath()) ("rmim_backup_" + [guid]::NewGuid().ToString('N'))
+$dst = Join-Path $Destination ("nocturne_backup_{0}.zip" -f (Get-Date -Format yyyyMMdd-HHmmss))
+$tmp = Join-Path ([IO.Path]::GetTempPath()) ("nocturne_backup_" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $tmp | Out-Null
 try {
-  $items = @((Join-Path $RMIM_ROOT 'config'), (Join-Path $ws 'projects'), (Join-Path $ws 'presets'))
+  $items = @((Join-Path $NOCTURNE_ROOT 'config'), (Join-Path $ws 'projects'), (Join-Path $ws 'presets'))
   $logs = Join-Path $ws 'logs'
   if (Test-Path $logs) {
     # running servers keep their log open for writing and Compress-Archive cannot read such files: archive a copy
@@ -31,7 +31,7 @@ try {
     Assert-ExitCode 'database backup'
     $items += (Join-Path $tmp 'memory.sqlite')
   }
-  if ($IncludeRenders) { $items += (Join-Path $ws 'renders') }
+  if ($IncludeAudio) { $items += (Join-Path $ws 'audio') }
   Compress-Archive -Path @($items | Where-Object { Test-Path $_ }) -DestinationPath $dst
 } finally { Remove-Item -Recurse -Force $tmp }
 Write-Ok "backup -> $dst"

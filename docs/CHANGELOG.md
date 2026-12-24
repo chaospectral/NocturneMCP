@@ -1,5 +1,43 @@
 # CHANGELOG
 
+## Nocturne 1.0.0 — 2026-12-24
+Fork of RMIM 0.9.0 (https://github.com/chaospectral/Rmim), with its git history. One host: Cubase 16 Pro. RMIM goes on as its own project; both can be installed side by side.
+
+Removed: the REAPER bridge, Lua and JSFX code, transactions in REAPER, rendering in REAPER, REAPER's arranger and colours, live MIDI modes, `CUBASE_LOCK` (it kept Cubase closed for the REAPER route).
+
+Moved to Cubase
+* Guitar engine (GIE): `gie_to_project` puts a package into the project (key switches or Expression Map route, tempo and meter checked), `cubase_live_apply` writes it into the open project. `gie_test_articulations` and `gie_measure_articulations` show on exported audio which
+  key switches really do something.
+* The two guitar effects of RMIM are now computed into WAV files: `guitar_process_audio` (amp, cabinet, EQ, chorus on a dry recording), `guitar_render` (a plucked sketch). `guitar_tone_plan` gives the same chain for inserts.
+* Measured sounds: `sound_test_midi` -> export from Cubase -> `sound_test_measure`; `sound_design_evaluate` compares. The start and the tempo of the export are checked first. `ezdrummer_midi` and `ezdrummer_probe` work the same way.
+* `palette_status` and `workflow_create_complete_composition` use these measurements.
+
+New, from the work on a finished song in Cubase
+* `plugin_scan`, `plugin_slots`, `plugin_load`, `plugin_get_parameters`, `plugin_set_parameters`, `plugin_save_state`, `plugin_restore_state`, `mixing_apply`, `cubase_capture_mixer`, `verify_midi`: through the bridge, changes only with `confirm=true`, read back, with the values before.
+* `mixing_check_stems`: tracks that cancel each other in the lows, loss in mono, squashed dynamics, silences, clicks. `mixing_check_movement`: does a pad move while a chord is held. `workflow_mix_project`, `verify_tracks_audible`, `cubase_export_stems`, `audio_encode_mp3`.
+* `automation_steps`: planned automation as a table of points to draw. `project_snapshot` and `project_restore` for the Nocturne project.
+
+Fixed: a file whose channels are in opposite phase broke the spectral analysis.
+
+Files: names of RMIM in imported material (`Bass (RMIM 1)`, sections `RMIM: ...`) are understood. The plug-in and fader operations were tested against a model of Cubase; what was tried in the real one is in `CAPABILITY_MATRIX.md`.
+
+---
+Everything below is the history of RMIM up to the fork, unchanged. Names, paths and operations are those of RMIM.
+
+
+## 0.9.0 — 2026-12-24
+Sequences and basses as pattern events of Cubase's Melodic Pattern Sequencer. Tried in Cubase Pro 16.0.5 on one project: a sequence (15 patterns, 747 notes) and a bass (14 patterns, 185 notes), both read back note for note.
+* New `cubase_pattern_plan`: cuts a one-voice part at chords, Arranger parts and changes of scale, and gives for every pattern steps, resolution, root and scale from the Chord Track, velocities, gates and ties. It names notes outside
+  the scale (Cubase would move them) and lengths a pattern cannot hold. `Pattern_Steps.md` holds the order of work that keeps the notes: root and scale go into the empty pattern, because choosing a root later transposes it.
+* New `cubase_pattern_bass`: a bass under voices that are already there. Per chord one low tone without seconds, sevenths and tritones against drone, melody, counterpoints and sequence; four grooves, chosen per part or bars.
+* New `cubase_pattern_enter`: plays the notes of one pattern into the open Pattern Editor (Step Input), rests and long notes too: a key held while the cursor moves becomes one tied note. Needs `confirm=true`; refused while Cubase plays or records.
+* New `cubase_pattern_check`: Cubase writes its own MIDI file, every pattern is compared note by note. It tells apart a missing pattern, a transposition by the root note and notes moved by a wrong scale.
+* New `cubase_pattern_sound`: measures the exported audio of the track against the plan: the octave that really sounds, the share of rumble and of clear partials, the fading of long notes. Why: notes and levels of both parts were proved,
+  and still two presets with their main octave at 32' played them two octaves too low; the listener found the bass mumbling and the sequence too low.
+* `cubase_pattern_plan` can move a part by octaves and warns when it lies on the pitch of another low voice.
+* Fixed: a track could not be selected while the bridge still listed deleted tracks. The selection now goes by way of the track before it.
+* Making, naming, scaling and placing patterns has no interface in Cubase. It is done by hand or by screen control.
+
 ## 0.8.0 — 2026-12-24
 From Scaler to Cubase: voices on Cubase instruments, exact MIDI parts, and plans for Chord Track and Arranger Track.
 * New `scaler_midi_channels`: reads and sets the MIDI output channel of every Scaler track and reads it again. The Main Track can feed an instrument directly; then a change of its chords is heard at once.

@@ -6,4 +6,3 @@ scipy>=1.11
 soundfile>=0.12
 lxml>=5.0
 pytest>=8
-lupa>=2.0  # tests only: runs rmim_ops.lua against the REAPER mock

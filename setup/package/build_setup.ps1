@@ -1,16 +1,16 @@
 ﻿<#
-.SYNOPSIS  Пересобирает RMIM_Setup.zip из установленных RMIM и MusicAI (код без окружений, журналов и личных данных).
-.PARAMETER Root  Корень установки (по умолчанию — папка над RMIM).
-.PARAMETER Out   Куда положить архив (по умолчанию — Рабочий стол\RMIM_Setup.zip).
+.SYNOPSIS  Пересобирает Nocturne_Setup.zip из установленных Nocturne и MusicAI (код без окружений, журналов и личных данных).
+.PARAMETER Root  Корень установки (по умолчанию — папка над Nocturne).
+.PARAMETER Out   Куда положить архив (по умолчанию — Рабочий стол\Nocturne_Setup.zip).
 #>
 param([string]$Root, [string]$Out)
 $ErrorActionPreference = 'Stop'
-$RmimHome = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-if (-not $Root) { $Root = Split-Path $RmimHome }
-if (-not $Out) { $Out = Join-Path ([Environment]::GetFolderPath('Desktop')) 'RMIM_Setup.zip' }
+$NocturneHome = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+if (-not $Root) { $Root = Split-Path $NocturneHome }
+if (-not $Out) { $Out = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Nocturne_Setup.zip' }
 $MusicAIHome = Join-Path $Root 'MusicAI'
-$stage = Join-Path $env:TEMP ("RMIM_Setup_build_" + (Get-Date -Format 'yyyyMMddHHmmss'))
-$pkg = Join-Path $stage 'RMIM_Setup'
+$stage = Join-Path $env:TEMP ("Nocturne_Setup_build_" + (Get-Date -Format 'yyyyMMddHHmmss'))
+$pkg = Join-Path $stage 'Nocturne_Setup'
 New-Item -ItemType Directory -Force -Path $pkg | Out-Null
 
 function Copy-Clean([string]$From, [string]$To, [string[]]$XDirs, [string[]]$XFiles) {
@@ -18,10 +18,10 @@ function Copy-Clean([string]$From, [string]$To, [string[]]$XDirs, [string[]]$XFi
     if ($LASTEXITCODE -ge 8) { throw "robocopy $From -> $To failed ($LASTEXITCODE)" }
 }
 
-# RMIM: без окружения, рабочих данных, конфигурации этого ПК и студийных файлов
-Copy-Clean $RmimHome (Join-Path $pkg 'RMIM') `
-    @((Join-Path $RmimHome '.venv'), (Join-Path $RmimHome 'workspace'), (Join-Path $RmimHome 'config'), (Join-Path $RmimHome 'studio'),
-      (Join-Path $RmimHome 'renders'), '.git', 'backup_before_*', '__pycache__', '.pytest_cache', 'rmim.egg-info') `
+# Nocturne: без окружения, рабочих данных, конфигурации этого ПК и студийных файлов
+Copy-Clean $NocturneHome (Join-Path $pkg 'NocturneMCP') `
+    @((Join-Path $NocturneHome '.venv'), (Join-Path $NocturneHome 'workspace'), (Join-Path $NocturneHome 'config'), (Join-Path $NocturneHome 'studio'),
+      (Join-Path $NocturneHome 'renders'), '.git', 'backup_before_*', '__pycache__', '.pytest_cache', 'nocturne.egg-info') `
     @('*.log', '*.zip', '*.pyc')
 
 # MusicAI: без окружений, журналов, бэкапов, проектов, аудио/MIDI, конфигурации и каталога этого ПК
@@ -41,7 +41,7 @@ Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 $z = [IO.Compression.ZipFile]::Open($Out, 'Create')
 try {
     Get-ChildItem $pkg -Recurse -File -Force | ForEach-Object {
-        $rel = 'RMIM_Setup/' + $_.FullName.Substring($pkg.Length + 1).Replace('\', '/')
+        $rel = 'Nocturne_Setup/' + $_.FullName.Substring($pkg.Length + 1).Replace('\', '/')
         [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z, $_.FullName, $rel)
     }
 } finally { $z.Dispose() }

@@ -1,8 +1,8 @@
-"""RMIM standing rules: muted chords track, explicit Chord Track scales, MIDI split at Arranger parts."""
+"""Nocturne standing rules: muted chords track, explicit Chord Track scales, MIDI split at Arranger parts."""
 import json
 
-from rmim.compose import cubase_rules as R
-from rmim.ir.model import ChordEv, Clip, CompositionBlock, NoteEv, Project, Track
+from nocturne.compose import cubase_rules as R
+from nocturne.ir.model import ChordEv, Clip, CompositionBlock, NoteEv, Project, Track
 
 
 def _fc():
@@ -47,18 +47,8 @@ def test_midi_split_at_arranger_parts():
     assert R.apply_all(p)["clips_split"] == 0  # idempotent
 
 
-def test_push_args_carry_mute():
-    from rmim.reaper.sync import build_push_args
-    p = _fc()
-    R.apply_all(p)
-    a = build_push_args(p)
-    ch = next(t for t in a["tracks"] if t["name"] == R.CHORDS_TRACK_NAME)
-    assert ch["mute"] is True and ch["instrument"] is None
-    assert json.dumps(a)
-
-
 def test_cubase_export_writes_rule_files(tmp_path):
-    from rmim.export.cubase import export
+    from nocturne.export.cubase import export
     p = _fc()
     r = export(p, tmp_path, "FULL_HYBRID")
     import pathlib
@@ -73,7 +63,7 @@ def test_cubase_export_writes_rule_files(tmp_path):
 
 
 def test_track_colours_by_name():
-    from rmim.compose import colors as C
+    from nocturne.compose import colors as C
     got = {n: C.role_for(n) for n in ["GTR L (G02 Ethereal Falcon)", "FX05 Long Snare Hall", "FX02 Dark Cathedral",
                                       "DRUMS (Groove Agent)", "PAD2 LOW (Falcon)", "LEAD (Falcon analog)", "BASS DI (live, empty)",
                                       "VOCAL MAIN (empty)", "HARMONY GUIDE (MIDI, empty)", "CHORDS to Cubase (muted)"]}

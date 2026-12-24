@@ -1,7 +1,7 @@
 """0.4.8 audit: a folder whose name merely starts like an allowed one is not allowed."""
 import pytest
 
-from rmim.config import Config
+from nocturne.config import Config
 
 
 def cfg(tmp_path, **kw):

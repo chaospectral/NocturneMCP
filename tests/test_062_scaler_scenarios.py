@@ -4,12 +4,12 @@ These prove the logic of SIE. What the real Scaler 3.4 did is recorded in docs/S
 import pytest
 from scaler_fake import FakePlayer, FakeScaler
 
-from rmim import registry
-from rmim.config import Config
-from rmim.gateway.server import build
-from rmim.scaler import ops
-from rmim.scaler.adapter import ScalerAdapter
-from rmim.theory.core import Note
+from nocturne import registry
+from nocturne.config import Config
+from nocturne.gateway.server import build
+from nocturne.scaler import ops
+from nocturne.scaler.adapter import ScalerAdapter
+from nocturne.theory.core import Note
 from test_061_scaler_live import quick  # noqa: F401  (fixture)
 
 

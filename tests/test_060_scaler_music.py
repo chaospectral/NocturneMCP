@@ -1,10 +1,10 @@
 """Scaler Intelligence Engine: the musical core, without any Scaler."""
 import pytest
 
-from rmim.scaler import counterpoint as cpt
-from rmim.scaler import material, midi_io, modal, modulation, planning, quality, timbre, voicing
-from rmim.scaler.task import ScalerTask, parse_prompt
-from rmim.theory.core import Note, Scale, TimedChord, parse_chord
+from nocturne.scaler import counterpoint as cpt
+from nocturne.scaler import material, midi_io, modal, modulation, planning, quality, timbre, voicing
+from nocturne.scaler.task import ScalerTask, parse_prompt
+from nocturne.theory.core import Note, Scale, TimedChord, parse_chord
 
 
 # ------------------------------------------------------------------ prompt -> task
@@ -55,7 +55,7 @@ def test_every_required_mode_composes(mode):
 
 
 def test_octatonic_is_known():
-    assert any("octatonic" in m or "diminished" in m for m in __import__("rmim.theory.core", fromlist=["MODES"]).MODES)
+    assert any("octatonic" in m or "diminished" in m for m in __import__("nocturne.theory.core", fromlist=["MODES"]).MODES)
 
 
 def test_locrian_keeps_its_centre_without_a_perfect_fifth():
@@ -69,7 +69,7 @@ def test_locrian_keeps_its_centre_without_a_perfect_fifth():
 
 @pytest.mark.parametrize("where", ["Dark Ambient 32 bars D Locrian", "Dungeon Synth 32 bars E Phrygian", "Gothic Ambient 32 bars D Aeolian"])
 def test_dark_is_not_automatically_dissonant(where):
-    from rmim.theory.core import dissonance
+    from nocturne.theory.core import dissonance
     r = lambda d: (lambda p: sum(dissonance(list(c.voicing)) for c in p.chords) / len(p.chords))(planning.compose(parse_prompt(f"{where}, darkness 9, dissonance {d}")))
     assert r(1) < r(9)
 

@@ -1,15 +1,15 @@
 import json
 from pathlib import Path
 import pytest
-from rmim.gie.core import generate,compile_guitar,event
-from rmim.gie.instruments import studio_rules
-from rmim.service_ext import RMIMServiceExt
+from nocturne.gie.core import generate,compile_guitar,event
+from nocturne.gie.instruments import studio_rules
+from nocturne.service_ext import NocturneServiceExt
 
 def sample():
     return json.loads((Path(__file__).parents[1]/'examples/Hydra_OdinII_042.json').read_text())
 
 def test_mapping():
-    m=RMIMServiceExt.gie_studio_maps(None)
+    m=NocturneServiceExt.gie_studio_maps(None)
     assert m['reported_indicator_notes']==[22,27] and not m['audio_verified']
     r=m['odin2_keys']
     assert r['tap']['note']==22 and r['palm_mute']['note']==27

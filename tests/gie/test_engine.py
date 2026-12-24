@@ -1,9 +1,9 @@
 import unittest,tempfile,json,struct,wave,math
 from pathlib import Path
-from rmim.gie.core import *
-from rmim.gie.midi import write,read_notes
-from rmim.gie.export import make_package,verify_package
-from rmim.gie.audio import analyze
+from nocturne.gie.core import *
+from nocturne.gie.midi import write,read_notes
+from nocturne.gie.export import make_package,verify_package
+from nocturne.gie.audio import analyze
 class Engine(unittest.TestCase):
  def short(self,genre='symphonic-black',bpm=160,tuning='E-standard'):
     t=TUNINGS[tuning];return {'genre':genre,'bpm':bpm,'tuning':tuning,'sections':[dict(name='A',bars=2,pattern='riff',root=t[0],scale='phrygian'),dict(name='B',bars=2,pattern='solo',root=t[0],scale='harmonic-minor')]}

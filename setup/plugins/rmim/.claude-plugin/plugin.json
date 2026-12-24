@@ -1,8 +1,0 @@
-{
-  "name": "rmim",
-  "version": "0.4.0",
-  "description": "REAPER Music Intelligence MCP: composition, harmony, counterpoint, arrangement, timbre-aware sound design and audio analysis in REAPER, with export to Cubase 16 Pro.",
-  "author": { "name": "Konstantin" },
-  "license": "MIT",
-  "keywords": ["reaper", "music", "composition", "cubase", "mcp"]
-}

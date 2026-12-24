@@ -1,33 +1,27 @@
-# RMIM — REAPER Music Intelligence MCP
+# Nocturne MCP
 
-A composition-first MCP server for REAPER on Windows 11, with editable export to Cubase 16 Pro.
-The MCP client (Claude, Codex, …) plans; RMIM computes music locally (harmony, melody, counterpoint, arrangement,
-timbre-aware writing, audio analysis) and drives REAPER through one verified bridge (reaper-daemon).
+A composition-first MCP server for **Cubase 16 Pro** on Windows 11: harmony, melody, counterpoint, arrangement, guitar parts, sequences and basses as patterns, work inside Scaler 3, measured sounds, mix checks.
+The MCP client (Claude, Codex, ...) plans; Nocturne computes music locally and proves every change it makes in the open project.
 
 ```
-MCP client ──stdio──► RMIM Gateway (79 tools + rmim_call → 219 ops)
-                          │  Composition / Harmony / Melody / Counterpoint / Bass / Rhythm / Sequencer
-                          │  Arrangement / Transitions / Modulation / Styles (14)
-                          │  Sound Design + TimbreProfiles  ◄── Audio Intelligence (BS.1770, spectra, ADSR, masking)
-                          │  Verification · Transactions · Project Memory (SQLite) · Cubase Export (+DAWproject)
-                          ▼
-             reaper-daemon file bridge ──► REAPER (Lua, main thread, undo blocks)  + lua/rmim_ops.lua
+MCP client --stdio--> Nocturne gateway (direct tools + nocturne_call for everything else)
+                        |  composition, harmony, counterpoint, bass, rhythm, sequences, transitions, 14 styles
+                        |  guitar engine (riffs, solos, key switches, Expression Map tables), guitar sound as audio
+                        |  measured timbres, mix checks on exported stems, project memory (SQLite)
+                        |--> NeoCP bridge (MIDI Remote + loopMIDI) --> the project open in Cubase: notes, patterns, plug-ins, faders
+                        |--> window of Scaler 3
+                        `--> files: MIDI, DAWproject, packages
 ```
 
-## Quick start (Windows)
-
+## Quick start
 ```powershell
-cd D:\Tools\RMIM
-powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1 -RegisterClaudeDesktop
+powershell -ExecutionPolicy Bypass -File D:\Tools\NocturneMCP\scripts\install.ps1 -DryRun
 ```
-Restart Claude Desktop, then ask, for example: *"Сочини Dark Ambient на 64 такта в D фригийском, 60 BPM, с дроном, хором и
-ритуальной перкуссией; перенеси в REAPER и экспортируй для Cubase."*
+Shows what would be done. Without `-DryRun` it installs; `-RegisterClaudeDesktop` or `-RegisterVSCode` add the server to the client. Then for example:
+*"Доработай открытый проект D:\...\Song.cpr: добавь контрапункт к мелодии в тактах 9–24."*
 
-Docs: `docs/INSTALLATION.md`, `docs/USER_GUIDE_RU.md` (руководство и библиотека промптов), `docs/MCP_TOOLS.md`,
-`docs/CAPABILITY_MATRIX.md` (what is verified), `docs/LIMITATIONS.md`, `docs/SCALER_GUIDE_RU.md` (работа внутри Scaler 3), `docs/CUBASE_EXPORT.md`, `docs/FINAL_REPORT_RU.md`.
+Docs: [руководство](docs/USER_GUIDE_RU.md) · [Scaler](docs/SCALER_GUIDE_RU.md) · [installation](docs/INSTALLATION.md) · [operations](docs/MCP_TOOLS.md) · [what is verified](docs/CAPABILITY_MATRIX.md) · [limits](docs/LIMITATIONS.md) · [Cubase formats](docs/CUBASE_EXPORT.md)
 
-## Layout
-`src/rmim/` package · `lua/rmim_ops.lua` REAPER-side ops · `jsfx/` unused since 0.4 ·
-`scripts/*.ps1` install & maintenance · `tests/` (unit + REAPER integration) · `workspace/` projects, memory, renders, exports.
+`src/nocturne/` package · `scripts/` install and maintenance · `setup/` installer for a new computer, Claude plug-in · `tests/` · `workspace/` projects, memory, exports (not versioned)
 
-Licence: MIT (see docs/THIRD_PARTY_LICENSES.md for dependencies).
+Fork of RMIM 0.9.0 without REAPER; see [CHANGELOG](docs/CHANGELOG.md). Licence: MIT ([dependencies](docs/THIRD_PARTY_LICENSES.md)).

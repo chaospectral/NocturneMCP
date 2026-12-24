@@ -1,7 +1,7 @@
 """0.4.8 audit: composition_develop_block keeps project harmony, scales and user clips consistent."""
-from rmim.config import Config
-from rmim.ir.model import Clip, NoteEv
-from rmim.service_ext import RMIMServiceExt
+from nocturne.config import Config
+from nocturne.ir.model import Clip, NoteEv
+from nocturne.service_ext import NocturneServiceExt
 
 
 def cfg(tmp_path, **kw):
@@ -9,7 +9,7 @@ def cfg(tmp_path, **kw):
 
 
 def make(tmp_path):
-    s = RMIMServiceExt(cfg(tmp_path), bridge=object())
+    s = NocturneServiceExt(cfg(tmp_path))
     s.composition_generate(title="Dev", style="dungeon_synth", bars=16, seed=1, sections=[
         {"name": "One", "function": "theme_a", "bars": 8}, {"name": "Two", "function": "theme_b", "bars": 8}])
     return s

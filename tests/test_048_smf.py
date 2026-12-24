@@ -1,8 +1,8 @@
 """0.4.8 audit: section windows, non-Latin titles, CC-only tracks in the SMF writer."""
 import pytest
 
-from rmim.ir.model import (CCEv, Clip, CompositionBlock, Marker, NoteEv, ProgramEv, Project, TempoMap, TempoPoint, TimeSig, Track)
-from rmim.midi import smf
+from nocturne.ir.model import (CCEv, Clip, CompositionBlock, Marker, NoteEv, ProgramEv, Project, TempoMap, TempoPoint, TimeSig, Track)
+from nocturne.midi import smf
 
 
 def project(title="T", **kw):

@@ -1,8 +1,8 @@
 """0.4.8 audit: MIDI is cut at the parts so that each part works on its own."""
 from pathlib import Path
 
-from rmim.compose import cubase_rules as R
-from rmim.ir.model import AftertouchEv, CCEv, ChordEv, Clip, CompositionBlock, Marker, NoteEv, PitchBendEv, ProgramEv, Project, Track
+from nocturne.compose import cubase_rules as R
+from nocturne.ir.model import AftertouchEv, CCEv, ChordEv, Clip, CompositionBlock, Marker, NoteEv, PitchBendEv, ProgramEv, Project, Track
 
 
 def project(names="ABC", mode="aeolian"):

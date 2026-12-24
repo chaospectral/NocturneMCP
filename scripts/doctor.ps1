@@ -1,9 +1,6 @@
-# Deep diagnostics: environment, bridge gates, REAPER round trip (MIDI write/read in a scratch tab), render+analysis, export.
-param([switch]$ReaperRoundTrip)
+# Diagnostics: environment, bridge to Cubase (reads only, Cubase may be open or closed), all tests.
 . (Join-Path $PSScriptRoot '_common.ps1')
 & (Join-Path $PSScriptRoot 'health_check.ps1')
-$env:RMIM_CONFIG = Join-Path $RMIM_ROOT 'config\rmim.json'
-Push-Location $RMIM_ROOT
-& $RMIM_PY -m pytest -q -p no:cacheprovider
-if ($ReaperRoundTrip) { & $RMIM_PY -m pytest -q -p no:cacheprovider -m reaper tests/test_reaper_integration.py }
-Pop-Location
+$env:NOCTURNE_CONFIG = Join-Path $NOCTURNE_ROOT 'config\nocturne.json'
+Push-Location $NOCTURNE_ROOT
+try { & $NOCTURNE_PY -m pytest -q -p no:cacheprovider } finally { Pop-Location }

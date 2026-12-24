@@ -1,10 +1,10 @@
-# Shared helpers for RMIM PowerShell scripts (no admin rights required).
+# Shared helpers for Nocturne PowerShell scripts (no admin rights required).
 $ErrorActionPreference = 'Stop'
-$Global:RMIM_ROOT = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$Global:RMIM_VENV = Join-Path $RMIM_ROOT '.venv'
-$Global:RMIM_PY = Join-Path $RMIM_VENV 'Scripts\python.exe'
-$Global:RMIM_LOG = Join-Path $RMIM_ROOT 'workspace\logs'
-New-Item -ItemType Directory -Force -Path $RMIM_LOG | Out-Null
+$Global:NOCTURNE_ROOT = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$Global:NOCTURNE_VENV = Join-Path $NOCTURNE_ROOT '.venv'
+$Global:NOCTURNE_PY = Join-Path $NOCTURNE_VENV 'Scripts\python.exe'
+$Global:NOCTURNE_LOG = Join-Path $NOCTURNE_ROOT 'workspace\logs'
+New-Item -ItemType Directory -Force -Path $NOCTURNE_LOG | Out-Null
 
 function Write-Step($msg) { Write-Host "==> $msg" -ForegroundColor Cyan }
 function Write-Ok($msg) { Write-Host "  [OK] $msg" -ForegroundColor Green }
@@ -26,13 +26,6 @@ function Find-Python {
   return $null
 }
 
-function Find-Reaper {
-  $c = @('D:\Tools\REAPER\reaper.exe', "$env:ProgramFiles\REAPER (x64)\reaper.exe", "$env:ProgramFiles\REAPER\reaper.exe")
-  try { $reg = (Get-ItemProperty 'HKCU:\Software\REAPER' -ErrorAction SilentlyContinue).'(default)'; if ($reg) { $c = @("$reg\reaper.exe") + $c } } catch {}
-  foreach ($p in $c) { if (Test-Path $p) { return $p } }
-  return $null
-}
-
 function Find-Cubase {
   $base = "$env:ProgramFiles\Steinberg"
   if (-not (Test-Path $base)) { return @() }
@@ -42,14 +35,13 @@ function Find-Cubase {
   }
 }
 
-function Find-Daemon {
-  foreach ($p in @($env:RMIM_REAPER_DAEMON, 'D:\Tools\reaper-daemon', (Join-Path $HOME 'reaper-daemon'))) {
-    if ($p -and (Test-Path (Join-Path $p 'bridge\bridge_config.json'))) { return $p }
+# Python of the MIDI Remote bridge (NeoCP, installed with MusicAI)
+function Find-CubaseBridge {
+  foreach ($p in @($env:NOCTURNE_CUBASE_BRIDGE_PYTHON, 'D:\MusicAI\servers\cubase\.venv\Scripts\python.exe', (Join-Path (Split-Path $NOCTURNE_ROOT) 'MusicAI\servers\cubase\.venv\Scripts\python.exe'))) {
+    if ($p -and (Test-Path $p)) { return $p }
   }
   return $null
 }
-
-function Get-ReaperResourcePath { $p = Join-Path $env:APPDATA 'REAPER'; if (Test-Path $p) { return $p } else { return $null } }
 
 function Write-Utf8NoBom([string]$Path, [string]$Text) {
   [System.IO.File]::WriteAllText($Path, $Text, (New-Object System.Text.UTF8Encoding $false))
@@ -57,7 +49,7 @@ function Write-Utf8NoBom([string]$Path, [string]$Text) {
 
 function Assert-ExitCode([string]$What) { if ($LASTEXITCODE -ne 0) { throw "$What failed (exit code $LASTEXITCODE)" } }
 
-# ---- JSON settings of RMIM and of MCP clients: always read, back up, change only our own part
+# ---- JSON settings of Nocturne and of MCP clients: always read, back up, change only our own part
 function Read-JsonFile([string]$Path) {
   $t = [System.IO.File]::ReadAllText($Path).TrimStart([char]0xFEFF)
   if (-not $t.Trim()) { return [pscustomobject]@{} }
@@ -65,13 +57,13 @@ function Read-JsonFile([string]$Path) {
 }
 
 function Save-JsonFile([string]$Path, $Object) {
-  if (Test-Path $Path) { Copy-Item $Path "$Path.bak-rmim-$(Get-Date -Format yyyyMMddHHmmssfff)" }
+  if (Test-Path $Path) { Copy-Item $Path "$Path.bak-nocturne-$(Get-Date -Format yyyyMMddHHmmssfff)" }
   New-Item -ItemType Directory -Force -Path (Split-Path $Path) | Out-Null
   Write-Utf8NoBom $Path ($Object | ConvertTo-Json -Depth 100)
 }
 
 # Keeps every existing value; adds missing keys; replaces only the keys named in $Refresh.
-function Merge-RmimConfig([string]$Path, $Defaults, [string[]]$Refresh) {
+function Merge-NocturneConfig([string]$Path, $Defaults, [string[]]$Refresh) {
   $j = $(if (Test-Path $Path) { Read-JsonFile $Path } else { [pscustomobject]@{} })
   foreach ($k in @($Defaults.Keys)) {
     if (-not $j.PSObject.Properties[$k] -or $Refresh -contains $k) { $j | Add-Member -NotePropertyName $k -NotePropertyValue $Defaults[$k] -Force }
@@ -83,15 +75,15 @@ function Merge-RmimConfig([string]$Path, $Defaults, [string[]]$Refresh) {
 function Set-McpEntry([string]$Path, [string]$Section, $Entry) {
   $j = $(if (Test-Path $Path) { Read-JsonFile $Path } else { [pscustomobject]@{} })
   if (-not $j.PSObject.Properties[$Section] -or -not $j.$Section) { $j | Add-Member -NotePropertyName $Section -NotePropertyValue ([pscustomobject]@{}) -Force }
-  $j.$Section | Add-Member -NotePropertyName rmim -NotePropertyValue $Entry -Force
+  $j.$Section | Add-Member -NotePropertyName nocturne -NotePropertyValue $Entry -Force
   Save-JsonFile $Path $j
 }
 
 function Remove-McpEntry([string]$Path, [string]$Section) {
   if (-not (Test-Path $Path)) { return $false }
   $j = Read-JsonFile $Path
-  if (-not $j.PSObject.Properties[$Section] -or -not $j.$Section -or -not $j.$Section.PSObject.Properties['rmim']) { return $false }
-  $j.$Section.PSObject.Properties.Remove('rmim')
+  if (-not $j.PSObject.Properties[$Section] -or -not $j.$Section -or -not $j.$Section.PSObject.Properties['nocturne']) { return $false }
+  $j.$Section.PSObject.Properties.Remove('nocturne')
   Save-JsonFile $Path $j
   return $true
 }

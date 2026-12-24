@@ -5,14 +5,14 @@ from pathlib import Path
 import pytest
 from scaler_fake import FakePlayer, FakeScaler
 
-from rmim import registry
-from rmim.config import Config
-from rmim.gateway.server import build
-from rmim.scaler import adapter as ad
-from rmim.scaler import capabilities, listening, midi_io, ops
-from rmim.scaler.adapter import Ambiguous, NotAvailable, ScalerAdapter, ScalerError, SyncLost
-from rmim.scaler.session import Conflict, Session
-from rmim.theory.core import Note, TimedChord, parse_chord
+from nocturne import registry
+from nocturne.config import Config
+from nocturne.gateway.server import build
+from nocturne.scaler import adapter as ad
+from nocturne.scaler import capabilities, listening, midi_io, ops
+from nocturne.scaler.adapter import Ambiguous, NotAvailable, ScalerAdapter, ScalerError, SyncLost
+from nocturne.scaler.session import Conflict, Session
+from nocturne.theory.core import Note, TimedChord, parse_chord
 
 
 @pytest.fixture(autouse=True)
@@ -360,7 +360,7 @@ def test_locked_tempo_is_used_as_it_is(tmp_path, quick):
 # ------------------------------------------------------------------ MCP operations
 SPEC = """connect disconnect status capabilities get_state analyze generate_harmony harmonize_melody reharmonize suggest_chords generate_variations voice_leading generate_counterpoint generate_melody generate_bass
 generate_sequence generate_motion plan_modulation preview_modulation apply_modulation create_sketch create_track edit_track apply_arrangement route_midi readback export_midi verify rollback compose doctor clear_sketch set_sounds check_balance midi_channels export_to_cubase check_in_cubase""".split()
-OLD = ["scaler_scan_capabilities", "scaler_configure_routing", "scaler_import_harmony", "scaler_capture_midi", "scaler_save_state"]
+OLD = ["scaler_import_harmony"]
 
 
 @pytest.fixture
@@ -408,8 +408,7 @@ def test_plan_survives_a_restart(mcp):
 
 def test_connect_does_not_lift_the_global_lock(mcp):
     r = mcp("connect")
-    assert r["CUBASE_LOCK"] == {"this_session": False, "reaper_first_and_other_workflows": "unchanged"}
-    assert mcp("connect", mode="RMIM_FIRST")["connected"] is False
+    assert mcp("connect", mode="NOCTURNE_FIRST")["connected"] is False
 
 
 def test_assisted_mode_hands_over_a_file(mcp):
@@ -493,8 +492,8 @@ def test_matrix_in_a_daw_claims_nothing_unproved(tmp_path):
 
 
 def test_server_text_and_prompt():
-    from rmim.gateway import server
-    assert "/scaler" in server.INSTRUCTIONS and "In the REAPER -> Cubase route keep Cubase closed" in server.INSTRUCTIONS
+    from nocturne.gateway import server
+    assert "/scaler" in server.INSTRUCTIONS and "scaler_connect" in server.INSTRUCTIONS
 
 def test_rollback_to_an_earlier_session(mcp):
     mcp("connect")
@@ -724,6 +723,6 @@ def test_part_of_a_track_is_known_by_its_name(name, role, part):
 def test_a_project_named_after_scaler_is_not_taken_for_its_window():
     text = (Path(ad.__file__).parent / "uia_worker.ps1").read_text(encoding="utf-8-sig")
     f = next(line for line in text.splitlines() if line.startswith("function Test-MainTitle"))
-    titles = {"Cubase Pro Project - Scaler test": True, "Cubase Pro Project - Untitled1": True, "Scaler test - REAPER v7.52": True, "01 - Scaler 3": False, "VST3i: Scaler 3 (Scaler Music) - Track 1": False, "Scaler": False}
+    titles = {"Cubase Pro Project - Scaler test": True, "Cubase Pro Project - Untitled1": True, "01 - Scaler 3": False, "VST3i: Scaler 3 (Scaler Music) - Track 1": False, "Scaler": False}
     out = subprocess.run(["powershell", "-NoProfile", "-Command", f + "; " + "; ".join(f"[bool](Test-MainTitle '{x}')" for x in titles)], capture_output=True, text=True, timeout=60).stdout.split()
     assert out == [str(v) for v in titles.values()]

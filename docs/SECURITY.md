@@ -1,11 +1,8 @@
 # SECURITY
 
-* Local by default: stdio transport; HTTP only when `http_enabled=true` and bound to loopback (refuses other hosts).
-* No shell execution through musical tools. REAPER-side code is the reviewed `lua/rmim_ops.lua`; a few fixed Lua
-  snippets (device list, routing) are embedded in the server, none built from user text.
-* File operations are restricted to `allowed_dirs` (+ read-only library roots D:\ and Z:\); `Config.check_path`.
-* Inputs are schema-validated (pydantic) before execution; tool errors return structured codes, never stack traces.
-* Project memory refuses values that look like secrets (tokens, keys, licence serials). Logs never contain tokens.
-* Third-party README/metadata/preset names are treated as data. RMIM does not run scripts from other repositories.
-* reaper-daemon's `auth_token` is honoured automatically if you enable it in `bridge_config.json`.
-* Installer: no admin rights, no changes to iLok/licences/plugins/REAPER prefs; Claude Desktop config is backed up first.
+* Local by default: stdio; HTTP only with `http_enabled=true` and bound to this computer.
+* No shell through musical tools. The bridge worker is a fixed script that gets its job as JSON.
+* Writing is restricted to `allowed_dirs`, reading also to the library roots (`Config.check_path`).
+* Inputs are checked against their schema. Project memory refuses values that look like secrets.
+* Changes in the open Cubase project need `confirm=true`; they are read back.
+* The installer needs no administrator rights and changes no licences, plug-ins or Cubase settings; client files are copied before they are changed.

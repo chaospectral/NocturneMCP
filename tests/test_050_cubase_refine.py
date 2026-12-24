@@ -6,16 +6,16 @@ from pathlib import Path
 import mido
 import pytest
 
-from rmim.config import Config
-from rmim.midi.smf import read_smf
-from rmim.service_ext import RMIMServiceExt
+from nocturne.config import Config
+from nocturne.midi.smf import read_smf
+from nocturne.service_ext import NocturneServiceExt
 
 T = 480  # Cubase writes 480 ticks per quarter
 
 
 @pytest.fixture
 def svc(tmp_path):
-    return RMIMServiceExt(Config(home=str(tmp_path), workspace=str(tmp_path / "ws"), library_roots=[str(tmp_path)]), bridge=object())
+    return NocturneServiceExt(Config(home=str(tmp_path), workspace=str(tmp_path / "ws"), library_roots=[str(tmp_path)]))
 
 
 def track(name, notes, cc=(), ch=0, charset_name=None):
@@ -128,7 +128,7 @@ def test_dawproject_loops_offsets_units_and_mixer(svc, tmp_path):
 
 
 def test_own_dawproject_reads_back(svc, tmp_path):
-    from rmim.export import dawproject
+    from nocturne.export import dawproject
     svc.composition_generate(title="Dp", style="dungeon_synth", bars=8, seed=2)
     want = {t.name: sum(len(c.notes) for c in t.clips) for t in svc.project.tracks if any(c.notes for c in t.clips)}
     dawproject.write(svc.project, tmp_path / "own.dawproject")
@@ -176,16 +176,16 @@ def test_only_changes_are_exported_and_nothing_else_is_touched(svc, tmp_path):
     edit(svc)
     r = svc.cubase_export_changes()
     d = read_smf(r["midi"])
-    assert [t["name"] for t in d["tracks"][1:]] == ["Bass (RMIM 1)", "Choir (RMIM 1)"] and r["level"] == "EXPORT_VERIFIED"
+    assert [t["name"] for t in d["tracks"][1:]] == ["Bass (Nocturne 1)", "Choir (Nocturne 1)"] and r["level"] == "EXPORT_VERIFIED"
     assert not d["tempo"] and not d["time_signatures"] and not d["markers"]  # the open Cubase project keeps its own
     assert [(n["pitch"], n["start"]) for n in d["tracks"][1]["notes"]] == [(38, 0), (36, 4), (41, 8), (34, 16), (38, 24)]
     assert r["changed"][0]["bars"] == [[3, 3]] and r["unchanged"] == ["Мелодия", "Pad"]
     steps = Path(r["steps"]).read_text(encoding="utf-8")
-    assert "Bass (RMIM 1)" in steps and "Save New Version" in steps
+    assert "Bass (Nocturne 1)" in steps and "Save New Version" in steps
     assert json.loads((Path(r["root"]) / "Changes.json").read_text(encoding="utf-8"))["revision"] == 1
     assert src.read_bytes() == before
     r2 = svc.cubase_export_changes(["Choir"])
-    assert r2["root"] != r["root"] and [x["name_in_cubase"] for x in r2["new"]] == ["Choir (RMIM 2)"]
+    assert r2["root"] != r["root"] and [x["name_in_cubase"] for x in r2["new"]] == ["Choir (Nocturne 2)"]
 
 
 def test_channels_of_the_original_are_kept(svc, tmp_path):
@@ -205,8 +205,8 @@ def test_part_with_several_channels_keeps_them(svc, tmp_path):
 
 
 def test_cutting_at_parts_is_not_a_change(svc, tmp_path):
-    """A push to REAPER cuts held notes at the sections; the music is the same."""
-    from rmim.compose import cubase_rules
+    """The Cubase rules cut held notes at the sections; the music is the same."""
+    from nocturne.compose import cubase_rules
     svc.cubase_open_project(song(tmp_path / "s.mid", lead=[(74, 14, 6)]))
     cubase_rules.apply_all(svc.project)
     assert len(notes(svc, "Мелодия")) == 2
@@ -229,7 +229,7 @@ def test_edits_from_cubase_are_merged(svc, tmp_path):
     lead2 = LEAD[:-1] + [(76, 24, 6)]
     # in Cubase: melody edited, both old and new bass still there, a new track recorded, tempo raised
     again = song(tmp_path / "s2.mid", lead=lead2, bpm=84, extra=[
-        track("Bass (RMIM 1)", [(38, 0, 4), (36, 4, 4), (41, 8, 8), (34, 16, 8), (38, 24, 8)]), track("Choir (RMIM 1)", [(65, 16, 8)]), track("Solo", [(90, 0, 1)])])
+        track("Bass (Nocturne 1)", [(38, 0, 4), (36, 4, 4), (41, 8, 8), (34, 16, 8), (38, 24, 8)]), track("Choir (Nocturne 1)", [(65, 16, 8)]), track("Solo", [(90, 0, 1)])])
     r = svc.cubase_update_project(again)
     assert r["updated_from_cubase"] == [{"track": "Мелодия", "bars": [[7, 7]]}] and r["new_from_cubase"] == ["Solo"]
     assert not r["conflicts"] and r["older_revisions_ignored"] == ["Bass"] and r["tempo"] == "taken from Cubase"
@@ -237,7 +237,7 @@ def test_edits_from_cubase_are_merged(svc, tmp_path):
     ch = svc.cubase_list_changes()
     assert not ch["changed"] and not ch["new"] and not ch["tempo_changed"]
     svc.midi_write_track("Bass", [{"pitch": 30, "start": 0, "duration": 1}])
-    assert svc.cubase_export_changes()["changed"][0]["name_in_cubase"] == "Bass (RMIM 2)"
+    assert svc.cubase_export_changes()["changed"][0]["name_in_cubase"] == "Bass (Nocturne 2)"
 
 
 def test_conflict_is_reported_until_decided(svc, tmp_path):
@@ -253,12 +253,12 @@ def test_conflict_is_reported_until_decided(svc, tmp_path):
     assert notes(svc, "Bass") == theirs and Path(r["backup"]).exists()
 
 
-def test_rmim_change_survives_an_unchanged_cubase_track(svc, tmp_path):
+def test_nocturne_change_survives_an_unchanged_cubase_track(svc, tmp_path):
     f = song(tmp_path / "s.mid")
     svc.cubase_open_project(f)
     svc.midi_write_track("Bass", [{"pitch": 41, "start": 0, "duration": 4}])
     r = svc.cubase_update_project(f)
-    assert r["kept_rmim_changes"] == ["Bass"] and notes(svc, "Bass") == [(41, 0, 4)]
+    assert r["kept_nocturne_changes"] == ["Bass"] and notes(svc, "Bass") == [(41, 0, 4)]
     assert svc.cubase_list_changes()["changed"][0]["track"] == "Bass"
 
 
@@ -271,10 +271,10 @@ def test_track_missing_from_the_file_is_reported_not_deleted_or_new(svc, tmp_pat
     assert r["missing_in_cubase"] == ["Bass"] and notes(svc, "Bass") == BASS and not svc.cubase_list_changes()["new"]
 
 
-def test_project_that_started_in_rmim(svc, tmp_path):
-    """Composed in RMIM, exported, one track edited in Cubase: only that track comes back."""
-    from rmim.compose import cubase_rules
-    from rmim.midi.smf import export_project
+def test_project_that_started_in_nocturne(svc, tmp_path):
+    """Composed in Nocturne, exported, one track edited in Cubase: only that track comes back."""
+    from nocturne.compose import cubase_rules
+    from nocturne.midi.smf import export_project
     svc.composition_generate(title="Own", style="dungeon_synth", root="D", mode="dorian", bars=16, seed=4)
     out = svc.project.model_copy(deep=True)
     cubase_rules.apply_all(out)
@@ -291,4 +291,4 @@ def test_project_that_started_in_rmim(svc, tmp_path):
 
 def test_operations_are_direct_tools():
     for n in ("cubase_open_project", "cubase_update_project", "cubase_export_changes", "midi_read_track", "midi_write_track"):
-        assert getattr(RMIMServiceExt, n)._rmim_op.high_level
+        assert getattr(NocturneServiceExt, n)._nocturne_op.high_level
