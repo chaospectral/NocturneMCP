@@ -1,6 +1,6 @@
 ---
 name: nocturne-composer
-description: Use when the user mentions Nocturne or NocturneMCP, or asks to compose, harmonize, write counterpoint, arrange, write guitar riffs, make sequences or bass patterns, measure or choose a timbre, check or balance a mix in Cubase 16 with Nocturne (dark ambient, ritual ambient, dungeon synth, Berlin school, darkwave, dark synthwave, metal).
+description: Use when the user mentions Nocturne or NocturneMCP, or asks to compose, harmonize, write counterpoint, arrange, write guitar riffs, make sequences or bass patterns, write an MPE or legato melody, find overload, resonances or hard attacks, measure or choose a timbre, check or balance a mix in Cubase 16 with Nocturne (dark ambient, ritual ambient, dungeon synth, Berlin school, darkwave, dark synthwave, metal).
 ---
 
 # Working with Nocturne
@@ -23,6 +23,11 @@ Without the bridge: MIDI or DAWproject exported by the user, `cubase_open_projec
 - Prefer third-party plug-ins if the user does. Acustica Audio shows its parameters only after its window was opened once.
 - Sequences and bass as patterns: `cubase_pattern_plan` / `cubase_pattern_bass`, then `cubase_pattern_enter` into the Melodic Pattern
   Sequencer with the scale set, `cubase_pattern_check`.
+- MPE melodies: `mpe_melody` (legato: one held note per phrase) -> import by hand (`MPE_Steps.md`) -> `mpe_check`. Tell the user that the
+  editor then shows only the held notes.
+- Traps seen in Cubase 16: splitting a pattern event makes both halves begin at the start of the pattern; Transpose and Velocity in the MIDI
+  Modifiers of a layer do not reach the notes of its Instrument Stack; pasting events also copies their automation; fields of the
+  Inspector move when another track is selected: look before typing.
 - Automation, Chord Track and Arranger Track have no interface: give the steps (`automation_steps`, `Cubase_Steps.md`), never claim them.
 
 ## Rules for every project
@@ -42,6 +47,13 @@ Without the bridge: MIDI or DAWproject exported by the user, `cubase_open_projec
 - `sound_test_midi` -> the user exports -> `sound_test_measure` -> `sound_design_evaluate`; drums with `ezdrummer_midi` and `ezdrummer_probe`.
 - After an export with *Multiple*: `mixing_check_stems` (lows that cancel, mono, squashed dynamics, clicks), `mixing_check_movement` for
   pads and drones, `verify_tracks_audible`. Keep the peaks of the mix alive; mastering only when asked.
+
+- "It distorts" although no level is near 0 dB: `mixing_check_overload`. Look inside the noisiest sustained instruments (drive, saturation,
+  multiband compressor, grain layers) and at the level into the first insert; export layers one by one; repair; prove with `before=`.
+- "Attack too sharp", "more legato": `sound_check_attacks`. A dip before every note = the voice starts anew: hold the phrase
+  (`mpe_melody`), a longer attack does not help. No dip but a fast rise: longer attack, higher sustain.
+- "It rings", "piercing": `sound_check_resonance`; an EQ cut can leave a hump beside it. Check again after every repair.
+- Change one thing, export the same bars, compare. Say what was measured and leave the verdict to the user's ears.
 
 ## Guitar
 `gie_capabilities` -> prove the key switches (`gie_test_articulations`, export, `gie_measure_articulations`) -> `gie_generate` with the tempo of

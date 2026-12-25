@@ -16,11 +16,12 @@ from .cubase_ops import CubaseOps
 from .cubase_pattern_ops import PatternOps
 from .guitar_ops import GuitarOps
 from .mix_ops import MixOps
+from .mpe_ops import MpeOps
 from .production import Production
 from .scaler.ops import ScalerOps
 
 
-class NocturneServiceExt(ScalerOps, PatternOps, GuitarOps, CubaseOps, MixOps, Production, NocturneService):
+class NocturneServiceExt(ScalerOps, PatternOps, GuitarOps, CubaseOps, MpeOps, MixOps, Production, NocturneService):
     # ================================================================== arrangement.*
     @op("arrangement", "Create a full arrangement (form A/B/C/D…, intensity curve, instrument entries/exits, transitions) — alias of composition_generate with an explicit section plan.",
         high_level=True)

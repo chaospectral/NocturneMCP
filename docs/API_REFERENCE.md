@@ -4243,6 +4243,37 @@ Does a pad or drone really move while a chord is held? Measures on the exported 
 }
 ```
 
+## `mixing_check_overload`
+
+Look for overload in an export of all tracks: peaks, flat tops, and per track how much noise lies between the partials (distortion inside a synthesizer shows there although every level is fine). before = an earlier export of the same bars: tells per track cleaner, dirtier or same. Drums, choirs and grains are noisy by nature: compare, or export the layers of the instrument one by one. Reads files only.
+
+```json
+{
+ "properties": {
+  "folder": {
+   "title": "Folder",
+   "type": "string"
+  },
+  "before": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Before"
+  }
+ },
+ "required": [
+  "folder"
+ ],
+ "type": "object"
+}
+```
+
 ## `mixing_check_stems`
 
 Check an export of all tracks from Cubase: tracks that cancel each other in the lows (30-130 Hz), stereo per band, silent tracks, loudness and dynamics of the main output per section (squashed or alive), silences and clicks. folder = one export with 'Multiple' (WAV); from_bar = the bar where it begins; sections = [{name, from_bar, to_bar}], default: those of the current project. Reads files only.
@@ -4356,6 +4387,106 @@ Mix plan: gain staging by role, EQ cuts where masking is measured, phase checks 
  },
  "required": [
   "analysis"
+ ],
+ "type": "object"
+}
+```
+
+## `mpe_check`
+
+Prove that an MPE part of mpe_melody is in the project OPEN in Cubase: Cubase writes its own MIDI file, held notes and the sounding pitch (note plus bend) of every written note are compared. Reads only; the track must not be muted. project_path = the .cpr file.
+
+```json
+{
+ "properties": {
+  "plan_id": {
+   "title": "Plan Id",
+   "type": "string"
+  },
+  "project_path": {
+   "title": "Project Path",
+   "type": "string"
+  },
+  "track": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Track"
+  }
+ },
+ "required": [
+  "plan_id",
+  "project_path"
+ ],
+ "type": "object"
+}
+```
+
+## `mpe_melody`
+
+Write a melody for an MPE instrument (Falcon, Pigments, Equator...) as a MIDI file with bend, pressure and CC 74 per note. style=legato (default): one held note per phrase, the pitch glides from note to note, so only the start of a phrase is struck; separate: every note on its own. notes = [{pitch, start, duration, peak?, brightness?, vibrato? (cents), voice?, phrase?}] in beats, 0 = bar 1; one line per `voice`. phrase=true marks the first note of a phrase; without marks phrases end at rests and after longest_phrase beats. Constant tempo (default: the project). Cubase is not touched: PLAN_ONLY.
+
+```json
+{
+ "properties": {
+  "notes": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Notes",
+   "type": "array"
+  },
+  "name": {
+   "default": "MPE Melody",
+   "title": "Name",
+   "type": "string"
+  },
+  "bpm": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Bpm"
+  },
+  "style": {
+   "default": "legato",
+   "enum": [
+    "legato",
+    "separate"
+   ],
+   "title": "Style",
+   "type": "string"
+  },
+  "longest_phrase": {
+   "default": 16,
+   "title": "Longest Phrase",
+   "type": "number"
+  },
+  "bend_range": {
+   "default": 48,
+   "title": "Bend Range",
+   "type": "number"
+  },
+  "meter": {
+   "default": 4,
+   "title": "Meter",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "notes"
  ],
  "type": "object"
 }
@@ -9711,6 +9842,168 @@ Polymetric sequence layers (different step counts phasing).
   "root",
   "mode",
   "layers"
+ ],
+ "type": "object"
+}
+```
+
+## `sound_check_attacks`
+
+How hard are the notes struck? On the exported audio of ONE track: by how many dB the sound falls before each note, how fast it rises after it, whether the line is legato. Tells apart a short attack of the instrument from a voice that starts anew with every note. The notes: plan_id of mpe_melody, notes (beats, 0 = bar 1) or a track of the project. from_bar = the bar where the export begins. Reads files only.
+
+```json
+{
+ "properties": {
+  "audio_path": {
+   "title": "Audio Path",
+   "type": "string"
+  },
+  "plan_id": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Plan Id"
+  },
+  "notes": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Notes"
+  },
+  "track": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Track"
+  },
+  "from_bar": {
+   "default": 1,
+   "title": "From Bar",
+   "type": "integer"
+  },
+  "bpm": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Bpm"
+  },
+  "meter": {
+   "default": 4,
+   "title": "Meter",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "audio_path"
+ ],
+ "type": "object"
+}
+```
+
+## `sound_check_resonance`
+
+Does an instrument ring on a fixed frequency whatever note it plays? Compares the partials of many notes on the exported audio of ONE track, leaving out those that other sounding notes share. Finds filter resonance, comb filters and humps beside an EQ cut. The notes as in sound_check_attacks; at least four of .75 s and more, on different pitches. Reads files only.
+
+```json
+{
+ "properties": {
+  "audio_path": {
+   "title": "Audio Path",
+   "type": "string"
+  },
+  "plan_id": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Plan Id"
+  },
+  "notes": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Notes"
+  },
+  "track": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Track"
+  },
+  "from_bar": {
+   "default": 1,
+   "title": "From Bar",
+   "type": "integer"
+  },
+  "bpm": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Bpm"
+  },
+  "meter": {
+   "default": 4,
+   "title": "Meter",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "audio_path"
  ],
  "type": "object"
 }

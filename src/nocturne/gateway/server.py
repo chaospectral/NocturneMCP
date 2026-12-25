@@ -34,7 +34,11 @@ Plug-ins and mixer in the open project: plugin_slots, plugin_scan, plugin_get_pa
 Prefer third-party plug-ins if the user does. Acustica Audio shows its parameters only after its window was opened once, and titles can be shifted: trust the read-back. Automation is not written: automation_create plans it,
 automation_steps gives the points to draw.
 Sound is judged on audio that the user exports from Cubase, never on names or parameters: sound_test_midi -> export -> sound_test_measure -> sound_design_evaluate; mixing_check_stems (tracks cancelling in the lows, stereo,
-squashed dynamics, clicks), mixing_check_movement (does a pad really move), verify_tracks_audible. A composition for measured sounds: palette_status, then workflow_create_complete_composition; composition_generate alone is a sketch.
+squashed dynamics, clicks), mixing_check_overload, mixing_check_movement (does a pad really move), verify_tracks_audible. A composition for measured sounds: palette_status, then workflow_create_complete_composition; composition_generate alone is a sketch.
+Overload heard although no level is near 0 dB: the distortion sits inside an instrument (drive, saturation, multiband compressor, grain layers) or before its first insert. mixing_check_overload(before=an earlier export) ranks the tracks and proves the
+repair; export the layers of a suspect one by one. Say what was measured, never that it sounds clean: the user hears it.
+Melodies for MPE instruments: mpe_melody (legato = one held note per phrase, the pitch glides by bend) -> import by hand -> mpe_check -> export -> sound_check_attacks, sound_check_resonance. 'Attack too sharp' or 'more legato': measure first. A dip before
+every note means that each note starts the voice anew, and a longer attack does not cure it.
 Drums only when wanted: ezdrummer_midi (test) -> export -> ezdrummer_probe with the confirmed kit; no default metal workflow.
 Guitar: gie_capabilities -> gie_studio_maps or gie_test_articulations + export + gie_measure_articulations -> gie_generate (bpm of the project) -> gie_to_project (key switches OR Expression Map, never both on a track) ->
 cubase_live_apply. Sound: guitar_tone_plan (inserts), guitar_process_audio (a dry DI file), guitar_render (a sketch without a guitar library). Keep the user's own takes.

@@ -1,6 +1,12 @@
 # CHANGELOG
 
-## Not released yet
+## Nocturne 1.1.0 — 2026-12-25
+From the work on an MPE melody and on overloads that no meter showed. Tried on the real project in Cubase 16.0.5 and its exports.
+* New `mpe_melody`: a melody with pitch bend, pressure and CC 74 per note as MIDI. Legato holds one note per phrase and glides from pitch to pitch; the file is read back and every written note compared with the pitch that sounds. `MPE_Steps.md` holds the import.
+* New `mpe_check`: the same comparison on what Cubase itself writes from the open project (49 notes in 8 held ones, exact).
+* New `sound_check_attacks`: the dip before and the rise after every note. Why: separate notes end to end fell by 11.6 dB before every note and sounded struck, whatever the attack of the instrument; as held phrases the dip was 1.5 dB.
+* New `sound_check_resonance`: frequencies that are too strong under every note, from partials that no other note shares. It found the hump at 4.5 kHz that an EQ cut at 2.8 kHz had left.
+* New `mixing_check_overload`: peaks, flat tops and the noise between the partials per track, alone or against an earlier export. Why: the listener heard overload while no track came near 0 dB; it was made by effects and layers inside two synthesizers.
 * Fixed: `plugin_scan` with "acustica" found 9 of 82 plug-ins of Acustica Audio, because Cubase lists most of them under the vendor "Acqua". Both names are now one maker, alone or with other words ("acustica eq"), and for `vendor` in `plugin_load`.
 * Tried in Cubase 16.0.5 on a real project, reading only: `plugin_scan`, `plugin_slots`, `plugin_get_parameters`, `cubase_live_status`.
 
