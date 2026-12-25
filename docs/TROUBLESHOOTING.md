@@ -13,4 +13,7 @@
 | `the notes drift` | the test was made for another tempo: make it again with the tempo of the project |
 | `Silent instrument` | sound loaded, MIDI channel, mute, output |
 | `the package was made for ... BPM` | set `bpm` in the guitar config to the tempo of the project, generate again |
+| Cubase shows `Export Step 1 of 3` | the computer could not keep up in real time and starts again: stop other heavy programs, choose lighter plug-ins, or export fewer channels |
+| imported notes sound an octave off | Transpose in the MIDI Modifiers of the track: an exported MIDI file has it already, an imported part gets it once more |
+| level jumps inside a new ending | points of automation left at the old end: show all used automation, lanes inside Instrument Stacks too; `mixing_check_levels` names bar and track |
 | new operations are missing in Claude | restart the client: running servers keep the old code |

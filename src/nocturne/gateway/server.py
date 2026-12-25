@@ -39,6 +39,9 @@ Overload heard although no level is near 0 dB: the distortion sits inside an ins
 repair; export the layers of a suspect one by one. Say what was measured, never that it sounds clean: the user hears it.
 Melodies for MPE instruments: mpe_melody (legato = one held note per phrase, the pitch glides by bend) -> import by hand -> mpe_check -> export -> sound_check_attacks, sound_check_resonance. 'Attack too sharp' or 'more legato': measure first. A dip before
 every note means that each note starts the voice anew, and a longer attack does not cure it.
+One melody for two instruments that answer each other: melody_dialogue (turns, legato, crossfades) -> show who sings what -> sound_check_entries on the export. 'Enters too sharply': slower attack AND an earlier start, or the joint gets a hole.
+An ending that speeds up and fades: sequence_fade_out -> cubase_pattern_plan -> mixing_check_levels(expect='fade_out').
+After every change of effects or balance export the same bars again and call mixing_compare_exports: compression makes a sound heavier but can lift quiet bars and flatten the user's rises and fades.
 Drums only when wanted: ezdrummer_midi (test) -> export -> ezdrummer_probe with the confirmed kit; no default metal workflow.
 Guitar: gie_capabilities -> gie_studio_maps or gie_test_articulations + export + gie_measure_articulations -> gie_generate (bpm of the project) -> gie_to_project (key switches OR Expression Map, never both on a track) ->
 cubase_live_apply. Sound: guitar_tone_plan (inserts), guitar_process_audio (a dry DI file), guitar_render (a sketch without a guitar library). Keep the user's own takes.

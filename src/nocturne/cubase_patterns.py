@@ -7,6 +7,7 @@ Measured in Cubase Pro 16.0.5 on 2026-12-24, these facts shape the code:
   steps of one pitch are joined with Edit > Tie, which keeps the velocity of the first step. Its gate shortens only the last of its steps;
 * choosing a root note TRANSPOSES the steps that are there by its distance from C, choosing a scale moves foreign notes into it.
   So both belong into the empty pattern; afterwards only: root while the scale is 'No Scale', Pitch > Note down as often as the root is above C, the scale last;
+* triplet resolutions (1/4T, 1/8T, 1/16T) work like the straight ones; one pattern has one resolution, so a part that changes its speed is cut there;
 * root and scale are kept per pattern, at most 128 steps; with Link on another resolution keeps the length; a new pattern takes steps, resolution, root and scale from the last one;
 * the editor follows the selected event and track: after a check it showed the first pattern, with Step Input off, and the next notes were entered nowhere;
 * Cubase writes placed pattern events into its MIDI file like any other part: this is the proof (check).
@@ -23,7 +24,8 @@ from .scaler import midi_io
 from .theory.core import Note, mode_intervals, pc as to_pc
 
 MAX_STEPS = 128
-RESOLUTIONS = (2, 4, 8, 16, 32)  # straight note values, the coarsest that fits is taken: fewer steps, fewer ties
+# beats of a step. Straight note values first, then triplets; the coarsest that fits is taken: fewer steps, fewer ties
+RESOLUTIONS = {**{f"1/{r}": 4 / r for r in (2, 4, 8, 16, 32)}, **{f"1/{r}T": 8 / 3 / r for r in (4, 8, 16)}}
 GRID = .02  # beats a note may lie beside its step
 MIN_GATE = .25  # a shorter note gets a finer resolution
 EPS = 1e-6
@@ -57,9 +59,8 @@ def spans(chords: Sequence[dict], parts: Sequence[dict], scales: Sequence[dict])
     return out
 
 
-def _fits(notes: Sequence[Note], start: float, length: float, res: int) -> tuple[bool, bool]:
+def _fits(notes: Sequence[Note], start: float, length: float, step: float) -> tuple[bool, bool]:
     """(every note begins on a step and the pattern is short enough, no note is much shorter than a step)"""
-    step = 4 / res
     n = length / step
     on = abs(n - round(n)) < EPS and 1 <= round(n) <= MAX_STEPS and all(abs((x.start - start) / step - round((x.start - start) / step)) * step <= GRID for x in notes)
     return on, on and all(x.duration / step >= MIN_GATE for x in notes)
@@ -71,11 +72,11 @@ def _length(size: int, gate: int) -> float:
 
 def _pattern(span: dict, notes: list[Note]) -> dict:
     a, length = span["start"], span["end"] - span["start"]
-    fit = {r: _fits(notes, a, length, r) for r in RESOLUTIONS}
-    res = next((r for r in RESOLUTIONS if fit[r][1]), None) or next((r for r in reversed(RESOLUTIONS) if fit[r][0]), None)
+    fit = {r: _fits(notes, a, length, s) for r, s in RESOLUTIONS.items()}
+    res = next((r for r in RESOLUTIONS if fit[r][1]), None) or next((r for r in ("1/32", "1/16", "1/8", "1/4", "1/2", "1/16T", "1/8T", "1/4T") if fit[r][0]), None)
     if res is None:
-        raise ValueError(f"'{span['name']}': the notes do not lie on straight steps of at most 1/{RESOLUTIONS[-1]} with {MAX_STEPS} steps or fewer; quantise the part or cut it shorter")
-    step = 4 / res
+        raise ValueError(f"'{span['name']}': the notes do not lie on straight or triplet steps of one length (down to 1/32 or 1/16T) with {MAX_STEPS} steps or fewer; quantise the part, or cut it where the speed changes (chords)")
+    step = RESOLUTIONS[res]
     n = round(length / step)
     steps: list[dict | None] = [None] * n
     changed = []
@@ -94,7 +95,7 @@ def _pattern(span: dict, notes: list[Note]) -> dict:
     played = [s for s in steps if s]
     usual = Counter(s["gate"] for s in played).most_common(1)[0][0] if played else 100
     outside = sorted({s["pitch"] for s in played if span["pcs"] and s["pitch"] % 12 not in span["pcs"]})
-    return {**{k: span[k] for k in ("name", "start", "end", "chord", "root", "scale")}, "resolution": f"1/{res}", "step_beats": step, "count": n, "steps": steps, "gate": usual,
+    return {**{k: span[k] for k in ("name", "start", "end", "chord", "root", "scale")}, "resolution": res, "step_beats": step, "count": n, "steps": steps, "gate": usual,
             "gate_exceptions": {i + 1: s["gate"] for i, s in enumerate(steps) if s and s["gate"] != usual}, "ties": [[i + 1, i + s["steps"]] for i, s in enumerate(steps) if s and s["steps"] > 1],
             "outside_scale": outside, "lengths_changed": changed}
 

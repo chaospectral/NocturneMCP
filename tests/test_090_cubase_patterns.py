@@ -49,7 +49,7 @@ def test_long_spans_are_halved_and_equal_patterns_named():
 
 def test_what_cannot_become_a_pattern_is_refused():
     s = cp.spans(CH, PARTS, SC)
-    for ns, why in (([Note(38, 0, 1, 80), Note(41, 0, 1, 80)], "one voice"), ([Note(38, 1 / 3, .3, 80)], "straight steps"), ([Note(38, 6, 4, 80)], "beyond the end"), ([Note(38, 40, 1, 80)], "outside the chords")):
+    for ns, why in (([Note(38, 0, 1, 80), Note(41, 0, 1, 80)], "one voice"), ([Note(38, 1 / 5, .3, 80)], "straight or triplet steps"), ([Note(38, 6, 4, 80)], "beyond the end"), ([Note(38, 40, 1, 80)], "outside the chords")):
         with pytest.raises(ValueError, match=why):
             cp.plan(ns, s)
     with pytest.raises(ValueError, match="no scale"):

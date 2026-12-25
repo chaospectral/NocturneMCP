@@ -15,6 +15,10 @@
 | `verify_midi`, `cubase_capture_mixer` | MODEL |
 | `mpe_melody`, `mpe_check` | CUBASE (Falcon 27, tempo 60: 49 notes, 8 held, all bends read back), UNIT. Import and moving the part: by hand |
 | `sound_check_attacks`, `sound_check_resonance`, `mixing_check_overload` | tried on real exports before and after repairs the user had asked for, UNIT with known faults |
+| `sound_check_entries`, `mixing_compare_exports`, `mixing_check_levels` | tried on full real exports (126 bars, 17 channels) before and after repairs, UNIT with known faults |
+| `melody_dialogue` | UNIT, file read back. With the turns of a real song it gives exactly the two parts that stand in its Cubase project (92 and 73 notes); a run from plan to import: OPEN |
+| Triplet patterns in `cubase_pattern_plan` | CUBASE: the plan for the ending of that song matches the nine patterns placed there (166 notes), UNIT |
+| `sequence_fade_out` | UNIT; its own notes placed in Cubase: OPEN |
 | Composition, harmony, counterpoint, styles, transitions | UNIT |
 | Guitar engine: riffs, solos, playability, packages | UNIT. Hydra 3.5 and Odin II maps were read in their windows; a run in Cubase: OPEN |
 | `gie_to_project` | UNIT; into the open project with the route proved for other tracks |

@@ -16,18 +16,27 @@ from .stems import _db, find
 NOISE_BANDS = [(60, 150), (150, 300), (300, 700), (700, 1500), (1500, 4000)]
 CHANGE = 3.0      # dB that count as a change between two exports
 STRUCK = 6.0      # dB of dip before a note, or of rise within 80 ms after it
+CORNER = 5e-4     # of the peak: a step that large right beside equal samples is a cut, not a round top
 RESONANCE = 4.0   # dB above the lowest place of the octave below
 
 
 def flat_tops(x: np.ndarray, sr: int) -> list[float]:
-    """Seconds with three or more equal neighbouring samples near the maximum: the mark of clipping, at any level."""
+    """Seconds with three or more equal neighbouring samples near the maximum, entered or left with a corner: the mark of clipping, at any level. The round top of a slow wave can have equal samples too,
+    but the steps towards it get smaller and smaller; it is not counted."""
     peak = np.abs(x).max()
     if peak < 1e-4:
         return []
     out: set[float] = set()
+    long = 6 if peak > .01 else 64  # so many equal samples are no accident; in a very quiet file rounding alone makes some
     for v in x.T:
-        k = (np.abs(v[:-1]) > .7 * peak) & (np.abs(np.diff(v)) < 1e-7)
-        out |= {round(float(i) / sr, 2) for i in np.flatnonzero(k[:-1] & k[1:])}
+        d = np.abs(np.diff(v))
+        k = (np.abs(v[:-1]) > .7 * peak) & (d < 1e-7)
+        if not k.any():
+            continue
+        edge = np.diff(np.r_[0, k.astype(np.int8), 0])
+        for a, z in zip(np.flatnonzero(edge == 1), np.flatnonzero(edge == -1)):  # steps a..z-1 are zero
+            if z - a >= 2 and (z - a >= long or d[max(0, a - 2):a].max(initial=0) > CORNER * peak or d[z:z + 2].max(initial=0) > CORNER * peak):
+                out.add(round(float(a) / sr, 2))
     return sorted(out)
 
 

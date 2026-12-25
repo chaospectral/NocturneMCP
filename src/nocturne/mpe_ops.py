@@ -107,6 +107,32 @@ class MpeOps:
         x, sr = analysis.load(self.cfg.check_path(audio_path, must_exist=True))
         return {"level": Level.AUDIO_VERIFIED.value, "from_bar": from_bar, **faults.resonances(x, sr, self._sung(plan_id, notes, track, from_bar, bpm, meter)), "note": "places to listen to: a formant can be wanted"}
 
+    @op("audio", "Do the entries of a voice cut in or grow in? On the exported audio of ONE track: by how many dB every entry rises within 0.1 s and when it is heard. With other_audio_path (the voice it alternates with) also the hole where the voices change. "
+        "Entries: plan_id of melody_dialogue with voice, or starts in beats (0 = bar 1). from_bar = the bar where the export begins; constant tempo. Reads files only.")
+    def sound_check_entries(self, audio_path: str, plan_id: Optional[str] = None, voice: Literal["question", "answer"] = "answer", starts: Optional[list[float]] = None, other_audio_path: Optional[str] = None, from_bar: int = 1, bpm: Optional[float] = None,
+                            meter: int = 4) -> dict:
+        from .audio import analysis, compare
+        if (plan_id is None) == (starts is None):
+            raise ValueError("give either plan_id (of melody_dialogue) or starts")
+        if plan_id is not None:
+            d = self._dialogue_plan(plan_id)
+            starts, bpm, meter = [j["beat"] for j in d["joints"] if j["voice"] == voice], d["bpm"], d["meter"]
+        elif bpm is None:
+            if self.project is None:
+                raise ValueError("bpm is needed when no project is loaded")
+            bpm = self.project.tempo_map.bpm_at(0)
+        zero = (from_bar - 1) * meter
+        x, sr = analysis.load(self.cfg.check_path(audio_path, must_exist=True))
+        y = None
+        if other_audio_path:
+            y, sr2 = analysis.load(self.cfg.check_path(other_audio_path, must_exist=True))
+            if sr2 != sr:
+                raise ValueError("the two files differ in sample rate: take them from one export")
+        r = compare.entries(x, sr, [(s - zero) * 60 / bpm for s in starts if s >= zero], y)
+        for e in r["all"]:
+            e["bar"] = round((e["s"] * bpm / 60 + zero) / meter + 1, 2)
+        return {"level": Level.AUDIO_VERIFIED.value, "from_bar": from_bar, **r, "note": "measured; whether it is soft enough is for the ear"}
+
     @op("mixing", "Look for overload in an export of all tracks: peaks, flat tops, and per track how much noise lies between the partials (distortion inside a synthesizer shows there although every level is fine). before = an earlier export of the same bars: tells per track "
         "cleaner, dirtier or same. Drums, choirs and grains are noisy by nature: compare, or export the layers of the instrument one by one. Reads files only.", high_level=True)
     def mixing_check_overload(self, folder: str, before: Optional[str] = None) -> dict:

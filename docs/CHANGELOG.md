@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## Nocturne 1.2.0 — 2026-12-25
+From the work on a melody for two Knifonium tracks, a new ending and a heavier mix. The checks were tried on the real exports of that song, the two composing operations on their own output.
+* New `melody_dialogue`: splits a melody of one voice between two instruments, question and answer. Legato inside a turn, the strongest velocity on its first note, the entering voice starts half a beat earlier. Writes MIDI and `Dialogue_Steps.md`, tells semitone rubs with other tracks.
+* New `sequence_fade_out`: an ending that goes from quarters over triplets to thirty-seconds at constant tempo while velocities fall, with the chords cut for the pattern sequencer and the points of the volume curve.
+* `cubase_pattern_plan` knows triplet resolutions (1/4T, 1/8T, 1/16T). Before, such notes were refused. Straight steps still win where both fit.
+* New `sound_check_entries`: how abruptly a voice enters and whether a hole opens where two voices change; a rest written in the melody is told apart. On the song: 22 of 22 entries abrupt and 13 holes before the repair, none after it.
+* New `mixing_compare_exports`: two exports section by section, with bands and each track against the mix. It names a compressor that lifts quiet bars more than loud ones. On the song it found the rejected version (pad 5 dB, drone 6 dB) and passed the final one.
+* New `mixing_check_levels`: level bar by bar, jumps, and whether a fade or a rise is steady, with the tracks that go the other way. Such jumps come from points of automation left where the old ending was.
+* Fixed: `mixing_check_overload` called the round top of a slow wave a flat top, because two of its steps were exactly zero. Now a cut needs a corner beside it, or six equal samples and more.
+
 ## Nocturne 1.1.0 — 2026-12-25
 From the work on an MPE melody and on overloads that no meter showed. Tried on the real project in Cubase 16.0.5 and its exports.
 * New `mpe_melody`: a melody with pitch bend, pressure and CC 74 per note as MIDI. Legato holds one note per phrase and glides from pitch to pitch; the file is read back and every written note compared with the pitch that sounds. `MPE_Steps.md` holds the import.

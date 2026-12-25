@@ -1,0 +1,78 @@
+"""A melody for two instruments that answer each other, and an ending that speeds up while it fades. See compose/dialogue.py and compose/fading.py."""
+from __future__ import annotations
+
+import json
+import re
+import time
+from pathlib import Path
+from typing import Literal, Optional
+
+from .compose import dialogue, fading
+from .registry import op
+from .scaler import midi_io
+from .service import NoteList
+from .theory.core import Note, notes_from
+
+
+class DialogueOps:
+    def _dialogue_plan(self, plan_id: str) -> dict:
+        f = self.cfg.ws / "cubase" / "dialogue" / Path(plan_id).name / "plan.json"
+        if not f.exists():
+            raise KeyError(f"no dialogue plan '{plan_id}'")
+        return json.loads(f.read_text(encoding="utf-8"))
+
+    def _track_notes(self, name: str) -> list[Note]:
+        t = next((t for t in self._p().tracks if t.name == name), None)
+        if t is None:
+            raise ValueError(f"no track '{name}'; there are {[t.name for t in self._p().tracks]}")
+        return [Note(n.pitch, c.start + n.start, n.duration, n.velocity) for c in t.clips for n in c.notes]
+
+    @op("melody", "Split a melody of one voice between two instruments that talk to each other (question and answer), with legato inside a turn and crossfades at the joints. Notes (beats, 0 = bar 1) or a track of the project. "
+        "turns = [{start (beat of its first note), voice: question | answer}]; without them a turn ends at a rest or after longest_turn beats, and the voices alternate: show the turns, the meaning is for the user. "
+        "crossfade = beats that the entering voice starts earlier while the other one still fades; soften = which voices do so. against = tracks of the project to look for semitone rubs. Writes a MIDI file; Cubase is not touched: PLAN_ONLY.")
+    def melody_dialogue(self, notes: Optional[NoteList] = None, track: Optional[str] = None, turns: Optional[list[dict]] = None, question: str = "Question", answer: str = "Answer", question_octave: int = 0, answer_octave: int = -1,
+                        crossfade: float = .5, soften: Literal["answer", "both", "none"] = "answer", rest: float = 1.0, longest_turn: float = 16.0, against: Optional[list[str]] = None, bpm: Optional[float] = None, meter: int = 4) -> dict:
+        if (notes is None) == (track is None):
+            raise ValueError("give either notes or track (of the current project)")
+        if not 0 <= crossfade <= 4 or rest <= 0 or longest_turn <= 0:
+            raise ValueError("crossfade 0..4 beats, rest and longest_turn above 0")
+        if question == answer:
+            raise ValueError("the two instruments need different names")
+        ns = self._track_notes(track) if track else notes_from([dict(n) for n in notes])
+        found = dialogue.turns_of(ns, turns, rest, longest_turn)
+        if len({t["voice"] for t in found}) < 2:
+            raise ValueError("only one voice would sing: the melody has no rest to cut at. Give turns=[{start, voice}] or a smaller longest_turn")
+        if bpm is None:
+            if self.project is None:
+                raise ValueError("bpm is needed when no project is loaded")
+            bpm = self.project.tempo_map.bpm_at(found[0]["start"])
+        r = dialogue.compose(found, crossfade, {"answer": ("answer",), "both": dialogue.VOICES, "none": ()}[soften], {"question": question_octave, "answer": answer_octave})
+        names = {"question": question, "answer": answer}
+        rubs = dialogue.rubs(r["parts"], {n: self._track_notes(n) for n in against or []})
+        stem = f"{re.sub(r'[^A-Za-z0-9_-]+', '_', f'{question}_{answer}').strip('_') or 'Dialogue'}_{time.strftime('%Y%m%d_%H%M%S')}"
+        d, i = self.cfg.ws / "cubase" / "dialogue" / stem, 1
+        while d.exists():
+            i += 1
+            d = d.with_name(f"{stem}_{i}")
+        d.mkdir(parents=True)
+        parts = {names[v]: p for v, p in r["parts"].items()}
+        midi_io.write_midi(d / "Part.mid", parts, bpm, meter)
+        back = [t for t in midi_io.read_midi(d / "Part.mid") if t]  # by order: a MIDI file cannot hold every name
+        proof = {n: midi_io.compare(p, q)["exact"] for (n, p), q in zip(parts.items(), back)}
+        if not all(proof.values()):
+            raise RuntimeError(f"the file does not hold the parts: {proof}")
+        (d / "Dialogue_Steps.md").write_text(dialogue.steps_ru(names, r["joints"], crossfade, meter), encoding="utf-8")
+        (d / "plan.json").write_text(json.dumps({"names": names, "bpm": bpm, "meter": meter, "crossfade": crossfade, "joints": r["joints"], "parts": {n: [x.as_dict() for x in p] for n, p in parts.items()}}, ensure_ascii=False, indent=1), encoding="utf-8")
+        holes = [j["beat"] / meter + 1 for j in r["joints"] if j["gap_to_other_voice"] and j["gap_to_other_voice"] > 2]
+        return {"status": "PLAN_ONLY", "plan_id": d.name, "turns": [{"bar": round(j["beat"] / meter + 1, 3), "voice": j["voice"], "notes": j["notes"], "enters_earlier_beats": j["enters_earlier"]} for j in r["joints"]],
+                "parts": {n: [x.as_dict() for x in p] for n, p in parts.items()}, "rubs": rubs, "bars_after_a_long_rest": holes, "files": {"midi": str(d / "Part.mid"), "steps": str(d / "Dialogue_Steps.md"), "plan": str(d / "plan.json")},
+                "next": "show who sings which turn and change what does not fit. Two mono instruments with legato (single trigger); slow attack on the voice that enters softly, longer release on the other one: a slow attack alone leaves a hole. "
+                        "Into Cubase: import, or midi_write_track and cubase_live_apply. Mute the old melody, do not delete it. Then export both tracks and sound_check_entries(plan_id=...)"}
+
+    @op("sequencer", "Write an ending in which a sequence gets faster and quieter at constant tempo: steps from 1/4 over triplets to 1/32, falling velocities, the last bar with its lower tones only, and the points of the volume curve. chords = [{bar, bars, chord}] of the ending, "
+        "whole bars of 4/4; slowest and fastest = steps per bar (4, 6, 8, 12, 16, 24, 32). The answer holds the notes and, as pattern_chords, the chords cut where the speed changes: pass both to cubase_pattern_plan. PLAN_ONLY.")
+    def sequence_fade_out(self, chords: list[dict], low: int = 48, slowest: int = 4, fastest: int = 32, loud: int = 72, soft: int = 44, fade_db: float = 42) -> dict:
+        r = fading.ending(chords, low, slowest, fastest, loud, soft, fade_db)
+        return {"status": "PLAN_ONLY", "notes": [n.as_dict() for n in r["notes"]], "segments": r["segments"], "pattern_chords": [{k: s[k] for k in ("bar", "bars", "chord")} for s in r["segments"]], "volume_points": r["volume_points"],
+                "next": "cubase_pattern_plan(track, notes=notes, chords=pattern_chords, scales=...). Hold pad and drone to the last bar and let them fade as well. Draw the volume points by hand: faster steps add level, velocities alone do not fade. If the piece got longer, look at every automation lane "
+                        "where the old end was (lanes inside Instrument Stacks too): points left there make jumps. Then export and mixing_check_levels(expect='fade_out')"}

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Optional
+from typing import Literal, Optional
 
 from .registry import op
 from .verify.engine import Level, VerificationResult
@@ -58,6 +58,28 @@ class MixOps:
             use = [(tm.beats_to_seconds(h.start) - zero, tm.beats_to_seconds(h.start + h.duration) - zero) for h in p.harmony]
         r = movement(x, sr, [(a, min(z, len(x) / sr)) for a, z in use if a >= 0 and min(z, len(x) / sr) - a >= 3])
         return {"level": Level.AUDIO_VERIFIED.value, **r, "note": "slow volume or filter curves, crossfaded layers of an Instrument Stack and modulation in the instrument give travel; a reverb tail alone gives little"}
+
+    @op("mixing", "What did a change of the mix do? Two exports of all tracks, before and after, section by section: level, peak, crest, bands, and each track against the mix. Finds what an average hides: a compressor that lifts the quiet bars more than the loud ones (intro rises and "
+        "fades get flat), a voice that sinks behind a heavier pad, flat tops. folder = new export, before = old one; from_bar, before_from_bar = the bars where they begin; sections as in mixing_check_stems. Constant tempo. Reads files only.", high_level=True)
+    def mixing_compare_exports(self, folder: str, before: str, sections: Optional[list[dict]] = None, from_bar: int = 1, before_from_bar: Optional[int] = None, tracks: Optional[list[str]] = None, bpm: Optional[float] = None, meter: int = 4) -> dict:
+        from .audio.compare import compare
+        secs, beat = self._sections(sections, from_bar, bpm, meter)
+        if not secs:
+            raise ValueError("sections = [{name, from_bar, to_bar}] are needed when the project has none")
+        r = compare(self._stem_dir(folder), self._stem_dir(before), secs, beat * meter, (from_bar - (from_bar if before_from_bar is None else before_from_bar)) * beat * meter, tracks)
+        return {"level": Level.AUDIO_VERIFIED.value, **r, "note": "measure the quiet parts too (intro, ending), not only the loudest section. Pairs are [before, after]"}
+
+    @op("mixing", "Level of the tracks bar by bar in one export: jumps from bar to bar, and with expect = fade_out or rise every bar that goes the other way and the tracks behind it. Finds points of automation that were left behind when a section was prolonged. "
+        "from_bar..to_bar = what to look at; export_from_bar = the bar where the export begins. Constant tempo. Reads files only.")
+    def mixing_check_levels(self, folder: str, from_bar: int, to_bar: int, expect: Optional[Literal["fade_out", "rise"]] = None, tracks: Optional[list[str]] = None, export_from_bar: int = 1, bpm: Optional[float] = None, meter: int = 4) -> dict:
+        from .audio.compare import levels
+        if not export_from_bar <= from_bar < to_bar:
+            raise ValueError("export_from_bar <= from_bar < to_bar")
+        _, beat = self._sections([], export_from_bar, bpm or (None if self.project else 120), meter)
+        if self.project is None and bpm is None:
+            raise ValueError("bpm is needed when no project is loaded")
+        r = levels(self._stem_dir(folder), export_from_bar, from_bar, to_bar, beat * meter, tracks, expect)
+        return {"level": Level.AUDIO_VERIFIED.value, **r, "note": "a jump can be wanted: an entry, a rest, a new section"}
 
     @op("audio", "Make an MP3 of an exported WAV for listening elsewhere; the file is read back.")
     def audio_encode_mp3(self, path: str, name: str = "") -> dict:

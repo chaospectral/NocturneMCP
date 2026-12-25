@@ -3461,6 +3461,139 @@ Develop a motif: inversion, retrograde, augmentation, diminution, sequence, inte
 }
 ```
 
+## `melody_dialogue`
+
+Split a melody of one voice between two instruments that talk to each other (question and answer), with legato inside a turn and crossfades at the joints. Notes (beats, 0 = bar 1) or a track of the project. turns = [{start (beat of its first note), voice: question | answer}]; without them a turn ends at a rest or after longest_turn beats, and the voices alternate: show the turns, the meaning is for the user. crossfade = beats that the entering voice starts earlier while the other one still fades; soften = which voices do so. against = tracks of the project to look for semitone rubs. Writes a MIDI file; Cubase is not touched: PLAN_ONLY.
+
+```json
+{
+ "properties": {
+  "notes": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Notes"
+  },
+  "track": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Track"
+  },
+  "turns": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Turns"
+  },
+  "question": {
+   "default": "Question",
+   "title": "Question",
+   "type": "string"
+  },
+  "answer": {
+   "default": "Answer",
+   "title": "Answer",
+   "type": "string"
+  },
+  "question_octave": {
+   "default": 0,
+   "title": "Question Octave",
+   "type": "integer"
+  },
+  "answer_octave": {
+   "default": -1,
+   "title": "Answer Octave",
+   "type": "integer"
+  },
+  "crossfade": {
+   "default": 0.5,
+   "title": "Crossfade",
+   "type": "number"
+  },
+  "soften": {
+   "default": "answer",
+   "enum": [
+    "answer",
+    "both",
+    "none"
+   ],
+   "title": "Soften",
+   "type": "string"
+  },
+  "rest": {
+   "default": 1.0,
+   "title": "Rest",
+   "type": "number"
+  },
+  "longest_turn": {
+   "default": 16.0,
+   "title": "Longest Turn",
+   "type": "number"
+  },
+  "against": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Against"
+  },
+  "bpm": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Bpm"
+  },
+  "meter": {
+   "default": 4,
+   "title": "Meter",
+   "type": "integer"
+  }
+ },
+ "type": "object"
+}
+```
+
 ## `melody_generate`
 
 Generate a phrase-planned motivic melody (seeded, register/chord/timbre aware).
@@ -4186,6 +4319,88 @@ Move faders in the open Cubase project and read them back: moves = [{track, db}]
 }
 ```
 
+## `mixing_check_levels`
+
+Level of the tracks bar by bar in one export: jumps from bar to bar, and with expect = fade_out or rise every bar that goes the other way and the tracks behind it. Finds points of automation that were left behind when a section was prolonged. from_bar..to_bar = what to look at; export_from_bar = the bar where the export begins. Constant tempo. Reads files only.
+
+```json
+{
+ "properties": {
+  "folder": {
+   "title": "Folder",
+   "type": "string"
+  },
+  "from_bar": {
+   "title": "From Bar",
+   "type": "integer"
+  },
+  "to_bar": {
+   "title": "To Bar",
+   "type": "integer"
+  },
+  "expect": {
+   "anyOf": [
+    {
+     "enum": [
+      "fade_out",
+      "rise"
+     ],
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Expect"
+  },
+  "tracks": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Tracks"
+  },
+  "export_from_bar": {
+   "default": 1,
+   "title": "Export From Bar",
+   "type": "integer"
+  },
+  "bpm": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Bpm"
+  },
+  "meter": {
+   "default": 4,
+   "title": "Meter",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "folder",
+  "from_bar",
+  "to_bar"
+ ],
+ "type": "object"
+}
+```
+
 ## `mixing_check_movement`
 
 Does a pad or drone really move while a chord is held? Measures on the exported audio of ONE track how far its spectrum travels inside each span (0 = stands still). spans = [{from_bar, to_bar}] of held chords; default: the chords of the current project.
@@ -4350,6 +4565,95 @@ Compare two mix renders (before/after).
  "required": [
   "before",
   "after"
+ ],
+ "type": "object"
+}
+```
+
+## `mixing_compare_exports`
+
+What did a change of the mix do? Two exports of all tracks, before and after, section by section: level, peak, crest, bands, and each track against the mix. Finds what an average hides: a compressor that lifts the quiet bars more than the loud ones (intro rises and fades get flat), a voice that sinks behind a heavier pad, flat tops. folder = new export, before = old one; from_bar, before_from_bar = the bars where they begin; sections as in mixing_check_stems. Constant tempo. Reads files only.
+
+```json
+{
+ "properties": {
+  "folder": {
+   "title": "Folder",
+   "type": "string"
+  },
+  "before": {
+   "title": "Before",
+   "type": "string"
+  },
+  "sections": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Sections"
+  },
+  "from_bar": {
+   "default": 1,
+   "title": "From Bar",
+   "type": "integer"
+  },
+  "before_from_bar": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Before From Bar"
+  },
+  "tracks": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Tracks"
+  },
+  "bpm": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Bpm"
+  },
+  "meter": {
+   "default": 4,
+   "title": "Meter",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "folder",
+  "before"
  ],
  "type": "object"
 }
@@ -9683,6 +9987,59 @@ Re-voice existing chords for 2-8 singing voices (classical, minimal_movement, da
 }
 ```
 
+## `sequence_fade_out`
+
+Write an ending in which a sequence gets faster and quieter at constant tempo: steps from 1/4 over triplets to 1/32, falling velocities, the last bar with its lower tones only, and the points of the volume curve. chords = [{bar, bars, chord}] of the ending, whole bars of 4/4; slowest and fastest = steps per bar (4, 6, 8, 12, 16, 24, 32). The answer holds the notes and, as pattern_chords, the chords cut where the speed changes: pass both to cubase_pattern_plan. PLAN_ONLY.
+
+```json
+{
+ "properties": {
+  "chords": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Chords",
+   "type": "array"
+  },
+  "low": {
+   "default": 48,
+   "title": "Low",
+   "type": "integer"
+  },
+  "slowest": {
+   "default": 4,
+   "title": "Slowest",
+   "type": "integer"
+  },
+  "fastest": {
+   "default": 32,
+   "title": "Fastest",
+   "type": "integer"
+  },
+  "loud": {
+   "default": 72,
+   "title": "Loud",
+   "type": "integer"
+  },
+  "soft": {
+   "default": 44,
+   "title": "Soft",
+   "type": "integer"
+  },
+  "fade_db": {
+   "default": 42,
+   "title": "Fade Db",
+   "type": "number"
+  }
+ },
+ "required": [
+  "chords"
+ ],
+ "type": "object"
+}
+```
+
 ## `sequence_generate`
 
 Step sequencer (probability, ratchets, octave jumps, accents, direction, gradual mutation).
@@ -9897,6 +10254,95 @@ How hard are the notes struck? On the exported audio of ONE track: by how many d
    ],
    "default": null,
    "title": "Track"
+  },
+  "from_bar": {
+   "default": 1,
+   "title": "From Bar",
+   "type": "integer"
+  },
+  "bpm": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Bpm"
+  },
+  "meter": {
+   "default": 4,
+   "title": "Meter",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "audio_path"
+ ],
+ "type": "object"
+}
+```
+
+## `sound_check_entries`
+
+Do the entries of a voice cut in or grow in? On the exported audio of ONE track: by how many dB every entry rises within 0.1 s and when it is heard. With other_audio_path (the voice it alternates with) also the hole where the voices change. Entries: plan_id of melody_dialogue with voice, or starts in beats (0 = bar 1). from_bar = the bar where the export begins; constant tempo. Reads files only.
+
+```json
+{
+ "properties": {
+  "audio_path": {
+   "title": "Audio Path",
+   "type": "string"
+  },
+  "plan_id": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Plan Id"
+  },
+  "voice": {
+   "default": "answer",
+   "enum": [
+    "question",
+    "answer"
+   ],
+   "title": "Voice",
+   "type": "string"
+  },
+  "starts": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "number"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Starts"
+  },
+  "other_audio_path": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Other Audio Path"
   },
   "from_bar": {
    "default": 1,

@@ -1,6 +1,6 @@
 # MCP_TOOLS — Nocturne operations
 
-Total operations: **207**, direct tools: **71 + 3 discovery tools**.
+Total operations: **212**, direct tools: **72 + 3 discovery tools**.
 
 
 ## arrangement
@@ -26,6 +26,7 @@ Total operations: **207**, direct tools: **71 + 3 discovery tools**.
 | `audio_detect_masking` |  |  | Spectral masking between two renders (per band overlap and dominance). |
 | `audio_encode_mp3` |  |  | Make an MP3 of an exported WAV for listening elsewhere; the file is read back. |
 | `sound_check_attacks` |  |  | How hard are the notes struck? On the exported audio of ONE track: by how many dB the sound falls before each note, how fast it rises after it, whether the line is legato. Tells apart a short attack of the instrument from a voice that starts anew with every note. The notes: plan_id of mpe_melody, notes (beats, 0 = bar 1) or a track of the project. from_bar = the bar where the export begins. Reads files only. |
+| `sound_check_entries` |  |  | Do the entries of a voice cut in or grow in? On the exported audio of ONE track: by how many dB every entry rises within 0.1 s and when it is heard. With other_audio_path (the voice it alternates with) also the hole where the voices change. Entries: plan_id of melody_dialogue with voice, or starts in beats (0 = bar 1). from_bar = the bar where the export begins; constant tempo. Reads files only. |
 | `sound_check_resonance` |  |  | Does an instrument ring on a fixed frequency whatever note it plays? Compares the partials of many notes on the exported audio of ONE track, leaving out those that other sounding notes share. Finds filter resonance, comb filters and humps beside an EQ cut. The notes as in sound_check_attacks; at least four of .75 s and more, on different pitches. Reads files only. |
 
 ## automation
@@ -154,6 +155,7 @@ Total operations: **207**, direct tools: **71 + 3 discovery tools**.
 | Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|
 | `melody_develop_motif` | ✔ |  | Develop a motif: inversion, retrograde, augmentation, diminution, sequence, interval expand/contract, rhythmic transforms, extension, truncation, question-answer. |
+| `melody_dialogue` |  |  | Split a melody of one voice between two instruments that talk to each other (question and answer), with legato inside a turn and crossfades at the joints. Notes (beats, 0 = bar 1) or a track of the project. turns = [{start (beat of its first note), voice: question | answer}]; without them a turn ends at a rest or after longest_turn beats, and the voices alternate: show the turns, the meaning is for the user. crossfade = beats that the entering voice starts earlier while the other one still fades; soften = which voices do so. against = tracks of the project to look for semitone rubs. Writes a MIDI file; Cubase is not touched: PLAN_ONLY. |
 | `melody_generate` | ✔ |  | Generate a phrase-planned motivic melody (seeded, register/chord/timbre aware). |
 | `melody_generate_variation` |  |  | Variations of a melody: alternative endings + a set of developments for comparison. |
 
@@ -183,10 +185,12 @@ Total operations: **207**, direct tools: **71 + 3 discovery tools**.
 |---|---|---|---|
 | `mixing_analyze` | ✔ |  | Analyse rendered stems: loudness per role, spectrum, stereo, pairwise masking. |
 | `mixing_apply` |  | changes | Move faders in the open Cubase project and read them back: moves = [{track, db}] (level) or [{track, by_db}] (change). Not while it plays. Without confirm only the plan. A fader with volume automation is moved back by Cubase on playback. |
+| `mixing_check_levels` |  |  | Level of the tracks bar by bar in one export: jumps from bar to bar, and with expect = fade_out or rise every bar that goes the other way and the tracks behind it. Finds points of automation that were left behind when a section was prolonged. from_bar..to_bar = what to look at; export_from_bar = the bar where the export begins. Constant tempo. Reads files only. |
 | `mixing_check_movement` |  |  | Does a pad or drone really move while a chord is held? Measures on the exported audio of ONE track how far its spectrum travels inside each span (0 = stands still). spans = [{from_bar, to_bar}] of held chords; default: the chords of the current project. |
 | `mixing_check_overload` | ✔ |  | Look for overload in an export of all tracks: peaks, flat tops, and per track how much noise lies between the partials (distortion inside a synthesizer shows there although every level is fine). before = an earlier export of the same bars: tells per track cleaner, dirtier or same. Drums, choirs and grains are noisy by nature: compare, or export the layers of the instrument one by one. Reads files only. |
 | `mixing_check_stems` | ✔ |  | Check an export of all tracks from Cubase: tracks that cancel each other in the lows (30-130 Hz), stereo per band, silent tracks, loudness and dynamics of the main output per section (squashed or alive), silences and clicks. folder = one export with 'Multiple' (WAV); from_bar = the bar where it begins; sections = [{name, from_bar, to_bar}], default: those of the current project. Reads files only. |
 | `mixing_compare` |  |  | Compare two mix renders (before/after). |
+| `mixing_compare_exports` | ✔ |  | What did a change of the mix do? Two exports of all tracks, before and after, section by section: level, peak, crest, bands, and each track against the mix. Finds what an average hides: a compressor that lifts the quiet bars more than the loud ones (intro rises and fades get flat), a voice that sinks behind a heavier pad, flat tops. folder = new export, before = old one; from_bar, before_from_bar = the bars where they begin; sections as in mixing_check_stems. Constant tempo. Reads files only. |
 | `mixing_create_plan` |  |  | Mix plan: gain staging by role, EQ cuts where masking is measured, phase checks (style-aware, no generic presets). |
 
 ## palette
@@ -293,6 +297,7 @@ Total operations: **207**, direct tools: **71 + 3 discovery tools**.
 |---|---|---|---|
 | `arpeggio_generate` |  |  | Arpeggiator over chords (up/down/updown/random/order, octaves, gate, ratchets, accents). |
 | `rhythm_euclidean` |  |  | Euclidean rhythm pattern (pulses over steps with rotation). |
+| `sequence_fade_out` |  |  | Write an ending in which a sequence gets faster and quieter at constant tempo: steps from 1/4 over triplets to 1/32, falling velocities, the last bar with its lower tones only, and the points of the volume curve. chords = [{bar, bars, chord}] of the ending, whole bars of 4/4; slowest and fastest = steps per bar (4, 6, 8, 12, 16, 24, 32). The answer holds the notes and, as pattern_chords, the chords cut where the speed changes: pass both to cubase_pattern_plan. PLAN_ONLY. |
 | `sequence_generate` | ✔ |  | Step sequencer (probability, ratchets, octave jumps, accents, direction, gradual mutation). |
 | `sequence_polymetric` |  |  | Polymetric sequence layers (different step counts phasing). |
 

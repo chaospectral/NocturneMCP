@@ -1,6 +1,6 @@
 ---
 name: nocturne-composer
-description: Use when the user mentions Nocturne or NocturneMCP, or asks to compose, harmonize, write counterpoint, arrange, write guitar riffs, make sequences or bass patterns, write an MPE or legato melody, find overload, resonances or hard attacks, measure or choose a timbre, check or balance a mix in Cubase 16 with Nocturne (dark ambient, ritual ambient, dungeon synth, Berlin school, darkwave, dark synthwave, metal).
+description: Use when the user mentions Nocturne or NocturneMCP, or asks to compose, harmonize, write counterpoint, arrange, write guitar riffs, make sequences or bass patterns, write an MPE or legato melody, split a melody between two instruments, write an ending that speeds up and fades, compare two mixes, find overload, resonances or hard attacks, measure or choose a timbre, check or balance a mix in Cubase 16 with Nocturne (dark ambient, ritual ambient, dungeon synth, Berlin school, darkwave, dark synthwave, metal).
 ---
 
 # Working with Nocturne
@@ -25,7 +25,12 @@ Without the bridge: MIDI or DAWproject exported by the user, `cubase_open_projec
   Sequencer with the scale set, `cubase_pattern_check`.
 - MPE melodies: `mpe_melody` (legato: one held note per phrase) -> import by hand (`MPE_Steps.md`) -> `mpe_check`. Tell the user that the
   editor then shows only the held notes.
-- Traps seen in Cubase 16: splitting a pattern event makes both halves begin at the start of the pattern; Transpose and Velocity in the MIDI
+- A melody as question and answer: `melody_dialogue` -> show who sings which turn -> two mono legato instruments, slow attack on the answer,
+  longer release on the question -> import or `cubase_live_apply` -> export -> `sound_check_entries`. Keep the old melody muted.
+- An ending that speeds up and fades: `sequence_fade_out` -> `cubase_pattern_plan` with its `pattern_chords` -> volume points by hand ->
+  export -> `mixing_check_levels(expect="fade_out")`.
+- Traps seen in Cubase 16: *Split at Cursor* cuts the events of all tracks, whatever is selected; a MIDI export already contains Transpose of
+  the MIDI Modifiers, an import gets it once more; a section made longer keeps old automation points at its former end; splitting a pattern event makes both halves begin at the start of the pattern; Transpose and Velocity in the MIDI
   Modifiers of a layer do not reach the notes of its Instrument Stack; pasting events also copies their automation; fields of the
   Inspector move when another track is selected: look before typing.
 - Automation, Chord Track and Arranger Track have no interface: give the steps (`automation_steps`, `Cubase_Steps.md`), never claim them.
@@ -53,6 +58,9 @@ Without the bridge: MIDI or DAWproject exported by the user, `cubase_open_projec
 - "Attack too sharp", "more legato": `sound_check_attacks`. A dip before every note = the voice starts anew: hold the phrase
   (`mpe_melody`), a longer attack does not help. No dip but a fast rise: longer attack, higher sustain.
 - "It rings", "piercing": `sound_check_resonance`; an EQ cut can leave a hump beside it. Check again after every repair.
+- "Enters too sharply": `sound_check_entries`. Slower attack and an earlier start together; the attack alone leaves a hole at the joint.
+- "Heavier, denser": saturation, low mids, gentle compression; then `mixing_compare_exports` against the version before, quiet sections
+  too. A strong compressor lifts quiet bars and flattens the rises and fades that the user made. Match the level before judging.
 - Change one thing, export the same bars, compare. Say what was measured and leave the verdict to the user's ears.
 
 ## Guitar
