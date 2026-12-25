@@ -4624,7 +4624,7 @@ Save the parameter values of a plug-in in Cubase under a label. This is a list o
 
 ## `plugin_scan`
 
-Plug-ins installed in Cubase, from its own list: name, vendor, category, uid. query searches name, vendor and category; kind = instrument | effect. track: any track with such a slot (default: the selected one). Reads only.
+Plug-ins installed in Cubase, from its own list: name, vendor, category, uid. query searches name, vendor and category (acustica also finds the vendor name Acqua); kind = instrument | effect. track: any track with such a slot (default: the selected one). Reads only.
 
 ```json
 {

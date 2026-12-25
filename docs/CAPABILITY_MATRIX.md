@@ -10,7 +10,8 @@
 | Read the open project, replace bars, take back a failed write | CUBASE (RMIM), MODEL |
 | Pattern sequencer: enter and check notes, measure the octave and the length of the sound | CUBASE (RMIM), MODEL |
 | Scaler 3.4.0: chords, voices, sounds, balance, MIDI channels, export to Cubase | CUBASE (RMIM), MODEL; details in `SCALER_REPORT_RU.md` |
-| Plug-ins: list, slots, load, parameters with read-back; faders | MODEL. The commands of the bridge behind them were used by hand in a real project; these operations themselves: OPEN |
+| Plug-ins: list, slots, reading parameters | CUBASE, MODEL |
+| Plug-ins: load, set parameters with read-back; faders | MODEL. The commands of the bridge behind them were used by hand in a real project; these operations themselves: OPEN |
 | `verify_midi`, `cubase_capture_mixer` | MODEL |
 | Composition, harmony, counterpoint, styles, transitions | UNIT |
 | Guitar engine: riffs, solos, playability, packages | UNIT. Hydra 3.5 and Odin II maps were read in their windows; a run in Cubase: OPEN |

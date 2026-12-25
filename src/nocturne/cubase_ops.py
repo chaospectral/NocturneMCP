@@ -23,7 +23,7 @@ def _label(s: str) -> str:
 
 class CubaseOps:
     # ================================================================== plugin.*
-    @op("plugin", "Plug-ins installed in Cubase, from its own list: name, vendor, category, uid. query searches name, vendor and category; kind = instrument | effect. track: any track with "
+    @op("plugin", "Plug-ins installed in Cubase, from its own list: name, vendor, category, uid. query searches name, vendor and category (acustica also finds the vendor name Acqua); kind = instrument | effect. track: any track with "
         "such a slot (default: the selected one). Reads only.", needs_cubase=True, high_level=True)
     def plugin_scan(self, query: str = "", kind: Optional[Literal["instrument", "effect"]] = None, track: Optional[str] = None, limit: int = 100) -> dict:
         r = self._live({"action": "find_plugins", "query": query, "kind": kind, "track": track, "limit": max(1, min(limit, 1000))}, 60)

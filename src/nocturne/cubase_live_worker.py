@@ -18,7 +18,8 @@ Facts measured on Cubase 16.0.5 (2026-12-23) that shape this code:
 * the Pattern Editor takes notes only through Step Input. A key held while the cursor moves right becomes one long (tied) note.
   Commands that follow each other too fast are lost there: a step to the right needs more time than a note;
 * plug-ins of the selected track are readable and settable, but some (Acustica Audio) show parameters only after their window was open once,
-  and titles can be shifted against the values: trust the read-back and a look at the window. Automation is not written here.
+  and titles can be shifted against the values: trust the read-back and a look at the window. Automation is not written here;
+* Acustica Audio stands in Cubase's plug-in list under two vendor names, 'Acustica' and (most of them) 'Acqua'.
 """
 from __future__ import annotations
 
@@ -34,6 +35,9 @@ PPQ = 480
 LAG = 2.0  # seconds after which the state reported by the bridge can be trusted
 NOTE_GAP, REST_GAP = .08, .16  # seconds per step in the Pattern Editor
 START_TOL, LEN_TOL = .03, .07  # beats; a real-time take is exact to about 0.005
+
+
+ACUSTICA = re.compile(r"\b(?:acustica(?:\s+audio)?|acqua)\b", re.I)  # one maker, two vendor names in Cubase
 
 
 class LiveError(RuntimeError):
@@ -363,6 +367,18 @@ class Live:
         moved = [{"index": i, "name": p["name"], "display": p["display"]} for i, p in after.items() if i not in asked and i in now and abs((p["normalized"] or 0) - (now[i]["normalized"] or 0)) > .005]
         return {"ok": True, "track": job["track"], "slot": s["slot"], "plugin": s["plugin"], "results": out, "others_moved": moved[:20]}
 
+    def search_plugins(self, slot_id: int, query: str, kind: str | None, limit: int) -> list[dict]:
+        """Cubase's own list. The bridge looks for the query as one piece of text, so a query with the maker Acustica is asked under both names."""
+        if not ACUSTICA.search(query):
+            return self.ask("da_search_plugins", object_id=slot_id, query=query, kind=kind, limit=limit)["items"]
+        words, found = ACUSTICA.sub(" ", query).lower().split(), {}
+        for maker in ("acustica", "acqua"):
+            for x in self.ask("da_search_plugins", object_id=slot_id, query=maker, kind=kind, limit=1000)["items"]:
+                text = f"{x.get('name')} {x.get('vendor')} {x.get('sub_categories')}".lower()
+                if all(w in text for w in words):
+                    found.setdefault(x["uid"], x)
+        return list(found.values())[:limit]
+
     def plugin_find(self, job: dict) -> dict:
         if job.get("track"):
             self.select(job["track"])
@@ -371,8 +387,7 @@ class Live:
         s = next((x for x in slots if kind is None or (x["kind"] == "instrument") == (kind == "instrument")), None)
         if s is None:
             raise LiveError("the selected track has no such slot: name an instrument track (for effects any audio or instrument track)")
-        items = self.ask("da_search_plugins", object_id=s["id"], query=job.get("query") or "", kind=kind, limit=job.get("limit") or 200)["items"]
-        return {"ok": True, "items": items}
+        return {"ok": True, "items": self.search_plugins(s["id"], job.get("query") or "", kind, job.get("limit") or 200)}
 
     def plugin_load(self, job: dict) -> dict:
         """Load by the exact uid. An occupied slot is only replaced when that was asked for."""
@@ -380,8 +395,11 @@ class Live:
         s = self.slot(job["slot"], loaded=False)
         if s["object"] is not None and not job.get("replace"):
             raise LiveError(f"slot {s['slot']} holds '{s['plugin']}': nothing was loaded (replace=true would remove it with its settings)")
+        def made_by(x):
+            want, has = job.get("vendor") or "", x.get("vendor") or ""
+            return want.lower() in has.lower() or bool(ACUSTICA.search(want) and ACUSTICA.search(has))
         found = [x for x in self.ask("da_search_plugins", object_id=s["id"], query=job["name"], kind="instrument" if s["kind"] == "instrument" else "fx", limit=200)["items"]
-                 if x["name"].lower() == job["name"].lower() and (not job.get("vendor") or job["vendor"].lower() in (x.get("vendor") or "").lower())]
+                 if x["name"].lower() == job["name"].lower() and made_by(x)]
         if len(found) != 1:
             raise LiveError(f"{len(found)} plug-ins are named exactly '{job['name']}' in Cubase: use the name from plugin_scan" + (", and vendor" if len(found) > 1 else ""))
         r = self.ask("da_load_plugin", object_id=s["id"], uid=found[0]["uid"], dont_ask=True)

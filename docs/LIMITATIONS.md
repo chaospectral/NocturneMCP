@@ -3,7 +3,7 @@
 1. **Files**: no `.cpr` is read or written. The import of our DAWproject into Cubase is not proved here; MIDI is the reference way. MIDI files cannot store mute: mute the chords track by hand.
 2. **By hand in Cubase**: Chord Track, Arranger Track, Expression Maps, automation, sends and groups, audio export, creating tracks and patterns, saving. Nocturne gives the steps and never reports them as done.
 3. **Plug-ins**: only parameters that a plug-in publishes. Acustica Audio publishes them after its window was opened once, and titles can be shifted by one: trust the read-back. Presets cannot be loaded. A saved state is a list of parameters, not a preset.
-4. **Plug-in and fader operations** were tested against a model of Cubase, not yet in a real project. Begin with a copy.
+4. **Changing plug-ins and faders** was tested against a model of Cubase, not yet in a real project (reading was). Begin with a copy. For some instruments Cubase gives the name of the track instead of the plug-in.
 5. **Sound**: only exported audio is judged. Numbers say how a sound fits a target, not whether it is beautiful. Instruments with random modulation differ from export to export.
 6. **Stem checks** use working thresholds (30–130 Hz, 12 dB, correlation -0.2, peak to loudness 8 dB). A click candidate can be a drum hit.
 7. **Guitar engine**: 4/4, constant tempo 45–240 BPM. Key switch maps count as unproved until they were measured. A measured difference proves that a switch does something, not that its name is right. The synthetic guitar is a sketch.

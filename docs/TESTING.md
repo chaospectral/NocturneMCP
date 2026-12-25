@@ -3,7 +3,7 @@
 ```powershell
 D:\Tools\NocturneMCP\.venv\Scripts\python.exe -m pytest -q
 ```
-1.0.0 (2026-12-24): 533 tests pass. No test needs Cubase, Scaler or a plug-in.
+1.0.0 (2026-12-24): 534 tests pass. No test needs Cubase, Scaler or a plug-in.
 
 | Files | Topic |
 |---|---|

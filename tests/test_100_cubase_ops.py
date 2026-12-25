@@ -8,11 +8,11 @@ from nocturne import cubase_live as cl, cubase_live_worker as w
 from nocturne.ir.model import AutomationLane, AutoPoint
 from test_051_cubase_live import FakeCubase, rig  # noqa: F401 - fixture
 
-LIBRARY = [{"name": "Padshop", "vendor": "Steinberg", "uid": "A1", "subcategories": "Instrument|Synth", "kind": "instrument"},
-           {"name": "Taupe", "vendor": "Acustica Audio", "uid": "B1", "subcategories": "Fx|EQ", "kind": "fx"},
-           {"name": "Taupe Gate", "vendor": "Acustica Audio", "uid": "B2", "subcategories": "Fx", "kind": "fx"},
-           {"name": "Same", "vendor": "One", "uid": "C1", "subcategories": "Fx", "kind": "fx"},
-           {"name": "Same", "vendor": "Two", "uid": "C2", "subcategories": "Fx", "kind": "fx"}]
+LIBRARY = [{"name": "Padshop", "vendor": "Steinberg", "uid": "A1", "sub_categories": "Instrument|Synth", "kind": "instrument"},
+           {"name": "Taupe", "vendor": "Acqua", "uid": "B1", "sub_categories": "Fx|EQ", "kind": "fx"},
+           {"name": "Taupe Gate", "vendor": "Acustica", "uid": "B2", "sub_categories": "Fx|Dynamics", "kind": "fx"},
+           {"name": "Same", "vendor": "One", "uid": "C1", "sub_categories": "Fx", "kind": "fx"},
+           {"name": "Same", "vendor": "Two", "uid": "C2", "sub_categories": "Fx", "kind": "fx"}]
 
 
 def plug(name, n=3):
@@ -61,7 +61,7 @@ class FakeStudio(FakeCubase):
             return {}
         if op == "da_search_plugins":
             q = a["query"].lower()
-            return {"items": [x for x in LIBRARY if q in (x["name"] + x["vendor"]).lower() and (a["kind"] is None or x["kind"] == a["kind"])]}
+            return {"items": [x for x in LIBRARY if q in f"{x['name']} {x['vendor']} {x['sub_categories']}".lower() and (a["kind"] is None or x["kind"] == a["kind"])]}
         if op == "da_load_plugin":
             if not self.deaf:
                 rack[sid // 10] = plug(next(x["name"] for x in LIBRARY if x["uid"] == a["uid"]))
@@ -88,7 +88,7 @@ def studio(rig, monkeypatch):  # noqa: F811
 
 def test_scan_slots_and_parameters(studio):
     s = studio
-    assert [x["name"] for x in s.plugin_scan("acustica", "effect", "Bass")["plugins"]] == ["Taupe", "Taupe Gate"]
+    assert [x["name"] for x in s.plugin_scan("acustica", "effect", "Bass")["plugins"]] == ["Taupe Gate", "Taupe"]
     s.fake.set("ch2.selected", 1.0)
     r = s.plugin_slots()["tracks"]
     assert [t["track"] for t in r] == ["Melody", "Bass", "Pad"] and r[1]["slots"] == [{"slot": 0, "kind": "instrument", "plugin": "Padshop"}] and r[0]["volume_db"] == 0
@@ -100,6 +100,21 @@ def test_scan_slots_and_parameters(studio):
         s.plugin_get_parameters("Bass", 1)
     with pytest.raises(RuntimeError, match="no such tracks"):
         s.plugin_slots(["Nope"])
+
+
+def test_acustica_has_two_vendor_names(studio):
+    s = studio
+
+    def names(q, kind=None, **k):
+        return sorted(x["name"] for x in s.plugin_scan(q, kind, "Bass", **k)["plugins"])
+    for q in ("acustica", "Acustica Audio", "ACQUA"):
+        assert names(q) == ["Taupe", "Taupe Gate"]
+    assert names("acustica eq") == names("eq acustica audio", "effect") == ["Taupe"]
+    assert names("acustica synth") == names("acustica", "instrument") == [] and names("steinberg") == ["Padshop"]
+    assert s.plugin_scan("acustica", None, "Bass", limit=1)["limit_reached"] and len(names("acustica", limit=1)) == 1
+    assert s.plugin_load("Bass", "Taupe", vendor="Acustica Audio", confirm=True)["plugin"] == "Taupe"
+    with pytest.raises(RuntimeError, match="0 plug-ins"):
+        s.plugin_load("Pad", "Taupe", vendor="Steinberg", confirm=True)
 
 
 def test_load_needs_a_yes_a_free_slot_and_one_exact_name(studio):

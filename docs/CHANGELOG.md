@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Not released yet
+* Fixed: `plugin_scan` with "acustica" found 9 of 82 plug-ins of Acustica Audio, because Cubase lists most of them under the vendor "Acqua". Both names are now one maker, alone or with other words ("acustica eq"), and for `vendor` in `plugin_load`.
+* Tried in Cubase 16.0.5 on a real project, reading only: `plugin_scan`, `plugin_slots`, `plugin_get_parameters`, `cubase_live_status`.
+
 ## Nocturne 1.0.0 — 2026-12-24
 Fork of RMIM 0.9.0 (https://github.com/chaospectral/Rmim), with its git history. One host: Cubase 16 Pro. RMIM goes on as its own project; both can be installed side by side.
 
