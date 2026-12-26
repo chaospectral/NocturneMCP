@@ -1,6 +1,6 @@
 ---
 name: nocturne-composer
-description: Use when the user mentions Nocturne or NocturneMCP, or asks to compose, harmonize, write counterpoint, arrange, write guitar riffs, make sequences or bass patterns, write an MPE or legato melody, split a melody between two instruments, write an ending that speeds up and fades, compare two mixes, find overload, resonances or hard attacks, measure or choose a timbre, check or balance a mix in Cubase 16 with Nocturne (dark ambient, ritual ambient, dungeon synth, Berlin school, darkwave, dark synthwave, metal).
+description: Use when the user mentions Nocturne or NocturneMCP, or asks to compose, harmonize, write counterpoint, arrange, write guitar riffs, make sequences or bass patterns, write an MPE or legato melody, split a melody between two instruments, write an ending that speeds up and fades or a finale that speeds up and grows, write automation curves through a track archive, compare two mixes, find overload, resonances or hard attacks, measure or choose a timbre, check or balance a mix in Cubase 16 with Nocturne (dark ambient, ritual ambient, dungeon synth, Berlin school, darkwave, dark synthwave, metal).
 ---
 
 # Working with Nocturne
@@ -29,11 +29,16 @@ Without the bridge: MIDI or DAWproject exported by the user, `cubase_open_projec
   longer release on the question -> import or `cubase_live_apply` -> export -> `sound_check_entries`. Keep the old melody muted.
 - An ending that speeds up and fades: `sequence_fade_out` -> `cubase_pattern_plan` with its `pattern_chords` -> volume points by hand ->
   export -> `mixing_check_levels(expect="fade_out")`.
+- A finale that gets faster and more threatening: `finale_accelerate` -> show the stages -> `cubase_tempo_track` -> patterns -> export ->
+  `mixing_check_levels(expect="rise", phrase=8, tempo=...)`. Fear comes from contrast (false calm, a bar of near silence), minor chords and short
+  minor-second neighbours, not from more level.
+- Many automation points or many patterns: tracks exported as a track archive -> `cubase_archive_read` -> `cubase_archive_write` -> import by hand
+  (project saved before, only the changed tracks) -> new export -> `cubase_archive_compare`.
 - Traps seen in Cubase 16: *Split at Cursor* cuts the events of all tracks, whatever is selected; a MIDI export already contains Transpose of
   the MIDI Modifiers, an import gets it once more; a section made longer keeps old automation points at its former end; splitting a pattern event makes both halves begin at the start of the pattern; Transpose and Velocity in the MIDI
   Modifiers of a layer do not reach the notes of its Instrument Stack; pasting events also copies their automation; fields of the
   Inspector move when another track is selected: look before typing.
-- Automation, Chord Track and Arranger Track have no interface: give the steps (`automation_steps`, `Cubase_Steps.md`), never claim them.
+- Chord Track, Arranger Track and direct writing of automation have no interface: give the steps (`automation_steps`, `Cubase_Steps.md`), never claim them.
 
 ## Rules for every project
 1. A muted MIDI track `CHORDS to Cubase (muted)` with block chords, one part per section.

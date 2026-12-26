@@ -31,8 +31,9 @@ Rules for every project, applied by the export: 1) a MIDI track "CHORDS to Cubas
 Automatic Scales OFF, scale events set explicitly (root + mode per chord span) from 02_Harmony/Cubase_Chord_Track_Scales.json. 3) MIDI parts are cut at the section starts; Arranger events = sections, in Arranger Chain 1.
 Chord and Arranger Track have no interface: report them as manual steps unless they were done and looked at.
 Plug-ins and mixer in the open project: plugin_slots, plugin_scan, plugin_get_parameters read; plugin_load, plugin_set_parameters, plugin_restore_state and mixing_apply need confirm=true after the user's yes and read back.
-Prefer third-party plug-ins if the user does. Acustica Audio shows its parameters only after its window was opened once, and titles can be shifted: trust the read-back. Automation is not written: automation_create plans it,
-automation_steps gives the points to draw.
+Prefer third-party plug-ins if the user does. Acustica Audio shows its parameters only after its window was opened once, and titles can be shifted: trust the read-back. The bridge does not write automation: automation_create plans it,
+automation_steps gives the points to draw. Many points, or patterns without mouse work: the user (or screen control) exports the tracks as a track archive -> cubase_archive_read (all curves, leftover points) -> cubase_archive_write into a copy ->
+import by hand, only the changed tracks -> new export -> cubase_archive_compare. Save the project before every import.
 Sound is judged on audio that the user exports from Cubase, never on names or parameters: sound_test_midi -> export -> sound_test_measure -> sound_design_evaluate; mixing_check_stems (tracks cancelling in the lows, stereo,
 squashed dynamics, clicks), mixing_check_overload, mixing_check_movement (does a pad really move), verify_tracks_audible. A composition for measured sounds: palette_status, then workflow_create_complete_composition; composition_generate alone is a sketch.
 Overload heard although no level is near 0 dB: the distortion sits inside an instrument (drive, saturation, multiband compressor, grain layers) or before its first insert. mixing_check_overload(before=an earlier export) ranks the tracks and proves the
@@ -41,6 +42,8 @@ Melodies for MPE instruments: mpe_melody (legato = one held note per phrase, the
 every note means that each note starts the voice anew, and a longer attack does not cure it.
 One melody for two instruments that answer each other: melody_dialogue (turns, legato, crossfades) -> show who sings what -> sound_check_entries on the export. 'Enters too sharply': slower attack AND an earlier start, or the joint gets a hole.
 An ending that speeds up and fades: sequence_fade_out -> cubase_pattern_plan -> mixing_check_levels(expect='fade_out').
+A last part that gets faster and more threatening: finale_accelerate (chords, false calm, one bar of breath) -> show the stages -> cubase_tempo_track -> patterns and archive -> export -> mixing_check_levels(expect='rise', phrase=8, tempo=...).
+Frightening = contrast: minor chords, short minor-second neighbours, a sudden calm, near silence before the last attack; not more level. When the tempo changes pass tempo=[{bar, bpm}] to every mixing check.
 After every change of effects or balance export the same bars again and call mixing_compare_exports: compression makes a sound heavier but can lift quiet bars and flatten the user's rises and fades.
 Drums only when wanted: ezdrummer_midi (test) -> export -> ezdrummer_probe with the confirmed kit; no default metal workflow.
 Guitar: gie_capabilities -> gie_studio_maps or gie_test_articulations + export + gie_measure_articulations -> gie_generate (bpm of the project) -> gie_to_project (key switches OR Expression Map, never both on a track) ->

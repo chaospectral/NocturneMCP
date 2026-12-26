@@ -18,27 +18,41 @@ class MixOps:
             raise ValueError("folder = the folder with the .wav files of one export")
         return d
 
-    def _sections(self, sections: Optional[list[dict]], from_bar: int, bpm: Optional[float], meter: int) -> tuple[list[dict], float]:
+    def _clock(self, from_bar: int, bpm: Optional[float], meter: int, tempo: Optional[list[dict]] = None):
+        """bar -> seconds in an export that begins at from_bar. tempo = points of a changing tempo; else bpm; else the map of the project."""
+        if tempo and bpm is not None:
+            raise ValueError("bpm or tempo, not both")
+        if tempo:
+            from .export.tempo_track import tempo_map
+            tm = tempo_map(tempo, meter)
+        elif bpm is None and self.project is not None:
+            tm = self.project.tempo_map
+        else:
+            return lambda bar: (bar - from_bar) * meter * 60 / (bpm or 120)
+        zero = tm.beats_to_seconds(tm.bar_to_beat(from_bar))
+        return lambda bar: tm.beats_to_seconds(tm.bar_to_beat(bar)) - zero
+
+    def _sections(self, sections: Optional[list[dict]], from_bar: int, bpm: Optional[float], meter: int, tempo: Optional[list[dict]] = None) -> tuple[list[dict], float]:
         """[{name, start_s, end_s}] counted from the start of the export, and the seconds of a beat there. Without sections those of the current project."""
         p = self.project
-        if sections and bpm is None and p is None:
+        if sections and bpm is None and not tempo and p is None:
             raise ValueError("bpm is needed when no project is loaded")
-        if p is not None and bpm is None:
+        at = self._clock(from_bar, bpm, meter, tempo)
+        if p is not None and bpm is None and not sections:
             tm = p.tempo_map
-            zero, beat = tm.beats_to_seconds(tm.bar_to_beat(from_bar)), 60 / tm.bpm_at(tm.bar_to_beat(from_bar))
-            at = lambda bar: tm.beats_to_seconds(tm.bar_to_beat(bar)) - zero  # noqa: E731
-            sections = sections or [{"name": b.name, "from_bar": tm.beat_to_bar(b.start)[0], "to_bar": tm.beat_to_bar(b.end - 1e-6)[0]} for b in p.blocks]
-        else:
-            beat = 60 / (bpm or 120)
-            at = lambda bar: (bar - from_bar) * meter * beat  # noqa: E731
-        return [{"name": s["name"], "start_s": max(0.0, at(s["from_bar"])), "end_s": at(s["to_bar"] + 1)} for s in sections or [] if at(s["to_bar"] + 1) > 0], beat
+            sections = [{"name": b.name, "from_bar": tm.beat_to_bar(b.start)[0], "to_bar": tm.beat_to_bar(b.end - 1e-6)[0]} for b in p.blocks]
+        return [{"name": s["name"], "start_s": max(0.0, at(s["from_bar"])), "end_s": at(s["to_bar"] + 1)} for s in sections or [] if at(s["to_bar"] + 1) > 0], (at(from_bar + 1) - at(from_bar)) / meter
+
+    def _bar_times(self, from_bar: int, to_bar: int, bpm: Optional[float], meter: int, tempo: Optional[list[dict]]) -> list[float]:
+        at = self._clock(from_bar, bpm, meter, tempo)
+        return [at(b) for b in range(from_bar, to_bar + 2)]
 
     @op("mixing", "Check an export of all tracks from Cubase: tracks that cancel each other in the lows (30-130 Hz), stereo per band, silent tracks, loudness and dynamics of the main output per section "
-        "(squashed or alive), silences and clicks. folder = one export with 'Multiple' (WAV); from_bar = the bar where it begins; sections = [{name, from_bar, to_bar}], default: those of the current project. "
+        "(squashed or alive), silences and clicks. folder = one export with 'Multiple' (WAV); from_bar = the bar where it begins; sections = [{name, from_bar, to_bar}], default: those of the current project; tempo = [{bar, bpm}] when it changes. "
         "Reads files only.", high_level=True)
-    def mixing_check_stems(self, folder: str, from_bar: int = 1, sections: Optional[list[dict]] = None, bpm: Optional[float] = None, meter: int = 4) -> dict:
+    def mixing_check_stems(self, folder: str, from_bar: int = 1, sections: Optional[list[dict]] = None, bpm: Optional[float] = None, meter: int = 4, tempo: Optional[list[dict]] = None) -> dict:
         from .audio.stems import check
-        secs, beat = self._sections(sections, from_bar, bpm, meter)
+        secs, beat = self._sections(sections, from_bar, bpm, meter, tempo)
         r = check(self._stem_dir(folder), secs, beat)
         return {"level": Level.AUDIO_VERIFIED.value, "from_bar": from_bar, **r, "note": "measured on the files; click candidates and low-end numbers are places to listen to, not verdicts"}
 
@@ -60,25 +74,28 @@ class MixOps:
         return {"level": Level.AUDIO_VERIFIED.value, **r, "note": "slow volume or filter curves, crossfaded layers of an Instrument Stack and modulation in the instrument give travel; a reverb tail alone gives little"}
 
     @op("mixing", "What did a change of the mix do? Two exports of all tracks, before and after, section by section: level, peak, crest, bands, and each track against the mix. Finds what an average hides: a compressor that lifts the quiet bars more than the loud ones (intro rises and "
-        "fades get flat), a voice that sinks behind a heavier pad, flat tops. folder = new export, before = old one; from_bar, before_from_bar = the bars where they begin; sections as in mixing_check_stems. Constant tempo. Reads files only.", high_level=True)
-    def mixing_compare_exports(self, folder: str, before: str, sections: Optional[list[dict]] = None, from_bar: int = 1, before_from_bar: Optional[int] = None, tracks: Optional[list[str]] = None, bpm: Optional[float] = None, meter: int = 4) -> dict:
+        "fades get flat), a voice that sinks behind a heavier pad, flat tops. folder = new export, before = old one; from_bar, before_from_bar = the bars where they begin; sections as in mixing_check_stems; tempo = [{bar, bpm}] when it changes, the same in both exports. Reads files only.", high_level=True)
+    def mixing_compare_exports(self, folder: str, before: str, sections: Optional[list[dict]] = None, from_bar: int = 1, before_from_bar: Optional[int] = None, tracks: Optional[list[str]] = None, bpm: Optional[float] = None, meter: int = 4, tempo: Optional[list[dict]] = None) -> dict:
         from .audio.compare import compare
-        secs, beat = self._sections(sections, from_bar, bpm, meter)
+        secs, _ = self._sections(sections, from_bar, bpm, meter, tempo)
         if not secs:
             raise ValueError("sections = [{name, from_bar, to_bar}] are needed when the project has none")
-        r = compare(self._stem_dir(folder), self._stem_dir(before), secs, beat * meter, (from_bar - (from_bar if before_from_bar is None else before_from_bar)) * beat * meter, tracks)
+        last = max([s["to_bar"] for s in sections] if sections else [self.project.tempo_map.beat_to_bar(b.end - 1e-6)[0] for b in self.project.blocks])
+        at = self._clock(from_bar if before_from_bar is None else before_from_bar, bpm, meter, tempo)
+        r = compare(self._stem_dir(folder), self._stem_dir(before), secs, self._bar_times(from_bar, last, bpm, meter, tempo), at(from_bar), tracks)
         return {"level": Level.AUDIO_VERIFIED.value, **r, "note": "measure the quiet parts too (intro, ending), not only the loudest section. Pairs are [before, after]"}
 
     @op("mixing", "Level of the tracks bar by bar in one export: jumps from bar to bar, and with expect = fade_out or rise every bar that goes the other way and the tracks behind it. Finds points of automation that were left behind when a section was prolonged. "
-        "from_bar..to_bar = what to look at; export_from_bar = the bar where the export begins. Constant tempo. Reads files only.")
-    def mixing_check_levels(self, folder: str, from_bar: int, to_bar: int, expect: Optional[Literal["fade_out", "rise"]] = None, tracks: Optional[list[str]] = None, export_from_bar: int = 1, bpm: Optional[float] = None, meter: int = 4) -> dict:
+        "from_bar..to_bar = what to look at; export_from_bar = the bar where the export begins; tempo = [{bar, bpm}] when it changes; phrase = bars taken together, 4 or 8 for a rise over many bars. Reads files only.")
+    def mixing_check_levels(self, folder: str, from_bar: int, to_bar: int, expect: Optional[Literal["fade_out", "rise"]] = None, tracks: Optional[list[str]] = None, export_from_bar: int = 1, bpm: Optional[float] = None, meter: int = 4, tempo: Optional[list[dict]] = None, phrase: int = 1) -> dict:
         from .audio.compare import levels
         if not export_from_bar <= from_bar < to_bar:
             raise ValueError("export_from_bar <= from_bar < to_bar")
-        _, beat = self._sections([], export_from_bar, bpm or (None if self.project else 120), meter)
-        if self.project is None and bpm is None:
+        if not 1 <= phrase <= (to_bar - from_bar + 1) // 2:
+            raise ValueError("phrase = 1 bar or more, and two phrases at least")
+        if self.project is None and bpm is None and not tempo:
             raise ValueError("bpm is needed when no project is loaded")
-        r = levels(self._stem_dir(folder), export_from_bar, from_bar, to_bar, beat * meter, tracks, expect)
+        r = levels(self._stem_dir(folder), export_from_bar, from_bar, to_bar, self._bar_times(export_from_bar, to_bar, bpm, meter, tempo), tracks, expect, phrase)
         return {"level": Level.AUDIO_VERIFIED.value, **r, "note": "a jump can be wanted: an entry, a rest, a new section"}
 
     @op("audio", "Make an MP3 of an exported WAV for listening elsewhere; the file is read back.")

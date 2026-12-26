@@ -1,4 +1,4 @@
-# CAPABILITY_MATRIX: what is verified, and how (2026-12-25)
+# CAPABILITY_MATRIX: what is verified, and how (2026-12-26)
 
 * **CUBASE**: done in Cubase Pro 16.0.5 and read back. *(RMIM)* = with the same code before the fork.
 * **MODEL**: tested against a model of Cubase or Scaler with the behaviour that was measured in the real one.
@@ -19,6 +19,11 @@
 | `melody_dialogue` | UNIT, file read back. With the turns of a real song it gives exactly the two parts that stand in its Cubase project (92 and 73 notes); a run from plan to import: OPEN |
 | Triplet patterns in `cubase_pattern_plan` | CUBASE: the plan for the ending of that song matches the nine patterns placed there (166 notes), UNIT |
 | `sequence_fade_out` | UNIT; its own notes placed in Cubase: OPEN |
+| `cubase_archive_read`, `cubase_archive_compare` | tried on a real archive of 34 tracks: notes equal Cubase's own MIDI export; UNIT |
+| `cubase_archive_write` | UNIT; on a copy of that archive written, read back, the other 30 tracks unchanged. Files made by scripts with the same method were imported into Cubase and proved there; a file of this operation itself: OPEN |
+| `cubase_tempo_track` | gives point for point the file that was imported into Cubase and read back there (510 steps, 60 to 150 BPM), UNIT |
+| Mixing checks with a changing tempo | tried on real exports of 13:54, UNIT |
+| `finale_accelerate` | UNIT; the finale of the song came from a script of the same method, notes of this operation in Cubase: OPEN |
 | Composition, harmony, counterpoint, styles, transitions | UNIT |
 | Guitar engine: riffs, solos, playability, packages | UNIT. Hydra 3.5 and Odin II maps were read in their windows; a run in Cubase: OPEN |
 | `gie_to_project` | UNIT; into the open project with the route proved for other tracks |

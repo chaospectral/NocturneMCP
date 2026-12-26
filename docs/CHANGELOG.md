@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## Nocturne 1.3.0 — 2026-12-26
+From the work on a 14-minute version of a song with a last third that gets faster and more frightening. Reading, tempo and checks were tried on the real files of that song.
+* New `cubase_archive_read`: tracks, plug-ins, notes (MIDI parts and patterns) and every automation point of a track archive that Cubase wrote. On the song: 23 tracks with 11 491 notes equal what Cubase writes as MIDI, two of them apart from the octave of their Transpose.
+* New `cubase_archive_write`: curves (in dB or 0..1), planned patterns and notes go into a copy of the archive, which is read back and compared; nothing else changes. Importing it replaces drawing by mouse. What is not known about the format is refused.
+* New `cubase_archive_compare`: did the import arrive, or what changed between two versions.
+* New `cubase_tempo_track`: a tempo that rises or falls as `.smt` for File > Import > Tempo Track, with the time of every bar. Equal to the file that was imported for the song.
+* New `finale_accelerate`: sequence in nine densities with short minor-second neighbours, bass, drums and tempo, with a false calm and a bar of near silence.
+* `mixing_check_stems`, `mixing_compare_exports`, `mixing_check_levels` take `tempo`: before, bars were cut wrongly as soon as the tempo changed, in projects with their own tempo map too. `mixing_check_levels` takes `phrase` for a rise over many bars.
+
 ## Nocturne 1.2.0 — 2026-12-25
 From the work on a melody for two Knifonium tracks, a new ending and a heavier mix. The checks were tried on the real exports of that song, the two composing operations on their own output.
 * New `melody_dialogue`: splits a melody of one voice between two instruments, question and answer. Legato inside a turn, the strongest velocity on its first note, the entering voice starts half a beat earlier. Writes MIDI and `Dialogue_Steps.md`, tells semitone rubs with other tracks.

@@ -1,4 +1,4 @@
-"""A melody for two instruments that answer each other, and an ending that speeds up while it fades. See compose/dialogue.py and compose/fading.py."""
+"""A melody for two instruments that answer each other, an ending that speeds up while it fades, a finale that speeds up and grows. See compose/dialogue.py, compose/fading.py, compose/finale.py."""
 from __future__ import annotations
 
 import json
@@ -7,11 +7,11 @@ import time
 from pathlib import Path
 from typing import Literal, Optional
 
-from .compose import dialogue, fading
+from .compose import cubase_rules, dialogue, fading, finale
 from .registry import op
 from .scaler import midi_io
 from .service import NoteList
-from .theory.core import Note, notes_from
+from .theory.core import Note, mode_intervals, notes_from, pc as to_pc
 
 
 class DialogueOps:
@@ -76,3 +76,22 @@ class DialogueOps:
         return {"status": "PLAN_ONLY", "notes": [n.as_dict() for n in r["notes"]], "segments": r["segments"], "pattern_chords": [{k: s[k] for k in ("bar", "bars", "chord")} for s in r["segments"]], "volume_points": r["volume_points"],
                 "next": "cubase_pattern_plan(track, notes=notes, chords=pattern_chords, scales=...). Hold pad and drone to the last bar and let them fade as well. Draw the volume points by hand: faster steps add level, velocities alone do not fade. If the piece got longer, look at every automation lane "
                         "where the old end was (lanes inside Instrument Stacks too): points left there make jumps. Then export and mixing_check_levels(expect='fade_out')"}
+
+    @op("sequencer", "Write a finale in the manner of the Berlin school that gets faster, denser and more threatening: a sequence of nine densities with short minor-second neighbours, a driving bass, drums from single low toms to a roll, and the tempo. chords = [{bar, bars, chord}] of the finale, whole "
+        "bars of 4/4, minor ones for dread. calm = [{bar, bars}]: a false calm with heartbeat and thin sequence; breath = [bar]: one hit, then nothing, before an attack. root and scale keep the neighbours in the scale. The part ends with one hit on the bar behind the last chord. PLAN_ONLY.")
+    def finale_accelerate(self, chords: list[dict], start_bpm: float, end_bpm: float, calm: Optional[list[dict]] = None, breath: Optional[list[int]] = None, after_bpm: Optional[float] = None, low: int = 38, bass_from: float = .56, root: Optional[str] = None, scale: Optional[str] = None, seed: int = 21) -> dict:
+        if not 30 <= start_bpm < end_bpm <= 220:
+            raise ValueError("30 <= start_bpm < end_bpm <= 220")
+        if (root is None) != (scale is None):
+            raise ValueError("root and scale belong together")
+        mode = next((m for m, lab in cubase_rules.CUBASE_SCALE.items() if scale and lab.lower() == scale.lower()), (scale or "").lower().replace(" ", "_"))
+        pcs = {(to_pc(root) + i) % 12 for i in mode_intervals(mode)} if root else None
+        r = finale.build(chords, calm or [], breath or [], low, bass_from, pcs, seed)
+        d = self._archive_dir("Finale")
+        parts = {"Sequence": r["sequence"], "Bass": r["bass"], "Drums": r["drums"]}
+        midi_io.write_midi(d / "Finale.mid", {k: v for k, v in parts.items() if v}, start_bpm, 4)
+        points = finale.tempo(r["first_bar"], r["end_bar"], start_bpm, end_bpm, after_bpm)
+        return {"status": "PLAN_ONLY", "parts": {k: [n.as_dict() for n in v] for k, v in parts.items()}, "pattern_chords": r["pattern_chords"], "stages": r["stages"], "tempo": points, "sixteenths_per_second": [round(b / 15, 1) for b in (start_bpm, end_bpm)], "file": str(d / "Finale.mid"),
+                **({"not_minor": r["not_minor"]} if r["not_minor"] else {}),
+                "next": "show the stages. The MIDI file holds the notes at one tempo: the tempo comes from cubase_tempo_track(points=tempo with the bars before it). Sequence and bass as patterns: cubase_pattern_plan(notes, chords=pattern_chords, scales), then cubase_archive_write. Drums use GM keys: compare them with the kit. "
+                        "Volume has to rise too: tracks, and the fader of Stereo Out if a compressor sits there, because it takes back what the tracks gain. After the export mixing_check_levels(expect='rise', tempo=...) and mixing_check_stems"}

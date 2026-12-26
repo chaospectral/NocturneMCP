@@ -48,12 +48,16 @@ def _peak(x: np.ndarray) -> float:
     return float(_db(float(np.abs(x).max()) ** 2)) if len(x) else -150.0
 
 
-def per_bar(x: np.ndarray, sr: int, bar_s: float, start_s: float = 0.0) -> np.ndarray:
+def per_bar(x: np.ndarray, sr: int, bar_s: float | Sequence[float], start_s: float = 0.0) -> np.ndarray:
+    """bar_s = seconds of a bar, or the seconds at which the bars begin (and the last one ends) when the tempo changes."""
+    if not isinstance(bar_s, (int, float)):
+        at = [start_s + t for t in bar_s if start_s + t <= len(x) / sr + 1e-3]
+        return np.array([_level(x[round(a * sr):round(z * sr)]) for a, z in zip(at, at[1:])])
     n = max(0, int((len(x) / sr - start_s) / bar_s + 1e-3))
     return np.array([_level(x[round((start_s + i * bar_s) * sr):round((start_s + (i + 1) * bar_s) * sr)]) for i in range(n)])
 
 
-def compare(new: Path, old: Path, sections: Sequence[dict], bar_s: float, shift_s: float = 0.0, only: Sequence[str] | None = None) -> dict:
+def compare(new: Path, old: Path, sections: Sequence[dict], bar_s: float | Sequence[float], shift_s: float = 0.0, only: Sequence[str] | None = None) -> dict:
     """sections: [{name, start_s, end_s}] in seconds of the new export; shift_s = how much later the same music lies in the old one."""
     a, b = files(old), files(new)
     names = [n for n in b if n in a and (not only or n in only)]
@@ -87,7 +91,9 @@ def compare(new: Path, old: Path, sections: Sequence[dict], bar_s: float, shift_
         if r["flat_tops"]:
             problems.append(f"'{name}' has {r['flat_tops']} flat tops: something clips")
         start = max(0.0, -shift_s)
-        p, q = per_bar(y, sr, bar_s, start + shift_s), per_bar(x, sr, bar_s, start)
+        bars = bar_s if isinstance(bar_s, (int, float)) else [t for t in bar_s if t + shift_s >= -1e-6]
+        start = start if bars is bar_s else 0.0
+        p, q = per_bar(y, sr, bars, start + shift_s), per_bar(x, sr, bars, start)
         m = min(len(p), len(q))
         p, q = p[:m], q[:m]
         on = np.flatnonzero((p > QUIET) & (q > QUIET))
@@ -101,8 +107,8 @@ def compare(new: Path, old: Path, sections: Sequence[dict], bar_s: float, shift_
     return {"tracks": rows, "not_compared": {"only_new": sorted(set(b) - set(a)), "only_old": sorted(set(a) - set(b))}, "problems": problems}
 
 
-def levels(folder: Path, first_bar: int, from_bar: int, to_bar: int, bar_s: float, only: Sequence[str] | None = None, expect: str | None = None) -> dict:
-    """RMS per bar for from_bar..to_bar (included). expect = fade_out or rise: every bar where the level goes the other way is named."""
+def levels(folder: Path, first_bar: int, from_bar: int, to_bar: int, bar_s: float | Sequence[float], only: Sequence[str] | None = None, expect: str | None = None, phrase: int = 1) -> dict:
+    """RMS per bar for from_bar..to_bar (included). bar_s: seconds of a bar, or the seconds at which the bars from first_bar on begin. expect = fade_out or rise: every bar where the level goes the other way is named. phrase: that many bars are taken together."""
     rows, problems = {}, []
     found = files(folder)
     if only and (lost := [n for n in only if n not in found]):
@@ -111,17 +117,22 @@ def levels(folder: Path, first_bar: int, from_bar: int, to_bar: int, bar_s: floa
         if only and name not in only:
             continue
         x, sr = load(f)
-        v = per_bar(x, sr, bar_s, (from_bar - first_bar) * bar_s)[:to_bar - from_bar + 1]
+        if isinstance(bar_s, (int, float)):
+            v = per_bar(x, sr, bar_s, (from_bar - first_bar) * bar_s)[:to_bar - from_bar + 1]
+        else:
+            v = per_bar(x, sr, bar_s[from_bar - first_bar:to_bar - first_bar + 2])
         if not len(v):
             raise ValueError(f"bars {from_bar}-{to_bar} are not in this export: is the bar where it begins right?")
         if v.max() < QUIET:
             continue
+        if phrase > 1:
+            v = np.array([_db((10 ** (v[i:i + phrase] / 10)).mean()) for i in range(0, len(v), phrase)])
         steps = np.diff(v)
         heard = np.maximum(v[:-1], v[1:]) > max(QUIET, v.max() - 30)
         r = rows[name] = {"db": [round(float(q), 1) if q > QUIET else None for q in v],
-                          "jumps": [{"bar": from_bar + i + 1, "db": round(float(d), 1)} for i, d in enumerate(steps) if heard[i] and abs(d) >= JUMP and min(v[i], v[i + 1]) > QUIET]}
+                          "jumps": [{"bar": from_bar + (i + 1) * phrase, "db": round(float(d), 1)} for i, d in enumerate(steps) if heard[i] and abs(d) >= JUMP and min(v[i], v[i + 1]) > QUIET]}
         if expect:
-            wrong = [{"bar": from_bar + i + 1, "db": round(float(d), 1)} for i, d in enumerate(steps) if heard[i] and (d if expect == "fade_out" else -d) > .5]
+            wrong = [{"bar": from_bar + (i + 1) * phrase, "db": round(float(d), 1)} for i, d in enumerate(steps) if heard[i] and (d if expect == "fade_out" else -d) > .5]
             r["as_expected"] = not wrong and bool((v[0] - v[-1] if expect == "fade_out" else v[-1] - v[0]) > 3)
             r["against_it"] = wrong
     if not rows:
@@ -132,7 +143,7 @@ def levels(folder: Path, first_bar: int, from_bar: int, to_bar: int, bar_s: floa
         what = "fade steadily" if expect == "fade_out" else "rise steadily"
         problems.append(f"the mix does not {what}: " + ("; ".join(f"bar {b} goes the other way ({', '.join(g) or 'no single track'})" for b, g in guilty.items()) or "it changes by less than 3 dB")
                         + ". Look at every automation lane there, those inside an Instrument Stack too: a point left from an earlier version makes such jumps")
-    return {"bars": [from_bar, from_bar + max(len(r["db"]) for r in rows.values()) - 1], "tracks": rows, "problems": problems}
+    return {"bars": [from_bar, min(to_bar, from_bar + max(len(r["db"]) for r in rows.values()) * phrase - 1)], "tracks": rows, "problems": problems}
 
 
 def _envelope(x: np.ndarray, sr: int) -> np.ndarray:

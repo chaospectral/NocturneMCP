@@ -210,7 +210,7 @@ class CubaseOps:
             "plug-ins": "list, load, parameters with read-back (plugin_*); Acustica Audio only after its window was opened once",
             "faders": "moved and read back (mixing_apply)",
             "audio": "exported by the user (File > Export > Audio Mixdown, Multiple); measured here (sound_test_measure, mixing_check_stems)",
-            "automation": "planned only (automation_steps): drawing it is mouse work",
+            "automation": "planned (automation_steps) and drawn by mouse, or written into a track archive (cubase_archive_write) that is imported by hand",
             "Chord Track, Arranger Track": "no interface: steps for the user",
             ".cpr": "neither read nor written (no documented format)", "Expression Maps": "tables and clean MIDI; no writer for .expressionmap",
             "DAWproject 1.0": "valid against its schema; the import into Cubase is not proved on this machine"}

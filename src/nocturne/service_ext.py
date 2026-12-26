@@ -12,6 +12,7 @@ from .service import NoteList, NocturneService, _notes
 from .theory.core import Note, Scale, TimedChord, notes_from, parse_chord, pc as to_pc
 from .verify.engine import Level, VerificationResult
 
+from .archive_ops import ArchiveOps
 from .cubase_ops import CubaseOps
 from .cubase_pattern_ops import PatternOps
 from .dialogue_ops import DialogueOps
@@ -22,7 +23,7 @@ from .production import Production
 from .scaler.ops import ScalerOps
 
 
-class NocturneServiceExt(ScalerOps, PatternOps, GuitarOps, CubaseOps, MpeOps, DialogueOps, MixOps, Production, NocturneService):
+class NocturneServiceExt(ScalerOps, PatternOps, GuitarOps, CubaseOps, MpeOps, DialogueOps, ArchiveOps, MixOps, Production, NocturneService):
     # ================================================================== arrangement.*
     @op("arrangement", "Create a full arrangement (form A/B/C/D…, intensity curve, instrument entries/exits, transitions) — alias of composition_generate with an explicit section plan.",
         high_level=True)

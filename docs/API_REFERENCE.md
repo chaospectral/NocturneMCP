@@ -1490,6 +1490,161 @@ Timbre-aware counterpoint: uses stored TimbreProfiles of the melody and counter 
 }
 ```
 
+## `cubase_archive_compare`
+
+Compare two track archives, track by track: notes and automation points. Proves that an imported copy arrived (before = the written file, after = a new export from Cubase), or shows what changed between two versions of a project. tracks = {name before: name after} for renamed ones. Reads files only.
+
+```json
+{
+ "properties": {
+  "before": {
+   "title": "Before",
+   "type": "string"
+  },
+  "after": {
+   "title": "After",
+   "type": "string"
+  },
+  "tracks": {
+   "anyOf": [
+    {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Tracks"
+  },
+  "meter": {
+   "default": 4,
+   "title": "Meter",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "before",
+  "after"
+ ],
+ "type": "object"
+}
+```
+
+## `cubase_archive_read`
+
+Read a track archive that Cubase wrote (File > Export > Selected Tracks, .xml): tracks, plug-ins, notes of MIDI parts and patterns, every automation curve with its points (also written as CSV). Shows leftover points and curves that the bridge cannot see. track = details of one track. Reads files only.
+
+```json
+{
+ "properties": {
+  "path": {
+   "title": "Path",
+   "type": "string"
+  },
+  "track": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Track"
+  },
+  "meter": {
+   "default": 4,
+   "title": "Meter",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "path"
+ ],
+ "type": "object"
+}
+```
+
+## `cubase_archive_write`
+
+Write curves, patterns or notes into a COPY of a track archive that Cubase wrote; importing it saves drawing automation and patterns by mouse. curves = [{track, lane: volume | pan | send 1, or tag and device from cubase_archive_read, points: [{bar, db | value}], whole (default true; false keeps points outside the given bars)}]; patterns = {track: plan_id of cubase_pattern_plan}; notes = {track: MIDI file}. The changed tracks get new names (suffix). The copy is read back and compared; every other track stays as it was. Cubase is not touched: PLAN_ONLY.
+
+```json
+{
+ "properties": {
+  "path": {
+   "title": "Path",
+   "type": "string"
+  },
+  "curves": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Curves"
+  },
+  "patterns": {
+   "anyOf": [
+    {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Patterns"
+  },
+  "notes": {
+   "anyOf": [
+    {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Notes"
+  },
+  "suffix": {
+   "default": " new",
+   "title": "Suffix",
+   "type": "string"
+  },
+  "meter": {
+   "default": 4,
+   "title": "Meter",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "path"
+ ],
+ "type": "object"
+}
+```
+
 ## `cubase_capture_mixer`
 
 Note down instruments, inserts and faders of the open Cubase project in the project memory; cubase_export_project puts them into its package.
@@ -2426,6 +2581,39 @@ What Nocturne can and cannot do with Cubase 16 (each with its proof).
 }
 ```
 
+## `cubase_tempo_track`
+
+Make a tempo that speeds up or slows down: a file for Cubase's File > Import > Tempo Track (.smt, one step per beat) and the time of every bar. points = [{bar, bpm, jump}], straight between them, jump = true: at once. 4/4. Pass the same points as tempo to the mixing checks, or they cut the audio at wrong places. Cubase is not touched: PLAN_ONLY.
+
+```json
+{
+ "properties": {
+  "points": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Points",
+   "type": "array"
+  },
+  "end_bar": {
+   "title": "End Bar",
+   "type": "integer"
+  },
+  "name": {
+   "default": "Tempo",
+   "title": "Name",
+   "type": "string"
+  }
+ },
+ "required": [
+  "points",
+  "end_bar"
+ ],
+ "type": "object"
+}
+```
+
 ## `cubase_update_project`
 
 Take over edits made in Cubase: reads a new export (.mid or .dawproject) of the current project and merges it track by track. A track changed on both sides is a conflict: on_conflict=report keeps Nocturne's version and lists it, cubase takes Cubase's, nocturne keeps Nocturne's.
@@ -2605,6 +2793,121 @@ Is EZdrummer installed in Cubase? Searches its plug-in list. Never loads or assu
 ```json
 {
  "properties": {},
+ "type": "object"
+}
+```
+
+## `finale_accelerate`
+
+Write a finale in the manner of the Berlin school that gets faster, denser and more threatening: a sequence of nine densities with short minor-second neighbours, a driving bass, drums from single low toms to a roll, and the tempo. chords = [{bar, bars, chord}] of the finale, whole bars of 4/4, minor ones for dread. calm = [{bar, bars}]: a false calm with heartbeat and thin sequence; breath = [bar]: one hit, then nothing, before an attack. root and scale keep the neighbours in the scale. The part ends with one hit on the bar behind the last chord. PLAN_ONLY.
+
+```json
+{
+ "properties": {
+  "chords": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Chords",
+   "type": "array"
+  },
+  "start_bpm": {
+   "title": "Start Bpm",
+   "type": "number"
+  },
+  "end_bpm": {
+   "title": "End Bpm",
+   "type": "number"
+  },
+  "calm": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Calm"
+  },
+  "breath": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "integer"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Breath"
+  },
+  "after_bpm": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "After Bpm"
+  },
+  "low": {
+   "default": 38,
+   "title": "Low",
+   "type": "integer"
+  },
+  "bass_from": {
+   "default": 0.56,
+   "title": "Bass From",
+   "type": "number"
+  },
+  "root": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Root"
+  },
+  "scale": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Scale"
+  },
+  "seed": {
+   "default": 21,
+   "title": "Seed",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "chords",
+  "start_bpm",
+  "end_bpm"
+ ],
  "type": "object"
 }
 ```
@@ -4321,7 +4624,7 @@ Move faders in the open Cubase project and read them back: moves = [{track, db}]
 
 ## `mixing_check_levels`
 
-Level of the tracks bar by bar in one export: jumps from bar to bar, and with expect = fade_out or rise every bar that goes the other way and the tracks behind it. Finds points of automation that were left behind when a section was prolonged. from_bar..to_bar = what to look at; export_from_bar = the bar where the export begins. Constant tempo. Reads files only.
+Level of the tracks bar by bar in one export: jumps from bar to bar, and with expect = fade_out or rise every bar that goes the other way and the tracks behind it. Finds points of automation that were left behind when a section was prolonged. from_bar..to_bar = what to look at; export_from_bar = the bar where the export begins; tempo = [{bar, bpm}] when it changes; phrase = bars taken together, 4 or 8 for a rise over many bars. Reads files only.
 
 ```json
 {
@@ -4389,6 +4692,27 @@ Level of the tracks bar by bar in one export: jumps from bar to bar, and with ex
   "meter": {
    "default": 4,
    "title": "Meter",
+   "type": "integer"
+  },
+  "tempo": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Tempo"
+  },
+  "phrase": {
+   "default": 1,
+   "title": "Phrase",
    "type": "integer"
   }
  },
@@ -4491,7 +4815,7 @@ Look for overload in an export of all tracks: peaks, flat tops, and per track ho
 
 ## `mixing_check_stems`
 
-Check an export of all tracks from Cubase: tracks that cancel each other in the lows (30-130 Hz), stereo per band, silent tracks, loudness and dynamics of the main output per section (squashed or alive), silences and clicks. folder = one export with 'Multiple' (WAV); from_bar = the bar where it begins; sections = [{name, from_bar, to_bar}], default: those of the current project. Reads files only.
+Check an export of all tracks from Cubase: tracks that cancel each other in the lows (30-130 Hz), stereo per band, silent tracks, loudness and dynamics of the main output per section (squashed or alive), silences and clicks. folder = one export with 'Multiple' (WAV); from_bar = the bar where it begins; sections = [{name, from_bar, to_bar}], default: those of the current project; tempo = [{bar, bpm}] when it changes. Reads files only.
 
 ```json
 {
@@ -4537,6 +4861,22 @@ Check an export of all tracks from Cubase: tracks that cancel each other in the 
    "default": 4,
    "title": "Meter",
    "type": "integer"
+  },
+  "tempo": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Tempo"
   }
  },
  "required": [
@@ -4572,7 +4912,7 @@ Compare two mix renders (before/after).
 
 ## `mixing_compare_exports`
 
-What did a change of the mix do? Two exports of all tracks, before and after, section by section: level, peak, crest, bands, and each track against the mix. Finds what an average hides: a compressor that lifts the quiet bars more than the loud ones (intro rises and fades get flat), a voice that sinks behind a heavier pad, flat tops. folder = new export, before = old one; from_bar, before_from_bar = the bars where they begin; sections as in mixing_check_stems. Constant tempo. Reads files only.
+What did a change of the mix do? Two exports of all tracks, before and after, section by section: level, peak, crest, bands, and each track against the mix. Finds what an average hides: a compressor that lifts the quiet bars more than the loud ones (intro rises and fades get flat), a voice that sinks behind a heavier pad, flat tops. folder = new export, before = old one; from_bar, before_from_bar = the bars where they begin; sections as in mixing_check_stems; tempo = [{bar, bpm}] when it changes, the same in both exports. Reads files only.
 
 ```json
 {
@@ -4649,6 +4989,22 @@ What did a change of the mix do? Two exports of all tracks, before and after, se
    "default": 4,
    "title": "Meter",
    "type": "integer"
+  },
+  "tempo": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Tempo"
   }
  },
  "required": [
