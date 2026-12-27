@@ -63,6 +63,37 @@ def noise_between(x: np.ndarray, sr: int, most: int = 12) -> dict[str, float | N
     return out
 
 
+DRIVE_BANDS = [(40, 150), (150, 400), (400, 1000), (1000, 3000)]
+
+
+def added(inputs: Sequence[np.ndarray], out: np.ndarray, sr: int) -> dict[str, float | None]:
+    """What a chain of effects adds that no fader and no equaliser could: the part of its output that is no linear mix of its inputs, in dB of the output, per band. For every line of the spectrum the best mix of the
+    inputs is fitted over time and taken away; the rest is distortion, modulation, or reverb longer than a window (about 0.1 s)."""
+    n = 2 ** round(np.log2(sr * .085))
+    w = np.hanning(n)
+
+    def lines(x: np.ndarray) -> np.ndarray:
+        y = x.mean(1) if x.ndim > 1 else x
+        return np.stack([np.fft.rfft(y[i:i + n] * w) for i in range(0, len(y) - n, n // 2)])
+    m = min(len(out), *(len(i) for i in inputs))
+    k = len(inputs)
+    if (m - n) // (n // 2) < 8 * k + 8:
+        raise ValueError("too short: a second and more for every input is needed")
+    a, b = np.stack([lines(i[:m]) for i in inputs], 2), lines(out[:m])
+    f = np.fft.rfftfreq(n, 1 / sr)
+    use = np.flatnonzero((f >= DRIVE_BANDS[0][0]) & (f < DRIVE_BANDS[-1][1]))
+    rest, whole = np.zeros(len(f)), (np.abs(b) ** 2).sum(0)
+    for i in use:
+        c, *_ = np.linalg.lstsq(a[:, i], b[:, i], rcond=None)
+        rest[i] = (np.abs(b[:, i] - a[:, i] @ c) ** 2).sum() * len(b) / (len(b) - k)
+    total = whole[use].sum()
+    r: dict[str, float | None] = {"all": round(float(_db(rest[use].sum() / total)), 1) if total > 1e-9 else None}
+    for lo, hi in DRIVE_BANDS:
+        q = (f >= lo) & (f < hi)
+        r[f"{lo}-{hi}"] = round(float(_db(rest[q].sum() / whole[q].sum())), 1) if whole[q].sum() > max(total * 1e-4, 1e-9) else None
+    return r
+
+
 def _true_peak(x: np.ndarray, sr: int) -> float:
     """Only around the loudest seconds: oversampling a whole song takes gigabytes."""
     a = np.abs(x).max(1)

@@ -16,6 +16,9 @@
 | Cubase shows `Export Step 1 of 3` | the computer could not keep up in real time and starts again: stop other heavy programs, choose lighter plug-ins, or export fewer channels |
 | imported notes sound an octave off | Transpose in the MIDI Modifiers of the track: an exported MIDI file has it already, an imported part gets it once more |
 | level jumps inside a new ending | points of automation left at the old end: show all used automation, lanes inside Instrument Stacks too; `mixing_check_levels` names bar and track |
+| a note breaks off in one place | two points of automation at the same bar: `cubase_archive_read` lists them as `jumps`; delete the leftover one |
+| an echo for the ends of phrases is not heard | its ducker is held down by the reverb before it: higher threshold, less attenuation, more feedback; prove it with `sound_check_phrase_ends` |
+| the pad or drone distorts although its layers are clean | automation drives the saturator on the group: `mixing_check_drive`, lower the level before it and give it back behind it |
 | Cubase crashes while importing a track archive | an empty `<member>` or `<list>` closes itself in the file: write archives with `cubase_archive_write`, not by hand |
 | curves of an imported track do nothing | switch Read (R) on for the track |
 | the import added tracks named `Instrument Stack` | stray copies: delete them one by one, looking at the name each time |

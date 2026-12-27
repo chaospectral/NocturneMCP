@@ -19,6 +19,7 @@ FLATTENED = 3.0   # dB that the quiet bars may gain more than the loud ones
 JUMP = 5.0        # dB from one bar to the next
 HARD = 10.0       # dB within 0.1 s at an entry
 HOLE = 10.0       # dB that both voices together fall at a joint
+FALL = 8.0        # dB within 0.35 s at the end of a phrase
 FLOOR = 18.0      # dB below the level of the turn where an entry begins to be heard
 
 
@@ -57,8 +58,9 @@ def per_bar(x: np.ndarray, sr: int, bar_s: float | Sequence[float], start_s: flo
     return np.array([_level(x[round((start_s + i * bar_s) * sr):round((start_s + (i + 1) * bar_s) * sr)]) for i in range(n)])
 
 
-def compare(new: Path, old: Path, sections: Sequence[dict], bar_s: float | Sequence[float], shift_s: float = 0.0, only: Sequence[str] | None = None) -> dict:
-    """sections: [{name, start_s, end_s}] in seconds of the new export; shift_s = how much later the same music lies in the old one."""
+def compare(new: Path, old: Path, sections: Sequence[dict], bar_s: float | Sequence[float], shift_s: float = 0.0, only: Sequence[str] | None = None, other_tempo: tuple[Sequence[dict], Sequence[float], Sequence[float]] | None = None) -> dict:
+    """sections: [{name, start_s, end_s}] in seconds of the new export; shift_s = how much later the same music lies in the old one. other_tempo, when the old one has another tempo: the same sections in its seconds, and the beginnings of the
+    same bars in the new and in the old export."""
     a, b = files(old), files(new)
     names = [n for n in b if n in a and (not only or n in only)]
     if not names:
@@ -71,12 +73,13 @@ def compare(new: Path, old: Path, sections: Sequence[dict], bar_s: float | Seque
             raise ValueError(f"'{name}': the exports differ in sample rate")
         cut = lambda z, s, off: z[max(0, round((s["start_s"] + off) * sr)):max(0, round((s["end_s"] + off) * sr))]  # noqa: E731
         out = []
-        for s in sections:
-            u, v = cut(y, s, shift_s), cut(x, s, 0.0)
+        for s, before in zip(sections, other_tempo[0] if other_tempo else sections):
+            u, v = cut(y, before, 0.0 if other_tempo else shift_s), cut(x, s, 0.0)
             m = min(len(u), len(v))
             if m < sr:
                 continue
-            u, v = u[:m], v[:m]
+            if not other_tempo:
+                u, v = u[:m], v[:m]
             ru, rv = _level(u), _level(v)
             if max(ru, rv) < QUIET:
                 continue
@@ -93,7 +96,7 @@ def compare(new: Path, old: Path, sections: Sequence[dict], bar_s: float | Seque
         start = max(0.0, -shift_s)
         bars = bar_s if isinstance(bar_s, (int, float)) else [t for t in bar_s if t + shift_s >= -1e-6]
         start = start if bars is bar_s else 0.0
-        p, q = per_bar(y, sr, bars, start + shift_s), per_bar(x, sr, bars, start)
+        p, q = (per_bar(y, sr, other_tempo[2]), per_bar(x, sr, other_tempo[1])) if other_tempo else (per_bar(y, sr, bars, start + shift_s), per_bar(x, sr, bars, start))
         m = min(len(p), len(q))
         p, q = p[:m], q[:m]
         on = np.flatnonzero((p > QUIET) & (q > QUIET))
@@ -144,6 +147,27 @@ def levels(folder: Path, first_bar: int, from_bar: int, to_bar: int, bar_s: floa
         problems.append(f"the mix does not {what}: " + ("; ".join(f"bar {b} goes the other way ({', '.join(g) or 'no single track'})" for b, g in guilty.items()) or "it changes by less than 3 dB")
                         + ". Look at every automation lane there, those inside an Instrument Stack too: a point left from an earlier version makes such jumps")
     return {"bars": [from_bar, min(to_bar, from_bar + max(len(r["db"]) for r in rows.values()) * phrase - 1)], "tracks": rows, "problems": problems}
+
+
+def phrase_ends(x: np.ndarray, sr: int, ends: Sequence[tuple[float, float]]) -> dict:
+    """ends: (second where the last note of a phrase ends, seconds of rest behind it). How steeply the sound falls there: the largest fall within 0.35 s, looked for in the first 1.6 s of the rest."""
+    y = (x.mean(1) if x.ndim > 1 else x).astype("float64")
+    if np.abs(y).max() < 1e-4:
+        raise ValueError("the audio is silent")
+    at = lambda a, b: _level(y[max(0, round(a * sr)):round(b * sr)])  # noqa: E731
+    rows = []
+    for s, rest in sorted(ends):
+        if s < .5 or s + min(rest, .6) > len(y) / sr:
+            continue
+        v = [at(s - .5, s), *(at(s + a, s + a + .25) for a in np.arange(0, min(rest, 1.6) - .24, .125))]
+        if v[0] < QUIET or len(v) < 3:
+            continue
+        rows.append({"s": round(s, 2), "level_db": round(v[0], 1), "fall_db": round(max(0.0, *(a - min(v[i + 1:i + 4]) for i, a in enumerate(v[:-1]))), 1)})
+    if not rows:
+        raise ValueError("no end of a phrase sounds within this audio: is from_bar the bar where the export begins?")
+    top = max(r["level_db"] for r in rows)
+    torn = [r for r in rows if r["fall_db"] >= FALL and r["level_db"] > top - 25]
+    return {"ends": len(rows), "median_fall_db": round(float(np.median([r["fall_db"] for r in rows])), 1), "torn_off": sorted(torn, key=lambda r: -r["fall_db"]), "all": rows}
 
 
 def _envelope(x: np.ndarray, sr: int) -> np.ndarray:

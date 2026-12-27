@@ -1,4 +1,4 @@
-# CAPABILITY_MATRIX: what is verified, and how (2026-12-26)
+# CAPABILITY_MATRIX: what is verified, and how (2026-12-27)
 
 * **CUBASE**: done in Cubase Pro 16.0.5 and read back. *(RMIM)* = with the same code before the fork.
 * **MODEL**: tested against a model of Cubase or Scaler with the behaviour that was measured in the real one.
@@ -23,6 +23,8 @@
 | `cubase_archive_write` | UNIT; on a copy of that archive written, read back, the other 30 tracks unchanged. Files made by scripts with the same method were imported into Cubase and proved there; a file of this operation itself: OPEN |
 | `cubase_tempo_track` | gives point for point the file that was imported into Cubase and read back there (510 steps, 60 to 150 BPM), UNIT |
 | Mixing checks with a changing tempo | tried on real exports of 13:54, UNIT |
+| `tempo_in_steps`, `hold_s` of `finale_accelerate` | UNIT. On the places of the real song it gives a stair of 9 stages of 26 to 36 s, like the one imported there from a script; its own file in Cubase: OPEN |
+| `mixing_check_drive`, `sound_check_phrase_ends`, `before_tempo`, `jumps` | tried on two full real exports (29 channels, before and after repairs) and a real archive, UNIT with known faults |
 | `finale_accelerate` | UNIT; the finale of the song came from a script of the same method, notes of this operation in Cubase: OPEN |
 | Composition, harmony, counterpoint, styles, transitions | UNIT |
 | Guitar engine: riffs, solos, playability, packages | UNIT. Hydra 3.5 and Odin II maps were read in their windows; a run in Cubase: OPEN |

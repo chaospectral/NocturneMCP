@@ -3,7 +3,7 @@
 ```powershell
 D:\Tools\NocturneMCP\.venv\Scripts\python.exe -m pytest -q
 ```
-1.3.0 (2026-12-26): 578 tests pass. No test needs Cubase, Scaler or a plug-in.
+1.4.0 (2026-12-27): 587 tests pass. No test needs Cubase, Scaler or a plug-in.
 
 | Files | Topic |
 |---|---|
@@ -15,5 +15,6 @@ D:\Tools\NocturneMCP\.venv\Scripts\python.exe -m pytest -q
 | `test_110_mpe` | MPE melodies, legato, attacks, resonances, noise between partials, on synthetic audio with known faults |
 | `test_120_dialogue` | dialogue, ending, triplet patterns, entries, two exports, levels per bar, round tops, on synthetic audio with known faults |
 | `test_130_finale` | track archives (a small one in the shape Cubase writes), tempo track, checks under a rising tempo, finale |
+| `test_140_steps` | tempo in steps, distortion added by a group, ends of phrases, two exports with different tempi, jumps of curves, on synthetic audio with known faults |
 
 A model proves the logic of Nocturne, not Cubase. What was done in the real programs: `CAPABILITY_MATRIX.md`. When parts run in parallel, give each its own `--basetemp`.

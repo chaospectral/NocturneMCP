@@ -6,6 +6,7 @@ From a song of 2026-12-26 whose last third had to be 'faster and more frightenin
 * fear needs contrast: a false calm (heartbeat, thin sequence) and one bar of almost nothing before the last attack did more than another decibel."""
 from __future__ import annotations
 
+import math
 import random
 from typing import Sequence
 
@@ -34,6 +35,58 @@ def tempo(first: int, end: int, start_bpm: float, end_bpm: float, after_bpm: flo
     n = max(1, round((end - first) / 8))
     out = [{"bar": round(first + (end - first) * i / n), "bpm": round(start_bpm * (end_bpm / start_bpm) ** (i / n), 1)} for i in range(n + 1)]
     return out + ([{"bar": end + 1, "bpm": after_bpm}] if after_bpm else [])
+
+
+def steps(edges: Sequence[int], start_bpm: float, end_bpm: float, hold_s: float = 30, ramp_bars: int = 1, hold_first: bool = False, meter: int = 4) -> list[dict]:
+    """A stair instead of a slope: the tempo rises, stays for about hold_s seconds, rises again. edges = bars where something begins in the arrangement, the last one = the bar behind the end; the stair takes those
+    whose distance fits best. Equal ratios. hold_first: the first stage still has start_bpm, else the first rise is reached at edges[0]."""
+    es = sorted({int(e) for e in edges})
+    if len(es) < 2 or es[0] < 1:
+        raise ValueError("bars = the places where the tempo may change, and the bar behind the end")
+    if not hold_s > 0 or ramp_bars < 0:
+        raise ValueError("hold_s above 0, ramp_bars 0 or more")
+    if not hold_first and es[0] <= ramp_bars:
+        raise ValueError(f"the first rise needs {ramp_bars} bars before it: begin at bar {ramp_bars + 1} or later")
+    best = None
+    for n in range(1, len(es)):  # n rises
+        bpm = [start_bpm * (end_bpm / start_bpm) ** (i / n) for i in range(0 if hold_first else 1, n + 1)]
+        if len(bpm) > len(es) - 1:
+            break
+        cost: dict[int, tuple[float, list[int]]] = {0: (0.0, [0])}  # reached edge -> cost, way
+        for v in bpm:
+            new: dict[int, tuple[float, list[int]]] = {}
+            for j, (c, way) in cost.items():
+                for k in range(j + 1, len(es)):
+                    if es[k] - es[j] <= ramp_bars:  # nothing would be left to hold
+                        continue
+                    d = c + math.log((es[k] - es[j]) * meter * 60 / v / hold_s) ** 2
+                    if k not in new or d < new[k][0]:
+                        new[k] = (d, [*way, k])
+            cost = new
+        if (end := cost.get(len(es) - 1)) and (best is None or end[0] / len(bpm) < best[0] - 1e-9):
+            best = (end[0] / len(bpm), bpm, [es[i] for i in end[1]])
+    if best is None:
+        raise ValueError("the bars lie too close together for a rise and a stage")
+    return [{"bar": a, "bars": z - a, "bpm": round(v, 1)} for v, a, z in zip(best[1], best[2], best[2][1:])]
+
+
+def step_points(stages: Sequence[dict], start_bpm: float, ramp_bars: int = 1, after_bpm: float | None = None) -> list[dict]:
+    """Points for the tempo track: each stage flat, the rise in the last ramp_bars before it (0 = at once)."""
+    out: list[dict] = []
+    now = start_bpm
+    for s in stages:
+        if s["bpm"] == now:
+            out.append({"bar": s["bar"], "bpm": now})
+            continue
+        if ramp_bars:
+            if not out or out[-1]["bar"] < s["bar"] - ramp_bars:
+                out.append({"bar": s["bar"] - ramp_bars, "bpm": now})
+            out.append({"bar": s["bar"], "bpm": s["bpm"]})
+        else:
+            out.append({"bar": s["bar"], "bpm": s["bpm"], "jump": True})
+        now = s["bpm"]
+    end = stages[-1]["bar"] + stages[-1]["bars"]
+    return out + ([{"bar": end, "bpm": now}, {"bar": end + 1, "bpm": after_bpm}] if after_bpm else [])
 
 
 def build(chords: Sequence[dict], calm: Sequence[dict] = (), breath: Sequence[int] = (), low: int = 38, bass_from: float = .56, scale: set[int] | None = None, seed: int = 21) -> dict:

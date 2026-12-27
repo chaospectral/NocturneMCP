@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## Nocturne 1.4.0 — 2026-12-27
+From the repair of version 7 of the same song: an overload in the interlude, notes that broke off, and a last part that should get faster in steps instead of steadily. The checks were tried on its two full exports, before and after the repair.
+* New `tempo_in_steps`: a stair of tempi with its rises at places of the arrangement and about `hold_s` seconds on every step. Equal ratios; the bars are chosen by a search over all given places. `finale_accelerate` takes `hold_s` for the same.
+* New `mixing_check_drive`: how much of the output of a group (Instrument Stack, bus) no fader and no EQ on its inputs explains. On the song: the drone at bars 117-124 went from -16 to -23 dB, the pad above 400 Hz from -21 to -32 dB, after less level had been sent into the saturator.
+* New `sound_check_phrase_ends`: how steeply the sound falls behind the last note before a rest. On the song: 52 torn-off ends in five voices before (worst 16 dB), 14 after (worst 11 dB).
+* `mixing_compare_exports` takes `before_tempo`: bar by bar and section by section also when the tempo was changed between the exports.
+* `cubase_archive_read` names the bars where a curve jumps, faders in dB. One such leftover jump (-1 to -5.8 dB) had torn off a note.
+
 ## Nocturne 1.3.0 — 2026-12-26
 From the work on a 14-minute version of a song with a last third that gets faster and more frightening. Reading, tempo and checks were tried on the real files of that song.
 * New `cubase_archive_read`: tracks, plug-ins, notes (MIDI parts and patterns) and every automation point of a track archive that Cubase wrote. On the song: 23 tracks with 11 491 notes equal what Cubase writes as MIDI, two of them apart from the octave of their Transpose.

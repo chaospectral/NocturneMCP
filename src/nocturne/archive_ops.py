@@ -8,14 +8,24 @@ import time
 from pathlib import Path
 from typing import Optional
 
+from .compose import finale
 from .export import tempo_track
-from .export.track_archive import Archive, VOLUME, fader
+from .export.track_archive import Archive, FADER, VOLUME, fader
 from .registry import op
 from .scaler import midi_io
 from .theory.core import Note
 
 IMPORT = ("Save the project first (or work on a copy). File > Import > Track Archive, tick ONLY the changed tracks: they arrive as new tracks beside the old ones. Delete stray 'Instrument Stack' tracks if the import makes them, one by one, and look at the name before confirming. "
           "Switch Read (R) on for the new tracks, or the curves do nothing. Mute the old track, do not delete it")
+
+
+JUMP = {True: .05, False: .1}  # of the way of a lane, volume and others, between two points at the same place
+
+
+def _jumps(points: list[tuple[float, float]], volume: bool) -> list[dict]:
+    """Two points at one place with different values: the curve jumps there. Wanted at a cut, heard as a torn-off tail when a note is still ringing."""
+    show = (lambda v: round(next((a + (b - a) * (v - u) / (w - u) for (a, u), (b, w) in zip(FADER, FADER[1:]) if v <= w), FADER[-1][0]), 1)) if volume else (lambda v: round(v, 3))
+    return [{"bar": round(q[0], 3), "from": show(p[1]), "to": show(q[1])} for p, q in zip(points, points[1:]) if q[0] - p[0] < .01 and abs(q[1] - p[1]) >= JUMP[volume]]
 
 
 class ArchiveOps:
@@ -42,7 +52,7 @@ class ArchiveOps:
             raise ValueError(f"'{track}' has no lane '{want}': volume, pan, send 1.. or tag and device out of {sorted(lanes)}")
         return key
 
-    @op("cubase", "Read a track archive that Cubase wrote (File > Export > Selected Tracks, .xml): tracks, plug-ins, notes of MIDI parts and patterns, every automation curve with its points (also written as CSV). Shows leftover points and curves that the bridge cannot see. "
+    @op("cubase", "Read a track archive that Cubase wrote (File > Export > Selected Tracks, .xml): tracks, plug-ins, notes of MIDI parts and patterns, every automation curve with its points (also written as CSV). Shows leftover points, places where a curve jumps, and curves that the bridge cannot see. "
         "track = details of one track. Reads files only.")
     def cubase_archive_read(self, path: str, track: Optional[str] = None, meter: int = 4) -> dict:
         f = self.cfg.check_path(path, must_exist=True)
@@ -55,7 +65,7 @@ class ArchiveOps:
             notes, odd = a.notes(n)
             cs = a.curves(n)
             rows += [[n, c["lane"], c["tag"], c["device"], b, v] for c in cs for b, v in c["points"]]
-            out[n] = {"notes": len(notes), "patterns": sum(p is not None for p in a.patterns(n)), "plugins": plug.get(n, []), "curves": [{**{k: c[k] for k in ("lane", "tag", "device", "moves")}, "points": c["points"] if track else len(c["points"]), "from_bar": c["points"][0][0], "to_bar": c["points"][-1][0]} for c in cs], **({"unreadable": odd} if odd else {})}
+            out[n] = {"notes": len(notes), "patterns": sum(p is not None for p in a.patterns(n)), "plugins": plug.get(n, []), "curves": [{**{k: c[k] for k in ("lane", "tag", "device", "moves")}, "points": c["points"] if track else len(c["points"]), "from_bar": c["points"][0][0], "to_bar": c["points"][-1][0], **({"jumps": j} if (j := _jumps(c["points"], c["lane"] == "volume")) else {})} for c in cs], **({"unreadable": odd} if odd else {})}
         table = self._archive_dir(f.stem) / "curves.csv"
         with open(table, "w", newline="", encoding="utf-8-sig") as h:
             w = csv.writer(h, delimiter=";")
@@ -137,7 +147,21 @@ class ArchiveOps:
         return {"equal": bool(rows) and all(r["equal"] for r in rows.values()), "tracks": {n: r for n, r in rows.items() if not r["equal"]}, "equal_tracks": [n for n, r in rows.items() if r["equal"]],
                 "only_before": sorted(set(a.tracks) - set(ren)), "only_after": sorted(set(b.tracks) - set(ren.values()))}
 
-    @op("cubase", "Make a tempo that speeds up or slows down: a file for Cubase's File > Import > Tempo Track (.smt, one step per beat) and the time of every bar. points = [{bar, bpm, jump}], straight between them, jump = true: at once. 4/4. "
+    @op("cubase", "Plan a tempo that rises in STEPS that follow the arrangement: faster, about hold_s seconds on that tempo, faster again. bars = [bar] where sections, phrases or instruments begin and the tempo may change, the last one = the bar behind the end; the first rise is reached at the first of them. "
+        "Takes those bars whose distance fits hold_s best, equal ratios between the steps; every rise happens in the ramp_bars before its bar (0 = at once). after_bpm = tempo behind the end. Returns stages with seconds and the points for cubase_tempo_track. PLAN_ONLY.")
+    def tempo_in_steps(self, bars: list[int], start_bpm: float, end_bpm: float, hold_s: float = 30, ramp_bars: int = 1, after_bpm: Optional[float] = None) -> dict:
+        if not 20 <= start_bpm < end_bpm <= 300:
+            raise ValueError("20 <= start_bpm < end_bpm <= 300")
+        st = finale.steps(bars, start_bpm, end_bpm, hold_s, ramp_bars)
+        points = finale.step_points(st, start_bpm, ramp_bars, after_bpm)
+        tm = tempo_track.tempo_map(points)
+        at = lambda bar: tm.beats_to_seconds((bar - 1) * 4)  # noqa: E731
+        rows = [{**s, "at": f"{int(at(s['bar']) // 60)}:{at(s['bar']) % 60:04.1f}", "seconds": round(at(s["bar"] + s["bars"]) - at(s["bar"]), 1)} for s in st]
+        far = [r["bar"] for r in rows if not hold_s / 1.6 <= r["seconds"] <= hold_s * 1.6]
+        return {"status": "PLAN_ONLY", "stages": rows, "points": points, "rise_per_step_percent": round((st[0]["bpm"] / start_bpm - 1) * 100, 1), **({"far_from_hold_s": far} if far else {}),
+                "next": "show the stages with their times. Then cubase_tempo_track(points, end_bar). Everything behind the first rise moves in time: tell the user the new places. Delays that follow the tempo change their time in the ramps, so listen there"}
+
+    @op("cubase", "Make a tempo that speeds up or slows down: a file for Cubase's File > Import > Tempo Track (.smt, one step per beat) and the time of every bar. points = [{bar, bpm, jump}], straight between them, jump = true: at once (tempo_in_steps plans a stair). 4/4. "
         "Pass the same points as tempo to the mixing checks, or they cut the audio at wrong places. Cubase is not touched: PLAN_ONLY.")
     def cubase_tempo_track(self, points: list[dict], end_bar: int, name: str = "Tempo") -> dict:
         tm = tempo_track.tempo_map(points)

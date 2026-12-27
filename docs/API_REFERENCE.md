@@ -1536,7 +1536,7 @@ Compare two track archives, track by track: notes and automation points. Proves 
 
 ## `cubase_archive_read`
 
-Read a track archive that Cubase wrote (File > Export > Selected Tracks, .xml): tracks, plug-ins, notes of MIDI parts and patterns, every automation curve with its points (also written as CSV). Shows leftover points and curves that the bridge cannot see. track = details of one track. Reads files only.
+Read a track archive that Cubase wrote (File > Export > Selected Tracks, .xml): tracks, plug-ins, notes of MIDI parts and patterns, every automation curve with its points (also written as CSV). Shows leftover points, places where a curve jumps, and curves that the bridge cannot see. track = details of one track. Reads files only.
 
 ```json
 {
@@ -2583,7 +2583,7 @@ What Nocturne can and cannot do with Cubase 16 (each with its proof).
 
 ## `cubase_tempo_track`
 
-Make a tempo that speeds up or slows down: a file for Cubase's File > Import > Tempo Track (.smt, one step per beat) and the time of every bar. points = [{bar, bpm, jump}], straight between them, jump = true: at once. 4/4. Pass the same points as tempo to the mixing checks, or they cut the audio at wrong places. Cubase is not touched: PLAN_ONLY.
+Make a tempo that speeds up or slows down: a file for Cubase's File > Import > Tempo Track (.smt, one step per beat) and the time of every bar. points = [{bar, bpm, jump}], straight between them, jump = true: at once (tempo_in_steps plans a stair). 4/4. Pass the same points as tempo to the mixing checks, or they cut the audio at wrong places. Cubase is not touched: PLAN_ONLY.
 
 ```json
 {
@@ -2799,7 +2799,7 @@ Is EZdrummer installed in Cubase? Searches its plug-in list. Never loads or assu
 
 ## `finale_accelerate`
 
-Write a finale in the manner of the Berlin school that gets faster, denser and more threatening: a sequence of nine densities with short minor-second neighbours, a driving bass, drums from single low toms to a roll, and the tempo. chords = [{bar, bars, chord}] of the finale, whole bars of 4/4, minor ones for dread. calm = [{bar, bars}]: a false calm with heartbeat and thin sequence; breath = [bar]: one hit, then nothing, before an attack. root and scale keep the neighbours in the scale. The part ends with one hit on the bar behind the last chord. PLAN_ONLY.
+Write a finale in the manner of the Berlin school that gets faster, denser and more threatening: a sequence of nine densities with short minor-second neighbours, a driving bass, drums from single low toms to a roll, and the tempo. chords = [{bar, bars, chord}] of the finale, whole bars of 4/4, minor ones for dread. calm = [{bar, bars}]: a false calm with heartbeat and thin sequence; breath = [bar]: one hit, then nothing, before an attack. root and scale keep the neighbours in the scale. hold_s = 30: the tempo rises in steps at the stages and stays about 30 s on each; without it, it rises all the time. The part ends with one hit on the bar behind the last chord. PLAN_ONLY.
 
 ```json
 {
@@ -2901,6 +2901,18 @@ Write a finale in the manner of the Berlin school that gets faster, denser and m
    "default": 21,
    "title": "Seed",
    "type": "integer"
+  },
+  "hold_s": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Hold S"
   }
  },
  "required": [
@@ -4622,6 +4634,132 @@ Move faders in the open Cubase project and read them back: moves = [{track, db}]
 }
 ```
 
+## `mixing_check_drive`
+
+Does the effect chain of a group (an Instrument Stack, a bus) distort? Compares its exported output with the exported tracks that feed it and measures per band the part that no level and no EQ explains: saturation and overload, also when no meter is near 0 dB. Finds the section where rising automation drives a saturator while the output does not get louder. group and inputs = track names of one export with 'Multiple'; sections as in mixing_check_stems; before = an earlier export (before_tempo when its tempo was another one): cleaner or dirtier. Reads files only.
+
+```json
+{
+ "properties": {
+  "folder": {
+   "title": "Folder",
+   "type": "string"
+  },
+  "group": {
+   "title": "Group",
+   "type": "string"
+  },
+  "inputs": {
+   "items": {
+    "type": "string"
+   },
+   "title": "Inputs",
+   "type": "array"
+  },
+  "sections": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Sections"
+  },
+  "before": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Before"
+  },
+  "from_bar": {
+   "default": 1,
+   "title": "From Bar",
+   "type": "integer"
+  },
+  "before_from_bar": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Before From Bar"
+  },
+  "bpm": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Bpm"
+  },
+  "meter": {
+   "default": 4,
+   "title": "Meter",
+   "type": "integer"
+  },
+  "tempo": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Tempo"
+  },
+  "before_tempo": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Before Tempo"
+  }
+ },
+ "required": [
+  "folder",
+  "group",
+  "inputs"
+ ],
+ "type": "object"
+}
+```
+
 ## `mixing_check_levels`
 
 Level of the tracks bar by bar in one export: jumps from bar to bar, and with expect = fade_out or rise every bar that goes the other way and the tracks behind it. Finds points of automation that were left behind when a section was prolonged. from_bar..to_bar = what to look at; export_from_bar = the bar where the export begins; tempo = [{bar, bpm}] when it changes; phrase = bars taken together, 4 or 8 for a rise over many bars. Reads files only.
@@ -4912,7 +5050,7 @@ Compare two mix renders (before/after).
 
 ## `mixing_compare_exports`
 
-What did a change of the mix do? Two exports of all tracks, before and after, section by section: level, peak, crest, bands, and each track against the mix. Finds what an average hides: a compressor that lifts the quiet bars more than the loud ones (intro rises and fades get flat), a voice that sinks behind a heavier pad, flat tops. folder = new export, before = old one; from_bar, before_from_bar = the bars where they begin; sections as in mixing_check_stems; tempo = [{bar, bpm}] when it changes, the same in both exports. Reads files only.
+What did a change of the mix do? Two exports of all tracks, before and after, section by section: level, peak, crest, bands, and each track against the mix. Finds what an average hides: a compressor that lifts the quiet bars more than the loud ones (intro rises and fades get flat), a voice that sinks behind a heavier pad, flat tops. folder = new export, before = old one; from_bar, before_from_bar = the bars where they begin; sections as in mixing_check_stems; tempo = [{bar, bpm}] when it changes; before_tempo = that of the old export when it was another one. Reads files only.
 
 ```json
 {
@@ -5005,6 +5143,22 @@ What did a change of the mix do? Two exports of all tracks, before and after, se
    ],
    "default": null,
    "title": "Tempo"
+  },
+  "before_tempo": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Before Tempo"
   }
  },
  "required": [
@@ -10730,6 +10884,108 @@ Do the entries of a voice cut in or grow in? On the exported audio of ONE track:
 }
 ```
 
+## `sound_check_phrase_ends`
+
+Are the ends of phrases torn off? On the exported audio of ONE track: by how many dB the sound falls within 0.35 s after every last note before a rest. The notes: notes (beats, 0 = bar 1), midi_path (a MIDI export of Cubase, track = its name there) or a track of the project. rest = shortest rest in beats that counts; from_bar = the bar where the export begins; tempo = [{bar, bpm}] when it changes. Reads files only.
+
+```json
+{
+ "properties": {
+  "audio_path": {
+   "title": "Audio Path",
+   "type": "string"
+  },
+  "notes": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Notes"
+  },
+  "midi_path": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Midi Path"
+  },
+  "track": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Track"
+  },
+  "rest": {
+   "default": 1.0,
+   "title": "Rest",
+   "type": "number"
+  },
+  "from_bar": {
+   "default": 1,
+   "title": "From Bar",
+   "type": "integer"
+  },
+  "bpm": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Bpm"
+  },
+  "meter": {
+   "default": 4,
+   "title": "Meter",
+   "type": "integer"
+  },
+  "tempo": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Tempo"
+  }
+ },
+ "required": [
+  "audio_path"
+ ],
+ "type": "object"
+}
+```
+
 ## `sound_check_resonance`
 
 Does an instrument ring on a fixed frequency whatever note it plays? Compares the partials of many notes on the exported audio of ONE track, leaving out those that other sounding notes share. Finds filter resonance, comb filters and humps beside an EQ cut. The notes as in sound_check_attacks; at least four of .75 s and more, on different pitches. Reads files only.
@@ -11005,6 +11261,60 @@ Make a MIDI test for an instrument in Cubase (single notes in three registers an
  },
  "required": [
   "role"
+ ],
+ "type": "object"
+}
+```
+
+## `tempo_in_steps`
+
+Plan a tempo that rises in STEPS that follow the arrangement: faster, about hold_s seconds on that tempo, faster again. bars = [bar] where sections, phrases or instruments begin and the tempo may change, the last one = the bar behind the end; the first rise is reached at the first of them. Takes those bars whose distance fits hold_s best, equal ratios between the steps; every rise happens in the ramp_bars before its bar (0 = at once). after_bpm = tempo behind the end. Returns stages with seconds and the points for cubase_tempo_track. PLAN_ONLY.
+
+```json
+{
+ "properties": {
+  "bars": {
+   "items": {
+    "type": "integer"
+   },
+   "title": "Bars",
+   "type": "array"
+  },
+  "start_bpm": {
+   "title": "Start Bpm",
+   "type": "number"
+  },
+  "end_bpm": {
+   "title": "End Bpm",
+   "type": "number"
+  },
+  "hold_s": {
+   "default": 30,
+   "title": "Hold S",
+   "type": "number"
+  },
+  "ramp_bars": {
+   "default": 1,
+   "title": "Ramp Bars",
+   "type": "integer"
+  },
+  "after_bpm": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "After Bpm"
+  }
+ },
+ "required": [
+  "bars",
+  "start_bpm",
+  "end_bpm"
  ],
  "type": "object"
 }

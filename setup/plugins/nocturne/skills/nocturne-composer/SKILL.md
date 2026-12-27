@@ -32,6 +32,8 @@ Without the bridge: MIDI or DAWproject exported by the user, `cubase_open_projec
 - A finale that gets faster and more threatening: `finale_accelerate` -> show the stages -> `cubase_tempo_track` -> patterns -> export ->
   `mixing_check_levels(expect="rise", phrase=8, tempo=...)`. Fear comes from contrast (false calm, a bar of near silence), minor chords and short
   minor-second neighbours, not from more level.
+- "Not steadily, in steps": `tempo_in_steps` with the bars where sections, phrases or instruments begin -> show stages and times ->
+  `cubase_tempo_track`. Rises of about 10-12 % on a bar line; afterwards tell the user the new times of the places they know.
 - Many automation points or many patterns: tracks exported as a track archive -> `cubase_archive_read` -> `cubase_archive_write` -> import by hand
   (project saved before, only the changed tracks) -> new export -> `cubase_archive_compare`.
 - Traps seen in Cubase 16: *Split at Cursor* cuts the events of all tracks, whatever is selected; a MIDI export already contains Transpose of
@@ -63,6 +65,9 @@ Without the bridge: MIDI or DAWproject exported by the user, `cubase_open_projec
 - "Attack too sharp", "more legato": `sound_check_attacks`. A dip before every note = the voice starts anew: hold the phrase
   (`mpe_melody`), a longer attack does not help. No dip but a fast rise: longer attack, higher sustain.
 - "It rings", "piercing": `sound_check_resonance`; an EQ cut can leave a hump beside it. Check again after every repair.
+- Clean layers, dirty group: `mixing_check_drive` (group and its inputs, by sections). Less level before the saturator, the same back behind it,
+  then the same check with `before`.
+- "A note breaks off": `sound_check_phrase_ends`. One place: look for `jumps` in `cubase_archive_read`. Many: longer release or a ducked echo.
 - "Enters too sharply": `sound_check_entries`. Slower attack and an earlier start together; the attack alone leaves a hole at the joint.
 - "Heavier, denser": saturation, low mids, gentle compression; then `mixing_compare_exports` against the version before, quiet sections
   too. A strong compressor lifts quiet bars and flattens the rises and fades that the user made. Match the level before judging.
