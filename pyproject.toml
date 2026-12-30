@@ -36,5 +36,5 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["cubase: needs Cubase (manual)"]
+markers = ["cubase: needs Cubase (manual)", "real_dice: seeds are really random"]
 addopts = "-m 'not cubase'"

@@ -7,6 +7,7 @@
 5. **Sound**: only exported audio is judged. Numbers say how a sound fits a target, not whether it is beautiful. Instruments with random modulation differ from export to export.
 6. **Stem checks** use working thresholds (30–130 Hz, 12 dB, correlation -0.2, peak to loudness 8 dB). A click candidate can be a drum hit.
    `mixing_check_overload` measures noise between partials: drums, choirs, breath and grains have it by nature, so it ranks and compares, it does not judge. Clean numbers do not prove a clean sound. `sound_check_resonance` needs several long notes of different pitch.
+   `workflow_mix_project` reads 18 minutes with 39 channels in 1-3 minutes per export and needs up to 10 GB of memory meanwhile. It does not know the notes: a resonance it names can still be a note that is played often. Semitones are measured from 41 Hz to 4 kHz. Its loudness is within some tenths of a dB of the standard. It sets nothing in Cubase.
 7. **Guitar engine**: 4/4, constant tempo 45–240 BPM. Key switch maps count as unproved until they were measured. A measured difference proves that a switch does something, not that its name is right. The synthetic guitar is a sketch.
 8. **Audio key and tempo recognition** is a hint; ambient material has half/double ambiguity.
 9. **Open project**: writing takes real time, about 80 s per range plus its length. Muted tracks cannot be read or written. Notes may start up to 2 ticks (of 480) late; recorded controllers are smoothed. Tempo changes are not written by the bridge (`cubase_tempo_track` makes a file to import). The project duration must leave room for about twice the music.
@@ -21,4 +22,9 @@
     `sound_check_phrase_ends` listens to one track alone; its limit of 8 dB within 0.35 s is a working value.
 16. **Finale**: 4/4, straight sixteenths, GM drum keys. Whether it frightens is for the ear. `tempo_in_steps` knows only the bars it is given: which of them carry the music is a decision for the user. Rises of more than about 12 % are heard as a jolt.
 17. **Cubase scales**: Cubase does not document the notes of Pentatonic, Hungarian, Oriental, Arabian and similar scales. Nocturne names the nearest known scale and lists the notes to check.
-18. **Scaler**: see `SCALER_REPORT_RU.md`.
+18. **Preset catalogue**: finds and remembers, does not load. Factory sounds in `.vstsound` or in the browser of a plug-in are not listed; they enter by name through `sound_test_measure` or `preset_rate`. A sound that was not measured is ranked by words only. The tags of a file are what its maker wrote.
+    Cubase does not tell the name of a loaded preset: the use in projects is what was recorded, and `check_cubase` compares plug-in and parameters only. Projects are told apart by title.
+19. **Repetition**: compares chords (root steps and colour), not voicing, rhythm or sound. Chords of MIDI files are estimated once per bar; single voices and `.cpr` files teach nothing. A seed gives the same piece only with the same parameters, the same Nocturne and the same older pieces (or `avoid_old_harmony=false`). Unlike is not the same as good: listen to the drafts.
+20. **Desk**: `cubase_check_sounding` sees that a meter moves, not what is heard. Passages need Bars+Beats as the main time format of the transport. A key command is sent, its effect is not proved. Export settings, locators against the length of the song and tails are not visible.
+21. **Platforms**: only the figures of Spotify come from its own help page; the others were reported or observed (2026-12-29) and can change.
+22. **Scaler**: see `SCALER_REPORT_RU.md`.

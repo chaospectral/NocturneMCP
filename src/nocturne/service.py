@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 from typing import Literal, Optional
 
+from .compose import variety
 from .config import Config
 from .ir.model import Clip, CompositionBlock, Marker, NoteEv, Project, TempoMap, TempoPoint, TimeSig, Track
 from .memory.store import ProjectMemory
@@ -143,14 +144,27 @@ class NocturneService:
         return arrangement_analysis(self._p())
 
     # ================================================================== composition.*
-    @op("composition", "Compose a complete multi-section piece (harmony, melody, counterpoint, bass, rhythm, transitions, modulations, automation) into the IR.",
-        high_level=True)
-    def composition_generate(self, title: str = "Nocturne Piece", style: str = "dark_ambient", root: str = "D", mode: Optional[str] = None,
+    @op("composition", "Compose a complete multi-section piece (harmony, melody, counterpoint, bass, rhythm, transitions, modulations, automation) into the IR. Without seed every call gives another piece; the seed used is returned. "
+        "boldness 0..1 = how far form, lengths, entries, centres, harmonic rhythm, bass and drone leave the usual form of the style (0 = always that form). avoid_old_harmony: chord turns of older pieces are avoided, and the answer "
+        "names what still repeats. Without root or mode they are thrown too, away from the keys of the latest pieces. For a choice of several use composition_explore.", high_level=True)
+    def composition_generate(self, title: str = "Nocturne Piece", style: str = "dark_ambient", root: Optional[str] = None, mode: Optional[str] = None,
                              tempo: Optional[float] = None, meter: int = 4, bars: Optional[int] = None, sections: Optional[list[dict]] = None,
-                             roles: Optional[list[str]] = None, seed: int = 1, style_params: Optional[dict[str, float]] = None,
+                             roles: Optional[list[str]] = None, seed: Optional[int] = None, style_params: Optional[dict[str, float]] = None,
                              use_timbre_profiles: bool = True, concept: str = "", melody: Optional[NoteList] = None,
-                             style_blend: Optional[dict[str, float]] = None, reviewed_pairs: Optional[list[list[str]]] = None) -> dict:
-        from .compose.arrangement import compose_piece, STYLE_ROLES
+                             style_blend: Optional[dict[str, float]] = None, reviewed_pairs: Optional[list[list[str]]] = None,
+                             boldness: float = .5, avoid_old_harmony: bool = True) -> dict:
+        if not 0 <= boldness <= 1:
+            raise ValueError("boldness is 0..1")
+        kw, records = self._compose_inputs(title=title, style=style, style_blend=style_blend, style_params=style_params, root=root, mode=mode, tempo=tempo, meter=meter, sections=sections, bars=bars, roles=roles,
+                                           melody=melody, concept=concept, use_timbre_profiles=use_timbre_profiles, reviewed_pairs=reviewed_pairs)
+        p, seed, rep = self._compose_fresh(kw, seed, boldness, self._history(avoid_old_harmony))
+        self._compose_keep(p, kw["timbres"], records, style_blend or style, style_params, seed, boldness)
+        return {"project_id": p.id, "seed": seed, "PALETTE_READY":bool(records),"status":"MEASURED_IR" if records else "SKETCH_ONLY", "summary": self._summary(p), "modulations": [m.model_dump() for m in p.modulations],
+                "against_older_pieces": rep}
+
+    def _compose_inputs(self, *, style, style_blend, style_params, roles, use_timbre_profiles, reviewed_pairs, **kw) -> tuple[dict, dict]:
+        """Arguments of compose_piece, and the measured palette (refused if it is not complete)."""
+        from .compose.arrangement import STYLE_ROLES
         required=roles or STYLE_ROLES.get(next(iter(style_blend)) if style_blend else style,["pad","lead","counter","bass"])
         records={x["key"]:x["value"] for x in self.memory.recall(self.project.id,"palette")} if self.project else {}
         if records:
@@ -159,18 +173,18 @@ class NocturneService:
             use_timbre_profiles=True
         timbres = self._timbres_by_role() if use_timbre_profiles and self.project else {}
         if records:timbres={r:records[r]["profile"] for r in required}
-        p = compose_piece(title=title, style=style_blend or style, params=style_params, root=root, mode=mode, tempo=tempo, meter=meter,
-                          sections=sections, bars=bars, roles=roles, seed=seed, melody=melody, timbres=timbres, concept=concept)
+        return {**kw, "style": style_blend or style, "params": style_params, "roles": roles, "timbres": timbres}, records
+
+    def _compose_keep(self, p: Project, timbres: dict, records: dict, style, style_params, seed: int, boldness: float) -> None:
         self.project = p
         for role,profile in timbres.items():
             self.memory.remember(p.id,"timbre_profile",role,profile)
             if role in records:self.memory.remember(p.id,"palette",role,records[role])
-        self.memory.remember(p.id, "concept", "concept", concept or title)
-        self.memory.remember(p.id, "style", "style", {"style": style_blend or style, "params": style_params or {}, "seed": seed})
+        self.memory.remember(p.id, "concept", "concept", p.concept or p.title)
+        self.memory.remember(p.id, "style", "style", {"style": style, "params": style_params or {}, "seed": seed, "boldness": boldness})
         for b in p.blocks:
             self.memory.remember(p.id, "harmony_decision", b.name, [h.symbol for h in b.harmony], reason=f"{b.function} in {b.mode}")
         self._save()
-        return {"project_id": p.id, "PALETTE_READY":bool(records),"status":"MEASURED_IR" if records else "SKETCH_ONLY", "summary": self._summary(p), "modulations": [m.model_dump() for m in p.modulations]}
 
     def _timbres_by_role(self) -> dict:
         out = {}
@@ -245,9 +259,10 @@ class NocturneService:
 
     @op("composition", "Regenerate the generated (unlocked) parts of a block with a new seed / intensity / mode; user parts are kept.",
         high_level=True)
-    def composition_develop_block(self, block: str, seed: int = 2, intensity: Optional[float] = None, mode: Optional[str] = None,
-                                  root: Optional[str] = None) -> dict:
+    def composition_develop_block(self, block: str, seed: Optional[int] = None, intensity: Optional[float] = None, mode: Optional[str] = None,
+                                  root: Optional[str] = None, boldness: float = .5, avoid_old_harmony: bool = True) -> dict:
         from .compose.arrangement import compose_piece
+        seed = variety.fresh_seed() if seed is None else seed
         p = self._p()
         b = p.block(block)
         meter = p.tempo_map.time_sigs[0].num
@@ -255,7 +270,8 @@ class NocturneService:
                "mode": mode or b.mode, "root": root if root is not None else b.tonal_center}
         style = list(p.style)[0] if p.style else "dark_ambient"
         sub = compose_piece(title="tmp", style=style, root=sec["root"] if sec["root"] is not None else "D", mode=sec["mode"],
-                            tempo=p.tempo_map.points[0].bpm, meter=meter, sections=[sec], seed=seed, transitions=False)
+                            tempo=p.tempo_map.points[0].bpm, meter=meter, sections=[sec], seed=seed, transitions=False,
+                            boldness=boldness, history=self._history(avoid_old_harmony, p.id))
         replaced, kept, added = [], [], 0
         for t in p.tracks:
             new_t = next((x for x in sub.tracks if x.role == t.role), None)
@@ -291,7 +307,7 @@ class NocturneService:
         p.record("composition_develop_block", f"regenerated {b.name}", replaced, reason=f"seed={seed}")
         self.memory.remember(p.id, "change", f"develop:{b.name}", {"seed": seed, "replaced": replaced, "kept_user": kept})
         self._save()
-        return {"replaced_clips": replaced, "kept_user_clips": kept, "harmony": [h.symbol for h in b.harmony]}
+        return {"replaced_clips": replaced, "kept_user_clips": kept, "harmony": [h.symbol for h in b.harmony], "seed": seed}
 
     @op("composition", "Validate musical quality: ranges, counterpoint metrics, voice-leading, dissonance per block.")
     def composition_validate(self) -> dict:
@@ -314,7 +330,8 @@ class NocturneService:
         return {"blocks": out, "level": Level.MUSICAL_VALIDATION_COMPLETED.value}
 
     @op("composition", "Generate and store alternative versions (harmony / melody) of a block as A/B variants in project memory.")
-    def composition_generate_variants(self, block: str, family: Literal["harmony", "melody"] = "harmony", count: int = 3, seed: int = 10) -> dict:
+    def composition_generate_variants(self, block: str, family: Literal["harmony", "melody"] = "harmony", count: int = 3, seed: Optional[int] = None) -> dict:
+        seed = variety.fresh_seed() if seed is None else seed
         p = self._p()
         b = p.block(block)
         style = list(p.style)[0] if p.style else "dark_ambient"
@@ -323,7 +340,7 @@ class NocturneService:
             lead = [dict(n.model_dump(), start=n.start) for t in p.tracks if t.role == "lead" for c in t.clips if c.block_id == b.id for n in c.notes]
             from .compose.harmony import harmonize
             r = harmonize(lead, b.tonal_center or 0, b.mode or "natural_minor", meter=b.meter[0], style=style, variants=count, seed=seed,
-                          length_beats=b.end - b.start)
+                          length_beats=b.end - b.start, surprise=.35, history=self._history(without=p.id))
             if b.harmony:
                 self.memory.add_variant(p.id, f"harmony:{b.name}", "original", [h.model_dump() for h in b.harmony], original=True, activate=True)
             for v in r["variants"]:
@@ -399,22 +416,24 @@ class NocturneService:
         from .compose.harmony import suggest_next
         return suggest_next(chords, root, mode, style, top)
 
-    @op("harmony", "Generate chord progressions (several variants) for a mode/style/length.", high_level=True)
+    @op("harmony", "Generate chord progressions (several variants) for a mode/style/length. Without seed every call gives others; surprise 0..1 leads away from the usual path; turns of older pieces are avoided.", high_level=True)
     def harmony_generate_progression(self, root: str, mode: str, bars: int = 8, style: str = "dark_ambient", meter: int = 4,
-                                     beats_per_chord: Optional[float] = None, count: int = 3, seed: int = 0, pedal: bool = False,
-                                     complexity: float = .5) -> dict:
+                                     beats_per_chord: Optional[float] = None, count: int = 3, seed: Optional[int] = None, pedal: bool = False,
+                                     complexity: float = .5, surprise: float = .35, avoid_old_harmony: bool = True) -> dict:
         from .compose.harmony import generate_progression
-        return generate_progression(root, mode, bars, meter=meter, style=style, seed=seed, beats_per_chord=beats_per_chord,
-                                    complexity=complexity, pedal=pedal, count=count)
+        seed = variety.fresh_seed() if seed is None else seed
+        return {**generate_progression(root, mode, bars, meter=meter, style=style, seed=seed, beats_per_chord=beats_per_chord,
+                                       complexity=complexity, pedal=pedal, count=count, surprise=surprise, history=self._history(avoid_old_harmony)), "seed": seed}
 
     @op("harmony", "Harmonise a melody: ranked distinct variants with voicings, roman numerals, borrowed chords and melody-fit scores.",
         high_level=True)
     def harmony_harmonize_melody(self, notes: NoteList, root: Optional[str] = None, mode: Optional[str] = None, style: str = "dark_ambient",
-                                 meter: int = 4, beats_per_chord: Optional[float] = None, variants: int = 3, seed: int = 0,
-                                 borrow: bool = True, complexity: float = .5, fixed: Optional[dict[int, str]] = None) -> dict:
+                                 meter: int = 4, beats_per_chord: Optional[float] = None, variants: int = 3, seed: Optional[int] = None,
+                                 borrow: bool = True, complexity: float = .5, fixed: Optional[dict[int, str]] = None, surprise: float = .2, avoid_old_harmony: bool = True) -> dict:
         from .compose.harmony import harmonize
+        seed = variety.fresh_seed() if seed is None else seed
         return harmonize(notes, to_pc(root) if root is not None else None, mode, meter=meter, beats_per_chord=beats_per_chord, style=style,
-                         variants=variants, seed=seed, borrow=borrow, complexity=complexity, fixed=fixed)
+                         variants=variants, seed=seed, borrow=borrow, complexity=complexity, fixed=fixed, surprise=surprise, history=self._history(avoid_old_harmony)) | {"seed": seed}
 
     @op("harmony", "Voice-leading analysis of voicings (parallels, crossings, leaps, motion, common tones).")
     def harmony_analyze_voice_leading(self, voicings: list[list[int]], allow_parallels: bool = False) -> dict:
@@ -434,13 +453,14 @@ class NocturneService:
 
     # ================================================================== melody / counterpoint / bass / seq
     @op("melody", "Generate a phrase-planned motivic melody (seeded, register/chord/timbre aware).", high_level=True)
-    def melody_generate(self, root: str, mode: str, bars: int = 8, meter: int = 4, style: str = "dark_ambient", seed: int = 0,
+    def melody_generate(self, root: str, mode: str, bars: int = 8, meter: int = 4, style: str = "dark_ambient", seed: Optional[int] = None,
                         pitch_range: Optional[list[int]] = None, chords: Optional[list[dict]] = None, motif: Optional[NoteList] = None,
                         timbre_profile: Optional[dict] = None) -> dict:
         from .compose.melody import generate_melody
+        seed = variety.fresh_seed() if seed is None else seed
         tcs = [TimedChord(parse_chord(c["symbol"]), c["start"], c["duration"]) for c in chords] if chords else None
         return generate_melody(Scale(to_pc(root), mode), bars=bars, meter=meter, style=style, seed=seed,
-                               register=tuple(pitch_range) if pitch_range else None, chords=tcs, motif=motif, timbre=timbre_profile)
+                               register=tuple(pitch_range) if pitch_range else None, chords=tcs, motif=motif, timbre=timbre_profile) | {"seed": seed}
 
     @op("melody", "Develop a motif: inversion, retrograde, augmentation, diminution, sequence, interval expand/contract, rhythmic transforms, extension, truncation, question-answer.",
         high_level=True)
@@ -498,11 +518,12 @@ class NocturneService:
 
     @op("sequencer", "Step sequencer (probability, ratchets, octave jumps, accents, direction, gradual mutation).", high_level=True,
         name="sequence_generate")
-    def sequence_generate(self, root: str, mode: str, bars: int = 4, steps: int = 16, rate: float = .25, seed: int = 0,
+    def sequence_generate(self, root: str, mode: str, bars: int = 4, steps: int = 16, rate: float = .25, seed: Optional[int] = None,
                           pattern: Optional[list[Optional[int]]] = None, probability: float = 1.0, gate: float = .7, mutation: float = 0.0,
                           ratchet_prob: float = 0.0, octave_jump_prob: float = 0.0, direction: str = "forward", accents: Optional[list[int]] = None,
                           octave_base: int = 48, meter: int = 4) -> dict:
         from .compose.parts import sequence
+        seed = variety.fresh_seed() if seed is None else seed
         return sequence(Scale(to_pc(root), mode), steps=steps, rate=rate, bars=bars, meter=meter, seed=seed, pattern=pattern, octave_base=octave_base,
                         probability=probability, gate=gate, accents=accents, ratchet_prob=ratchet_prob, octave_jump_prob=octave_jump_prob,
                         direction=direction, mutation=mutation)

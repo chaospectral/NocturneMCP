@@ -24,11 +24,14 @@ from ..service_ext import NocturneServiceExt
 INSTRUCTIONS = """Nocturne: composition, harmony, counterpoint, arrangement, guitar parts, sound and mix for Cubase 16 Pro. Cubase is the only host.
 Start with project_get_capabilities and memory_context (if a project exists). Every change reports a verification level or status; never claim more than it says. Most operations are not direct tools:
 nocturne_search_capabilities -> nocturne_describe -> nocturne_call.
+«микшируем», «сводим», «сведи», 'mix it' = the whole mixing pass, always in this order: phase conflicts, frequency conflicts, resonances, analogue saturation, dynamics. Start with workflow_mix_project (without folder: the process), follow its `process` to the end: treat, export again,
+workflow_mix_project(new, before=old) as proof. The word is the user's yes for inserts, EQ and faders of the tracks, after a copy of the project was saved; ask first for notes, automation, main bus and for plug-ins the user has set.
 Working on the project OPEN in Cubase (preferred): ask for the path of the .cpr, cubase_live_open, confirm scales and sections, edit (midi_read_track, midi_write_track, generators), cubase_live_apply shows the plan;
 only after the user's yes call it with confirm=true. Without the bridge: the user exports MIDI or DAWproject from Cubase (a .cpr cannot be read), cubase_open_project, edit, cubase_list_changes, cubase_export_changes;
 later Cubase edits: cubase_update_project. A new project: compose, then cubase_export_project. The user saves the .cpr. Never claim that something changed in Cubase unless the operation proved it.
 Rules for every project, applied by the export: 1) a MIDI track "CHORDS to Cubase (muted)" with block chords, one part per section. 2) Chord Track: Create Chord Events from that track (Include Bass Notes and Tensions),
 Automatic Scales OFF, scale events set explicitly (root + mode per chord span) from 02_Harmony/Cubase_Chord_Track_Scales.json. 3) MIDI parts are cut at the section starts; Arranger events = sections, in Arranger Chain 1.
+Listening and checks in the open project: cubase_play(section or bars), cubase_check_sounding (tracks that stay silent), cubase_check_before_export (forgotten solo, mutes), cubase_set_switches, cubase_find_commands -> cubase_send_command.
 Chord and Arranger Track have no interface: report them as manual steps unless they were done and looked at.
 Plug-ins and mixer in the open project: plugin_slots, plugin_scan, plugin_get_parameters read; plugin_load, plugin_set_parameters, plugin_restore_state and mixing_apply need confirm=true after the user's yes and read back.
 Prefer third-party plug-ins if the user does. Acustica Audio shows its parameters only after its window was opened once, and titles can be shifted: trust the read-back. The bridge does not write automation: automation_create plans it,
@@ -36,6 +39,12 @@ automation_steps gives the points to draw. Many points, or patterns without mous
 import by hand, only the changed tracks -> new export -> cubase_archive_compare. Save the project before every import.
 Sound is judged on audio that the user exports from Cubase, never on names or parameters: sound_test_midi -> export -> sound_test_measure -> sound_design_evaluate; mixing_check_stems (tracks cancelling in the lows, stereo,
 squashed dynamics, clicks), mixing_check_overload, mixing_check_movement (does a pad really move), verify_tracks_audible. A composition for measured sounds: palette_status, then workflow_create_complete_composition; composition_generate alone is a sketch.
+The user wants music that does not repeat: composition_explore gives several unlike drafts with MIDI to listen to, composition_choose takes one. Leave seed out, leave out what the user did not ask for, and do not fall back on the same key, form or progression as last time.
+After listening keep the verdict: composition_rate, in the words of the user.
+Harmony must not repeat older pieces: harmony_learn takes in old songs once (MIDI, DAWproject, another memory.sqlite), harmony_check_repetition says which older piece has the same chain of chords. Check chords that you write
+yourself too, before they go into the project.
+Which sound for a part: preset_search over all plug-ins (preset_index first, once and after new presets). Measured hits come first; the others are only guesses by name. Offer a few with reasons, the user loads and hears them, then
+preset_rate keeps the verdict and preset_use the track it sounds on. Every time a sound was loaded or changed: preset_use; preset_usage shows what sounds where and what several projects share. Give plugin and preset to sound_test_measure, so that the catalogue learns. Never invent the name of a preset.
 Overload heard although no level is near 0 dB: the distortion sits inside an instrument (drive, saturation, multiband compressor, grain layers) or before its first insert. mixing_check_overload(before=an earlier export) ranks the tracks and proves the
 repair; export the layers of a suspect one by one. Layers clean but their group (Instrument Stack, bus) dirty: mixing_check_drive(group, inputs) finds the section where rising automation drives its saturator; less level before it, the same back behind it.
 'A note breaks off': sound_check_phrase_ends names every torn-off end; one alone is often a jump of the volume curve (jumps in cubase_archive_read), many need a longer release or a ducked echo. Say what was measured, never that it sounds clean: the user hears it.
@@ -165,6 +174,12 @@ def build(cfg: Config | None = None) -> tuple[Any, NocturneServiceExt]:
     def p_guitar(genre: str = "melodic-death", library: str = "hydra") -> str:
         return (f"Write a {genre} guitar part for the project open in Cubase, library: {library}. Ask for tuning, tempo and sections. Prove the key switches first (gie_test_articulations, export, gie_measure_articulations), then "
                 "gie_generate as a preview, show bars and tracks, gie_to_project, cubase_live_apply after a yes. For the sound: guitar_tone_plan(search=true).")
+
+    @server.prompt(name="mix")
+    def p_mix(folder: str = "") -> str:
+        from ..audio.mixdown import PROCESS
+        return ("Mix the piece that is open in Cubase: phase conflicts, frequency conflicts, resonances, analogue saturation, dynamics, in this order. Tool: workflow_mix_project.\n" + "\n".join(PROCESS)
+                + (f"\nThe export is already here: {folder}" if folder else ""))
 
     @server.prompt(name="scaler")
     def p_scaler(request: str = "") -> str:

@@ -20,6 +20,7 @@ from .harmony import chords_to_notes, harmonize, plan_modulation, voice_progress
 from .melody import augment, develop, generate_melody, invert, transpose_diatonic
 from .parts import arpeggiate, generate_bass, generate_rhythm, sequence
 from .styles import blend, get_style
+from .variety import harmonic_slots, vary_plan
 
 FUNCTION_INTENSITY = {"intro": .2, "atmosphere": .3, "invocation": .3, "theme_a": .5, "theme_b": .6, "sequence_a": .45,
                       "development": .65, "variation": .55, "build_up": .75, "trance": .7, "procession": .6, "chant": .4,
@@ -82,18 +83,30 @@ def compose_piece(*, title: str = "Nocturne Piece", style: str | dict = "dark_am
                   root: str | int = "D", mode: str | None = None, tempo: float | None = None, meter: int = 4,
                   sections: Sequence[dict] | None = None, bars: int | None = None, roles: Sequence[str] | None = None,
                   seed: int = 1, melody: Sequence | None = None, timbres: dict[str, dict] | None = None,
-                  transitions: bool = True, concept: str = "") -> Project:
-    """Compose a complete multi-section piece into an MPIR Project (no DAW needed)."""
+                  transitions: bool = True, concept: str = "", boldness: float = 0.0, history=None, mode_free: bool | None = None) -> Project:
+    """Compose a complete multi-section piece into an MPIR Project (no DAW needed).
+    boldness 0: the plain form of the style; up to 1: other sections, lengths, entries, centres, harmonic rhythm, bass and drone. history: see compose/variety.py.
+    mode_free: sections may leave the mode; by default only if no mode is given."""
     st = blend(style if isinstance(style, dict) else {style: 1.0}, params or {})
     base_style = list(style)[0] if isinstance(style, dict) else style
     rng = random.Random(seed)
+    vary = random.Random(seed * 7919 + 17) if boldness > 0 else None  # its own dice: boldness 0 stays what it was
     root_pc = to_pc(root)
+    mode_given = mode is not None if mode_free is None else not mode_free
     mode = mode or max(st.modes, key=st.modes.get)
-    tempo = tempo or round(sum(st.tempo) / 2)
+    lo, hi = st.tempo
+    tempo = tempo or round((lo + hi) / 2 + (vary.uniform(-.45, .45) * (hi - lo) * boldness if vary else 0))
     timbres = timbres or {}
     kit = timbres.get('rhythm',{}).get('ezdrummer')
     plan = plan_sections(base_style, bars, sections, meter)
+    roles_given = roles is not None
     roles = list(roles or STYLE_ROLES.get(base_style, ["pad", "lead", "counter", "bass"]))
+    if vary:
+        spare = [r for r in roles if r not in ("pad", "drone", "lead", "sequence")]
+        if not roles_given and not timbres and len(roles) > 4 and spare and vary.random() < .6 * boldness:
+            roles.remove(vary.choice(spare))
+        plan = vary_plan(plan, given=bool(sections), st=st, base_style=base_style, bars=bars or 64, roles=roles, root=root_pc, mode=mode, mode_given=mode_given, rng=vary, boldness=boldness,
+                         intensity_of=FUNCTION_INTENSITY, thresholds=ROLE_THRESHOLDS)
     prj = Project(title=title, style=style if isinstance(style, dict) else {style: 1.0}, style_params=params or {}, concept=concept,
                   tempo_map=TempoMap(points=[TempoPoint(beat=0, bpm=tempo)], time_sigs=[TimeSig(bar=1, num=meter, den=4)]))
     tracks: dict[str, Track] = {}
@@ -160,10 +173,8 @@ def compose_piece(*, title: str = "Nocturne Piece", style: str | dict = "dark_am
             # re-mode existing material into this block's scale (keep contour by scale degree)
             mel = [Note(scale.snap(n.pitch), n.start, n.duration, n.velocity) for n in mel]
         # ---------------------------------------------------------------- harmony
-        if mel:
-            h = harmonize(mel, sroot, smode, meter=meter, style=st, variants=1, seed=seed + si, length_beats=L)
-        else:
-            h = harmonize([], sroot, smode, meter=meter, style=st, variants=1, seed=seed + si, length_beats=L)
+        slots = harmonic_slots(L, meter, st, vary) if vary and vary.random() < .3 + .7 * boldness else None
+        h = harmonize(mel, sroot, smode, meter=meter, style=st, variants=1, seed=seed + si, length_beats=L, surprise=.7 * boldness, history=history, slots=slots)
         chords = [TimedChord(Chord(c["root"], c["quality"], c["bass"]), c["start"], c["duration"]) for c in h["variants"][0]["chords"]]
         voice_progression(chords, scale, *st.register["pad"][:2], voices=4, allow_parallels=st.allow_parallel_fifths)
         # modulation from previous block: replace last bar(s) of previous section harmony with path
@@ -194,6 +205,8 @@ def compose_piece(*, title: str = "Nocturne Piece", style: str | dict = "dark_am
             parts["drone"] = [Note(dr, 0, L, int(50 + 30 * intensity)), Note(dr + 7 if scale.snap(dr+7)==dr+7 else dr+12, 0, L, int(40 + 25 * intensity))]
             if intensity > .8:
                 parts["drone"].append(Note(dr - 12, 0, L, 60))
+            if sec.get("drone_kind", "fifth") != "fifth":
+                parts["drone"] = _drone(sec["drone_kind"], dr, scale, chords, L, meter, intensity)
         if "pad" in active:
             overlap = min(1.0, float(timbres.get("pad", {}).get("release_s", 0) or 0) * tempo / 60 * .1)
             patch=timbres.get("pad",{})
@@ -212,6 +225,7 @@ def compose_piece(*, title: str = "Nocturne Piece", style: str | dict = "dark_am
         if "bass" in active:
             kind = {"dark_berlin_school": "berlin_sequence", "dark_synthwave": "synthwave", "darkwave": "synthwave",
                     "dungeon_synth": "root", "dark_cinematic": "root_fifth"}.get(base_style, "pedal")
+            kind = sec.get("bass_kind", kind)
             if intensity < .4 and kind not in ("pedal", "root"):
                 kind = "root"
             parts["bass"] = _scale_vel(generate_bass(chords, scale, kind=kind, meter=meter, seed=seed + si, timbre=timbres.get("bass"),
@@ -232,7 +246,7 @@ def compose_piece(*, title: str = "Nocturne Piece", style: str | dict = "dark_am
             attack=(prof.get("attack_s") or 0)*tempo/60
             rate=next((q for q in (.25,.5,1,2,4) if q>=attack*1.5),4)
             gate=max(.38,min(.96,max(attack/rate*1.2,.7-min(.32,(prof.get("release_s") or 0)*.1))))
-            res = sequence(scale, steps=16 if si % 2 == 0 else 12, rate=rate, gate=gate, bars=sbars, meter=meter, seed=seed + si, octave_base=48,
+            res = sequence(scale, steps=int(sec.get("steps", 16 if si % 2 == 0 else 12)), rate=rate, gate=gate, bars=sbars, meter=meter, seed=seed + si, octave_base=48,
                            probability=.85 + .15 * intensity, mutation=.3, accents=[1, 0, 0, 1, 0, 0, 1, 0], octave_jump_prob=.1 * intensity)
             parts["sequence"] = [Note.from_any(n) for n in res["notes"]]
         if "bells" in active and theme_a:
@@ -289,8 +303,28 @@ def compose_piece(*, title: str = "Nocturne Piece", style: str | dict = "dark_am
     _dramaturgy_automation(prj, tracks, st, meter)
     prj.tracks = [tr for tr in tracks.values() if tr.clips or tr.automation]
     prj.record("compose_piece", f"composed {len(prj.blocks)} sections, {len(prj.tracks)} tracks", [b.id for b in prj.blocks],
-               reason=f"style={st.name} seed={seed}")
+               reason=f"style={st.name} seed={seed}" + (f" boldness={boldness}" if boldness else ""))
     return prj
+
+
+def _drone(kind: str, root: int, scale: Scale, chords: list[TimedChord], L: float, meter: int, intensity: float) -> list[Note]:
+    v = int(48 + 28 * intensity)
+    if kind == "octave":
+        return [Note(root, 0, L, v), Note(root + 12, 0, L, v - 12)]
+    if kind == "restrike":  # breathes every four bars, root and fifth in turn
+        step, up = 4 * meter, root + 7 if scale.contains(root + 7) else root + 12
+        return [Note(root if k % 2 == 0 else up, k * step, min(step, L - k * step), v) for k in range(int(-(-L // step)))]
+    if kind == "follow":  # goes with the roots of the harmony
+        out: list[Note] = []
+        for c in chords:
+            p = root - 5 + (c.chord.root - (root - 5)) % 12
+            if out and out[-1].pitch == p and abs(out[-1].end - c.start) < 1e-6:
+                out[-1] = Note(p, out[-1].start, out[-1].duration + c.duration, v)
+            else:
+                out.append(Note(p, c.start, c.duration, v))
+        return out
+    late = min(L / 2, max(meter, round(L / 4 / meter) * meter))  # the section begins without ground
+    return [Note(root, late, L - late, v), Note(root + 12, late, L - late, v - 14)]
 
 
 def _fit(notes: Sequence[Note], L: float, scale: Scale) -> list[Note]:
@@ -323,6 +357,8 @@ def _replace_harmony_window(tracks, prj: Project, a: float, b: float, chords: li
         if not tr or not tr.clips:
             continue
         clip = tr.clips[-1]
+        if not clip.start - 1e-6 <= a < clip.start + clip.length - 1e-6:
+            continue  # this voice is silent in the section that modulates: its last clip lies further back
         rel_a, rel_b = a - clip.start, b - clip.start
         kept = []
         for n in clip.notes:

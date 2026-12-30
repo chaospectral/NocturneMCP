@@ -1,6 +1,6 @@
 ---
 name: nocturne-composer
-description: Use when the user mentions Nocturne or NocturneMCP, or asks to compose, harmonize, write counterpoint, arrange, write guitar riffs, make sequences or bass patterns, write an MPE or legato melody, split a melody between two instruments, write an ending that speeds up and fades or a finale that speeds up and grows, write automation curves through a track archive, compare two mixes, find overload, resonances or hard attacks, measure or choose a timbre, check or balance a mix in Cubase 16 with Nocturne (dark ambient, ritual ambient, dungeon synth, Berlin school, darkwave, dark synthwave, metal).
+description: Use when the user mentions Nocturne or NocturneMCP, or asks to compose, harmonize, write counterpoint, arrange, write guitar riffs, make sequences or bass patterns, write an MPE or legato melody, split a melody between two instruments, write an ending that speeds up and fades or a finale that speeds up and grows, write automation curves through a track archive, compare two mixes, find overload, resonances or hard attacks, measure or choose a timbre, check, balance or mix a piece in Cubase 16 with Nocturne, or says «микшируем», «сводим», «сведи», 'mix it' (dark ambient, ritual ambient, dungeon synth, Berlin school, darkwave, dark synthwave, metal).
 ---
 
 # Working with Nocturne
@@ -51,12 +51,27 @@ Without the bridge: MIDI or DAWproject exported by the user, `cubase_open_projec
 
 ## Composing
 - Plan a whole piece first: sections, intensity, modes, instruments. Offer variants and explain them in musical terms.
+- Nothing twice: `composition_explore` for a choice of unlike drafts, no `seed` unless a piece shall come back, other key, form and tempo than last time. `harmony_learn` once for old songs; `harmony_check_repetition` before
+  chords of your own go into a project.
 - `harmony_detect_scale` returns several modes: show the best with their confidence.
 - No parallel dissonances between melody and counterpoint unless wanted: `counterpoint_check`.
 - Locked clips are the user's own: use `composition_develop_block` for anything new.
 
+## Mixing: «микшируем», «сводим», «сведи», 'mix it'
+One word, the whole pass: `workflow_mix_project` and its `process`, in the order phase -> frequency conflicts -> resonances -> analogue saturation -> dynamics.
+- Copy of the project, export of all channels, `workflow_mix_project(folder, inside=[layers inside a stack])`, treatment, export, `workflow_mix_project(new, before=old)`.
+- The word is the yes for inserts, EQ and faders on the tracks. Ask first for notes, automation, main bus, plug-ins the user has set.
+- Narrow cuts before the saturator, lost level back behind it. `perhaps_the_note` is no resonance. Two rounds at most.
+- Bandwidth of Acustica EQs is given in octaves: a smaller number is narrower. Check it on a minute of audio, not on the knob.
+- CC 7 written into a Kontakt part replaces the volume of the instrument (127 = 0 dB): compare the level, give it back with Pre Gain.
+- No limiter, no brick: crest of the mix within 1 dB of before.
+
 ## Sounds and mix: only audio proves them
 - `sound_test_midi` -> the user exports -> `sound_test_measure` -> `sound_design_evaluate`; drums with `ezdrummer_midi` and `ezdrummer_probe`.
+- Choosing a sound: `preset_index` once, then `preset_search` (kind, ranges, register, projects to stay away from). `measured` before `by_name_only`; the user loads
+  and hears it, `preset_rate` keeps the verdict. Give `plugin` and `preset` to `sound_test_measure`. Never invent a preset name.
+- Whenever a sound was loaded or changed: `preset_use` with its track. `preset_usage` (check_cubase=true) shows gaps. `preset_backup` before big changes of the catalogue; `preset_restore` only after the user has seen the plan.
+- In the open project: `cubase_check_sounding` after sounds were loaded, `cubase_check_before_export` before every export, `cubase_play` for listening together. A master for streaming: `mastering_check_platform`.
 - After an export with *Multiple*: `mixing_check_stems` (lows that cancel, mono, squashed dynamics, clicks), `mixing_check_movement` for
   pads and drones, `verify_tracks_audible`. Keep the peaks of the mix alive; mastering only when asked.
 

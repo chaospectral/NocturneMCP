@@ -25,6 +25,8 @@ class Config:
     workspace: str | None = None  # projects, memory db, audio from Cubase, exports, backups
     allowed_dirs: list[str] = field(default_factory=list)
     library_roots: list[str] = field(default_factory=lambda: ["D:\\", "Z:\\"])
+    preset_dirs: list[str] = field(default_factory=list)  # further folders with .vstpreset files
+    preset_backup_dir: str | None = None  # second place for backups of the preset catalogue, best on another disk
     http_enabled: bool = False
     http_host: str = "127.0.0.1"
     http_port: int = 8765

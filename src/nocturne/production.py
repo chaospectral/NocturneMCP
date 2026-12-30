@@ -149,15 +149,31 @@ class Production(EZDrums):
         return self._test_save(label, test_plan((low, high), bpm, gap_s, 2.5), bpm, 1, role=role)
 
     @op("sound_design", "Measure the exported audio of a sound_test_midi test: attack, release, brightness, register, response to velocity, rules for composing. choose=true makes it the sound of the role in the "
-        "current project (palette); choose=false keeps it as a candidate for sound_design_evaluate. cubase_track (and slot): also remember the plug-in settings, so that palette_status can notice changes.", high_level=True)
-    def sound_test_measure(self, plan_id: str, audio_path: str, choose: bool = True, cubase_track: Optional[str] = None, slot: int = 0) -> dict:
+        "current project (palette); choose=false keeps it as a candidate for sound_design_evaluate. cubase_track (and slot): also remember the plug-in settings, so that palette_status can notice changes. "
+        "plugin and preset (their exact names), or the id from preset_search: keep the measurement in the preset catalogue for all projects.", high_level=True)
+    def sound_test_measure(self, plan_id: str, audio_path: str, choose: bool = True, cubase_track: Optional[str] = None, slot: int = 0,
+                           plugin: Optional[str] = None, preset: Optional[str] = None, preset_id: Optional[int] = None) -> dict:
         d = self._test_load(plan_id)
         if d.get("notes"):
             raise ValueError("this is a drum test: use ezdrummer_probe")
+        listed = any(x is not None for x in (plugin, preset, preset_id))
+        row = self._preset_resolve(preset_id, plugin, preset) if listed else None  # an unclear name is refused before the work
         prof, al, sha = self._test_profile(d["plan"], audio_path, d["role"])
         prof["role"] = d["role"]
+        if listed:
+            prof.update(plugin=row["plugin"] if row else plugin.strip(), preset=row["name"] if row else preset.strip())
         result = self._test_keep(plan_id, d["role"], prof, sha, choose, cubase_track, slot)
-        return {"level": "AUDIO_VERIFIED", "result": result, "role": d["role"], "in_palette": bool(choose and self.project), "alignment": al,
+        kept = None
+        if listed:
+            cat = self._catalogue()
+            new = row is None
+            row = row or cat.add(plugin, preset)
+            cat.add_measurement(row["id"], result, prof)
+            if choose and self.project:
+                proof = self.memory.recall(self.project.id, "palette", d["role"])[-1]["value"]
+                cat.place(row["id"], self.project.title, cubase_track or "", d["role"], slot, patch=proof.get("patch"))
+            kept = {"id": row["id"], "plugin": row["plugin"], "preset": row["name"], "new_in_catalogue": new}
+        return {"level": "AUDIO_VERIFIED", "result": result, "catalogue": kept, "role": d["role"], "in_palette": bool(choose and self.project), "alignment": al,
                 "release_truncated": prof.get("release_exceeds_capture"), "profile": {k: v for k, v in prof.items() if k != "constraints"}, "constraints": prof["constraints"]}
 
     @op("sound_design", "Compare measured sounds with the wanted kind of timbre and rank them. results = names returned by sound_test_measure or ezdrummer_probe (default: the chosen sound of the role). With track and slot "
@@ -222,8 +238,8 @@ class Production(EZDrums):
 
     @op("workflow", "Composition written for measured sounds: refuses until every role of the style has one (sound_test_*, ezdrummer_*) and pairs that fill the same range were listened to (reviewed_pairs). "
         "For a sketch without measurements use composition_generate.", high_level=True)
-    def workflow_create_complete_composition(self, title: str, style: str, root: str = "D", mode: Optional[str] = None, bars: int = 64, tempo: Optional[float] = None,
-                                             sections: Optional[list[dict]] = None, seed: int = 1, roles: Optional[list[str]] = None, reviewed_pairs: Optional[list[list[str]]] = None) -> dict:
+    def workflow_create_complete_composition(self, title: str, style: str, root: Optional[str] = None, mode: Optional[str] = None, bars: int = 64, tempo: Optional[float] = None,
+                                             sections: Optional[list[dict]] = None, seed: Optional[int] = None, roles: Optional[list[str]] = None, reviewed_pairs: Optional[list[list[str]]] = None) -> dict:
         from .compose.arrangement import STYLE_ROLES
         roles = roles or STYLE_ROLES.get(style, ["pad", "lead", "counter", "bass"])
         if not self.project:

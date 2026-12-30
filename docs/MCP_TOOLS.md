@@ -1,6 +1,6 @@
 # MCP_TOOLS — Nocturne operations
 
-Total operations: **220**, direct tools: **72 + 3 discovery tools**.
+Total operations: **244**, direct tools: **75 + 3 discovery tools**.
 
 
 ## arrangement
@@ -51,12 +51,16 @@ Total operations: **220**, direct tools: **72 + 3 discovery tools**.
 | Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|
 | `composition_analyze` |  |  | Analyse material (notes or current block): modes with confidence, phrases, motifs, contour. |
+| `composition_choose` |  |  | Make a draft of composition_explore the current project. |
 | `composition_create_block` |  |  | Create a CompositionBlock (section/phrase/motif) with tonal centre, mode, function and intensity. |
 | `composition_develop_block` | ✔ |  | Regenerate the generated (unlocked) parts of a block with a new seed / intensity / mode; user parts are kept. |
-| `composition_generate` | ✔ |  | Compose a complete multi-section piece (harmony, melody, counterpoint, bass, rhythm, transitions, modulations, automation) into the IR. |
+| `composition_explore` | ✔ |  | Several drafts that are unlike each other and unlike older pieces: many are composed, those farthest apart in harmony, form, melody and scoring are kept. boldness 0..1 = how far from the usual form of the style. Each comes with form, scales, chords and a MIDI file to listen to; nothing becomes a project until composition_choose. Leave out root, mode, tempo, roles and sections where the user has no wish: they are varied then, away from the keys of the latest pieces. |
+| `composition_generate` | ✔ |  | Compose a complete multi-section piece (harmony, melody, counterpoint, bass, rhythm, transitions, modulations, automation) into the IR. Without seed every call gives another piece; the seed used is returned. boldness 0..1 = how far form, lengths, entries, centres, harmonic rhythm, bass and drone leave the usual form of the style (0 = always that form). avoid_old_harmony: chord turns of older pieces are avoided, and the answer names what still repeats. Without root or mode they are thrown too, away from the keys of the latest pieces. For a choice of several use composition_explore. |
 | `composition_generate_variants` |  |  | Generate and store alternative versions (harmony / melody) of a block as A/B variants in project memory. |
 | `composition_import_melody` | ✔ |  | Import a melody (notes or a .mid file) into a block; analyses modes with confidence when none is given. |
+| `composition_rate` |  |  | Keep what the user thinks of a piece or draft: rating 1..5 and why, in his words. The current project, or variant_id of a draft. composition_explore then stays away from what is like the disliked ones; it does not copy the liked ones. Only after the user has listened and said it. |
 | `composition_switch_variant` |  |  | Activate a stored variant (harmony/melody) in the IR; the original is preserved. |
+| `composition_taste` |  |  | What the user liked and disliked so far: judged pieces with his reasons, and what the liked and the disliked have in common. A few judgements are no taste: the count is given. |
 | `composition_validate` |  |  | Validate musical quality: ranges, counterpoint metrics, voice-leading, dissonance per block. |
 
 ## counterpoint
@@ -75,7 +79,9 @@ Total operations: **220**, direct tools: **72 + 3 discovery tools**.
 | `cubase_archive_read` |  |  | Read a track archive that Cubase wrote (File > Export > Selected Tracks, .xml): tracks, plug-ins, notes of MIDI parts and patterns, every automation curve with its points (also written as CSV). Shows leftover points, places where a curve jumps, and curves that the bridge cannot see. track = details of one track. Reads files only. |
 | `cubase_archive_write` |  |  | Write curves, patterns or notes into a COPY of a track archive that Cubase wrote; importing it saves drawing automation and patterns by mouse. curves = [{track, lane: volume | pan | send 1, or tag and device from cubase_archive_read, points: [{bar, db | value}], whole (default true; false keeps points outside the given bars)}]; patterns = {track: plan_id of cubase_pattern_plan}; notes = {track: MIDI file}. The changed tracks get new names (suffix). The copy is read back and compared; every other track stays as it was. Cubase is not touched: PLAN_ONLY. |
 | `cubase_capture_mixer` |  | reads | Note down instruments, inserts and faders of the open Cubase project in the project memory; cubase_export_project puts them into its package. |
+| `cubase_check_before_export` |  | reads | Before an export from Cubase: forgotten solo, mutes, armed tracks, cycle, running transport, names that occur twice (stems would get mixed up). mixer=true also looks at every track: empty instrument slot, fader above 0 dB or closed. Reads only. |
 | `cubase_check_dependencies` |  |  | Run the Import Assistant checks (integrity, plugins, libraries) on an export folder. |
+| `cubase_check_sounding` |  | changes | Which tracks really sound? Plays a passage of the open project and watches the meters of all tracks: silent ones that are not muted are named. With project_path (the .cpr that is open) Cubase also writes its MIDI file, and a track that is silent although it has notes here is told apart from one without a part. Finds a wrong MIDI channel, a missing sample library, a closed filter. Takes as long as the passage, once per 32 tracks; at most 64 bars. |
 | `cubase_compare_projects` |  |  | Compare a MIDI file exported back from Cubase with the Nocturne project (note-exact per track name). |
 | `cubase_export_arrangement` |  |  | Export arrangement maps (sections, markers, transitions, track structure). |
 | `cubase_export_articulations` |  |  | Export articulation tables for Expression Maps. |
@@ -90,6 +96,7 @@ Total operations: **220**, direct tools: **72 + 3 discovery tools**.
 | `cubase_export_selected_tracks` |  |  | SELECTED_TRACKS export. |
 | `cubase_export_stems` |  |  | Put audio exported from Cubase into a package (MIXING_STEMS): folder = one export with 'Multiple'. Files are matched to project tracks by name. |
 | `cubase_export_tempo_map` |  |  | Tempo map as SMF conductor + JSON (ramps approximated with measured error). |
+| `cubase_find_commands` |  | reads | Search the key commands of Cubase that the bridge can send: words out of category and name (English, as in Edit > Key Commands). allowed=false: Nocturne does not send it. |
 | `cubase_generate_import_report` |  |  | Regenerate the human-readable import report for an export folder. |
 | `cubase_list_changes` |  |  | What differs from the last file received from Cubase: changed and new tracks with bar numbers. |
 | `cubase_live_apply` | ✔ |  | Write the changed tracks into the project OPEN in Cubase. Without confirm=true only the plan: tracks, bars, seconds. Show it to the user and get a yes first. Cubase records the new bars in real time (hands off meanwhile), the previous part stays as a track version, every note is read back and compared, a mismatch is undone. New tracks must be added in Cubase by the user first (same name). The .cpr is not saved. |
@@ -102,10 +109,13 @@ Total operations: **220**, direct tools: **72 + 3 discovery tools**.
 | `cubase_pattern_plan` |  |  | Plan a one-voice part (sequence, bass, arpeggio) as pattern events for Cubase's Melodic Pattern Sequencer: one pattern per chord, cut at the Arranger parts, with steps, resolution, velocities, gates, ties, and root and scale from the Chord Track. Notes: given (beats, 0 = bar 1) or a MIDI file. Chords, parts and scales: from an export of scaler_export_to_cubase, or chords = [{bar, bars, chord}], parts = [{name, from_bar, to_bar}], scales = [{from_bar, to_bar, root, scale}]. octave moves the whole part. Cubase is not touched: PLAN_ONLY. |
 | `cubase_pattern_sound` |  |  | Measure what the instrument makes of a planned part, on the exported audio of this ONE track (Cubase: Export Audio Mixdown, Multiple): in which octave it really sounds compared with the written notes, how much energy lies below 60 Hz and above 250 Hz (boomy or clear), how far long notes fade. Notes and meters show none of this. from_bar = the bar where the export begins; constant tempo. Reads files only. |
 | `cubase_plan_export` |  |  | Plan an export (what goes into the package for a mode). |
+| `cubase_play` |  | changes | Play in the open Cubase project, so that the user can listen: from from_bar, or a section of the Nocturne project by name. With loop=true the range up to to_bar repeats (the locators are set). Not while Cubase records. |
 | `cubase_prepare_import` |  |  | Prepare import (= dependency check + checklist). |
 | `cubase_restore_project` |  |  | Restore in Cubase: returns the ordered checklist; fully automatic restoration is not available (no verified Cubase API path). |
 | `cubase_revert_track` |  |  | Put a track back to the version last received from Cubase. |
 | `cubase_scan_capabilities` | ✔ |  | What Nocturne can and cannot do with Cubase 16 (each with its proof). |
+| `cubase_send_command` |  | changes | Send one key command to the open Cubase project, by exact category and name from cubase_find_commands, for example Edit / Undo or File / Save New Version. It acts on what is selected in Cubase and may open a window. Commands that delete, close, record, import or render are refused. Without confirm only the plan. Cubase does not say what a command did: look, or read the project again. |
+| `cubase_stop` |  | changes | Stop playback in the open Cubase project. A recording is not touched. |
 | `cubase_tempo_track` |  |  | Make a tempo that speeds up or slows down: a file for Cubase's File > Import > Tempo Track (.smt, one step per beat) and the time of every bar. points = [{bar, bpm, jump}], straight between them, jump = true: at once (tempo_in_steps plans a stair). 4/4. Pass the same points as tempo to the mixing checks, or they cut the audio at wrong places. Cubase is not touched: PLAN_ONLY. |
 | `cubase_update_project` | ✔ |  | Take over edits made in Cubase: reads a new export (.mid or .dawproject) of the current project and merges it track by track. A track changed on both sides is a conflict: on_conflict=report keeps Nocturne's version and lists it, cubase takes Cubase's, nocturne keeps Nocturne's. |
 | `cubase_verify_export` |  |  | Re-verify an export package (checksums, MIDI round-trip, tempo/meter/markers, DAWproject XSD, stems). |
@@ -143,10 +153,13 @@ Total operations: **220**, direct tools: **72 + 3 discovery tools**.
 |---|---|---|---|
 | `harmony_analyze` |  |  | Identify chords in polyphonic notes (per onset window) with roman numerals and functions. |
 | `harmony_analyze_voice_leading` |  |  | Voice-leading analysis of voicings (parallels, crossings, leaps, motion, common tones). |
+| `harmony_check_repetition` | ✔ |  | Does this harmony repeat an older piece? Per section the longest chain of chords that an older piece has too, in whatever key, with its title. chords = symbols in order; default: the current project. |
 | `harmony_detect_scale` | ✔ |  | Detect scale/mode candidates with confidence (metric accents, durations, phrase endings). |
 | `harmony_generate_modulation` | ✔ |  | Plan a modulation (pivot, common-tone pedal, modal degree substitution, chromatic voice-leading, mediant). |
-| `harmony_generate_progression` | ✔ |  | Generate chord progressions (several variants) for a mode/style/length. |
+| `harmony_generate_progression` | ✔ |  | Generate chord progressions (several variants) for a mode/style/length. Without seed every call gives others; surprise 0..1 leads away from the usual path; turns of older pieces are avoided. |
 | `harmony_harmonize_melody` | ✔ |  | Harmonise a melody: ranked distinct variants with voicings, roman numerals, borrowed chords and melody-fit scores. |
+| `harmony_history` |  |  | Older pieces that new harmony is compared with. ignore = titles that shall not count (sketches, versions of the song at work), use_again = titles that count again. |
+| `harmony_learn` |  |  | Take the harmony of older pieces into the memory that new compositions stay away from: MIDI and DAWproject files, folders with them, or the memory.sqlite of another Nocturne or of its predecessor. Own Nocturne projects are known anyway. Files are only read. Needs whole songs or their chord tracks: a single voice has no chords and is listed as skipped. A .cpr cannot be read. |
 | `harmony_register_mode` |  |  | Register a user-defined mode (any number of steps). |
 | `harmony_suggest` |  |  | Suggest next chords after a progression in a mode/style. |
 
@@ -155,6 +168,7 @@ Total operations: **220**, direct tools: **72 + 3 discovery tools**.
 | Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|
 | `mastering_analyze` | ✔ |  | Master analysis: loudness, LRA, true peak, tonal balance, stereo, clipping. |
+| `mastering_check_platform` |  |  | What a streaming platform will do with this master: by how many dB it is turned, whether the true peak leaves room for lossy coding, what to change. platform = spotify, apple_music, tidal, amazon_music, deezer, soundcloud or all. Every figure says whether it comes from the platform or was only observed. Loudness is a playback level, not a goal: quiet, dynamic music may stay quiet. |
 
 ## melody
 
@@ -189,6 +203,7 @@ Total operations: **220**, direct tools: **72 + 3 discovery tools**.
 
 | Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|
+| `cubase_set_switches` |  | changes | Mute, solo and record state of tracks in the open Cubase project: changes = [{track, mute?, solo?, rec?}], read back. Without confirm only the plan. |
 | `mixing_analyze` | ✔ |  | Analyse rendered stems: loudness per role, spectrum, stereo, pairwise masking. |
 | `mixing_apply` |  | changes | Move faders in the open Cubase project and read them back: moves = [{track, db}] (level) or [{track, by_db}] (change). Not while it plays. Without confirm only the plan. A fader with volume automation is moved back by Cubase on playback. |
 | `mixing_check_drive` |  |  | Does the effect chain of a group (an Instrument Stack, a bus) distort? Compares its exported output with the exported tracks that feed it and measures per band the part that no level and no EQ explains: saturation and overload, also when no meter is near 0 dB. Finds the section where rising automation drives a saturator while the output does not get louder. group and inputs = track names of one export with 'Multiple'; sections as in mixing_check_stems; before = an earlier export (before_tempo when its tempo was another one): cleaner or dirtier. Reads files only. |
@@ -219,6 +234,20 @@ Total operations: **220**, direct tools: **72 + 3 discovery tools**.
 | `plugin_scan_capabilities` | ✔ | reads | Capability profile from a real scan in Cubase: which parameters look like cutoff, attack, release, macro..., .vstpreset files on disk, known limits of the plug-in. |
 | `plugin_set_parameters` |  | changes | Set parameters of a plug-in in Cubase and read them back. values = [{index, normalized 0..1}] or [{index, display: '250 Hz'}]; index from plugin_get_parameters. plugin = its expected name, a guard against the wrong slot. The values before are saved under undo_label (plugin_restore_state). Without confirm only the plan. |
 | `plugin_slots` | ✔ | reads | Instrument, inserts, fader, pan and mute of tracks in the open Cubase project. Slot 0 = instrument, 1.. = inserts. Selects the tracks one after another, changes nothing. |
+
+## preset
+
+| Operation | Direct | Open Cubase | Summary |
+|---|---|---|---|
+| `preset_backup` |  |  | Back up the preset catalogue (sounds, ratings, measurements, use in projects) into one file that is read back and compared. Preset files and Cubase projects are not in it. A second copy goes to the backup folder named in the config. |
+| `preset_backup_list` |  |  | Backups of the preset catalogue, newest first, each one checked, with what is in it. |
+| `preset_index` |  |  | Take every .vstpreset file on disk into the preset catalogue, which all projects share: name, plug-in, bank, tags of the file. Looks in the VST3 preset folders (OneDrive too), in the preset folders of the config and in folders. Files are only read; ratings and measurements stay when it runs again. Factory sounds inside the browser of a plug-in or in .vstsound are not visible. |
+| `preset_rate` |  |  | Keep the judgement of the user on a sound in the catalogue: rating 1..5, avoid, a note, own tags (they replace the former own tags), used_in = name of a project it sounds in (preset_use also keeps track and role). The sound: its id, or plugin and preset by name; a new name is taken in, so only names that the user gave or that were read in the plug-in. |
+| `preset_release` |  |  | A preset no longer sounds in a project: close its record (it stays in the history), by track and slot, by role, or by id for all its places. mistake=true deletes a record that was wrong from the beginning. |
+| `preset_restore` |  |  | Bring the preset catalogue back from a backup: file = a name from preset_backup_list, or a path. It replaces the present catalogue; projects and preset files are not touched. Without confirm only what would be lost and what comes back. The present state is backed up first. |
+| `preset_search` | ✔ |  | Find sounds for a task in the preset catalogue. kind = a timbre kind of sound_design_create_plan; targets = own ranges of measured values, e.g. {"attack_s": [2, 10], "spectral_centroid_hz": [80, 700], "pitched": true}; text = words that all have to appear in name, plug-in, bank, tags or note; note_range = [lowest, highest] MIDI note of the part; not_used_in = projects whose sounds shall not come back. 'measured' is ranked by exported audio, 'by_name_only' is a guess from words: measure before praising. Sounds marked avoid are left out. |
+| `preset_usage` |  |  | Which presets sound in which project. With project (or the current one): every track with its preset, what was there before, and sounds shared with other projects. all_projects=true: the projects, the most used presets, and those used in several projects. The id of a preset: every place of one preset. check_cubase=true compares with the open Cubase project: tracks without a record, another plug-in, changed settings. |
+| `preset_use` |  |  | Record that a preset now sounds in a project: on a track (slot 0 = instrument, 1.. = inserts), or in a role if there is no track yet. The preset that was there before goes into the history. project: default the current one. The sound: its id, or plugin and preset by name. check_cubase=true also keeps the plug-in settings of the track in the open Cubase project, so that preset_usage can notice changes. Call it whenever the user has loaded or changed a sound; Nocturne cannot see the name of a preset in Cubase. |
 
 ## project
 
@@ -315,7 +344,7 @@ Total operations: **220**, direct tools: **72 + 3 discovery tools**.
 |---|---|---|---|
 | `sound_design_create_plan` | ✔ |  | Create a timbre plan (spec with measurable targets) for a role and timbre type. |
 | `sound_design_evaluate` |  |  | Compare measured sounds with the wanted kind of timbre and rank them. results = names returned by sound_test_measure or ezdrummer_probe (default: the chosen sound of the role). With track and slot of the plug-in in Cubase also the next small parameter changes for plugin_set_parameters; after them export and measure again and keep them only if the score rises. |
-| `sound_test_measure` | ✔ |  | Measure the exported audio of a sound_test_midi test: attack, release, brightness, register, response to velocity, rules for composing. choose=true makes it the sound of the role in the current project (palette); choose=false keeps it as a candidate for sound_design_evaluate. cubase_track (and slot): also remember the plug-in settings, so that palette_status can notice changes. |
+| `sound_test_measure` | ✔ |  | Measure the exported audio of a sound_test_midi test: attack, release, brightness, register, response to velocity, rules for composing. choose=true makes it the sound of the role in the current project (palette); choose=false keeps it as a candidate for sound_design_evaluate. cubase_track (and slot): also remember the plug-in settings, so that palette_status can notice changes. plugin and preset (their exact names), or the id from preset_search: keep the measurement in the preset catalogue for all projects. |
 | `sound_test_midi` | ✔ |  | Make a MIDI test for an instrument in Cubase (single notes in three registers and three strengths, short and repeated notes, chord, phrase). The user puts it on the track and exports the audio; sound_test_measure then measures it. bpm = tempo of the open Cubase project (default: current project). For drums: ezdrummer_midi. |
 
 ## transition
@@ -349,6 +378,6 @@ Total operations: **220**, direct tools: **72 + 3 discovery tools**.
 | `workflow_create_transition` | ✔ |  | Create a transition between two blocks: analyse -> options -> realise chosen option. |
 | `workflow_export_to_cubase` | ✔ |  | Package for a new Cubase project: export, verification, import assistant. |
 | `workflow_generate_timbre_aware_counterpoint` | ✔ |  | Timbre-aware counterpoint for a block using measured profiles. |
-| `workflow_mix_project` | ✔ |  | Mix pass on audio exported from Cubase: check, analyse, plan. roles = {track: lead | counter | pad | drone | bass | rhythm...} (default: roles of the project). Returns fader moves for mixing_apply and EQ advice; changes nothing itself. |
+| `workflow_mix_project` | ✔ |  | MIX THE PIECE. Call it when the user says «микшируем», «сводим», «сведи», «сведение», 'mix it' or 'mixdown'. The whole pass on an export of all tracks from Cubase, in five steps: phase conflicts, frequency conflicts, resonances, analogue saturation, dynamics. Returns the findings, a treatment for every track in the order of its chain, and `process`: the steps to follow in Cubase. Without folder only the process. before = the export from before the treatment: proves what changed and warns of lost level, flattened peaks, new clipping. inside = tracks that already sound inside an exported group. roles = {track: lead | counter | pad | drone | bass | rhythm...} gives fader moves too. Reads files only, 1-3 minutes per export of a long song. |
 | `workflow_record_and_harmonize` | ✔ |  | Quantize a melody, map it to a mode if wanted, analyse and harmonise it. track = a track of the current project, for example one the user played into Cubase and cubase_live_open read; or notes. |
 | `workflow_refine_composition` | ✔ |  | Refinement pass: validate, suggest improvements, regenerate weakest block with a new seed (user parts kept). |

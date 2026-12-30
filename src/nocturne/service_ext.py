@@ -15,20 +15,23 @@ from .verify.engine import Level, VerificationResult
 from .archive_ops import ArchiveOps
 from .cubase_ops import CubaseOps
 from .cubase_pattern_ops import PatternOps
+from .desk_ops import DeskOps
 from .dialogue_ops import DialogueOps
 from .guitar_ops import GuitarOps
 from .mix_ops import MixOps
 from .mpe_ops import MpeOps
+from .preset_ops import PresetOps
 from .production import Production
 from .scaler.ops import ScalerOps
+from .variety_ops import VarietyOps
 
 
-class NocturneServiceExt(ScalerOps, PatternOps, GuitarOps, CubaseOps, MpeOps, DialogueOps, ArchiveOps, MixOps, Production, NocturneService):
+class NocturneServiceExt(ScalerOps, PatternOps, GuitarOps, CubaseOps, MpeOps, DialogueOps, ArchiveOps, MixOps, PresetOps, VarietyOps, DeskOps, Production, NocturneService):
     # ================================================================== arrangement.*
     @op("arrangement", "Create a full arrangement (form A/B/C/D…, intensity curve, instrument entries/exits, transitions) — alias of composition_generate with an explicit section plan.",
         high_level=True)
-    def arrangement_create(self, sections: list[dict], title: str = "Nocturne Arrangement", style: str = "dark_ambient", root: str = "D",
-                           mode: Optional[str] = None, tempo: Optional[float] = None, seed: int = 1, roles: Optional[list[str]] = None) -> dict:
+    def arrangement_create(self, sections: list[dict], title: str = "Nocturne Arrangement", style: str = "dark_ambient", root: Optional[str] = None,
+                           mode: Optional[str] = None, tempo: Optional[float] = None, seed: Optional[int] = None, roles: Optional[list[str]] = None) -> dict:
         return self.composition_generate(title=title, style=style, root=root, mode=mode, tempo=tempo, sections=sections, seed=seed, roles=roles)
 
     @op("arrangement", "Dramaturgy analysis: intensity curve, entries/exits, climax position, contrast, verbatim repetition.")
@@ -37,7 +40,7 @@ class NocturneServiceExt(ScalerOps, PatternOps, GuitarOps, CubaseOps, MpeOps, Di
         return arrangement_analysis(self._p())
 
     @op("arrangement", "Develop one section (new seed / intensity / mode), keeping user-edited parts.")
-    def arrangement_develop_section(self, block: str, seed: int = 3, intensity: Optional[float] = None, mode: Optional[str] = None) -> dict:
+    def arrangement_develop_section(self, block: str, seed: Optional[int] = None, intensity: Optional[float] = None, mode: Optional[str] = None) -> dict:
         return self.composition_develop_block(block, seed, intensity, mode)
 
     @op("arrangement", "Show orchestration per section (which roles play, registers, densities) and role thresholds.")
@@ -683,7 +686,7 @@ class NocturneServiceExt(ScalerOps, PatternOps, GuitarOps, CubaseOps, MpeOps, Di
 
     # ================================================================== workflows
     @op("workflow", "Melody -> modes -> harmonisations -> counterpoint -> bass -> arrangement.", high_level=True)
-    def workflow_compose_from_melody(self, notes: NoteList, title: str = "From melody", style: str = "dark_ambient", bars_per_section: int = 8, seed: int = 1) -> dict:
+    def workflow_compose_from_melody(self, notes: NoteList, title: str = "From melody", style: str = "dark_ambient", bars_per_section: int = 8, seed: Optional[int] = None) -> dict:
         steps = []
         modes = self.harmony_detect_scale(notes)
         steps.append({"step": "detect_modes", "top": modes[:3]})
@@ -695,7 +698,7 @@ class NocturneServiceExt(ScalerOps, PatternOps, GuitarOps, CubaseOps, MpeOps, Di
         return {"steps": steps, "project_id": res["project_id"], "summary": res["summary"]}
 
     @op("workflow", "Full arrangement from a style and a section plan, then its analysis.", high_level=True)
-    def workflow_create_full_arrangement(self, style: str, root: str = "D", mode: Optional[str] = None, bars: int = 64, title: str = "Arrangement", seed: int = 1) -> dict:
+    def workflow_create_full_arrangement(self, style: str, root: Optional[str] = None, mode: Optional[str] = None, bars: int = 64, title: str = "Arrangement", seed: Optional[int] = None) -> dict:
         res = self.composition_generate(title=title, style=style, root=root, mode=mode, bars=bars, seed=seed)
         return {"compose": res["summary"], "analysis": self.arrangement_analyze()}
 
@@ -723,7 +726,7 @@ class NocturneServiceExt(ScalerOps, PatternOps, GuitarOps, CubaseOps, MpeOps, Di
 
     @op("workflow", "Chord progression -> melody -> counterpoint -> arrangement.", high_level=True)
     def workflow_compose_from_harmony(self, chords: list[str], root: str, mode: str, style: str = "dark_ambient", beats_per_chord: float = 4,
-                                      title: str = "From harmony", seed: int = 1) -> dict:
+                                      title: str = "From harmony", seed: Optional[int] = None) -> dict:
         tcs = [TimedChord(parse_chord(c), i * beats_per_chord, beats_per_chord) for i, c in enumerate(chords)]
         from .compose.harmony import voice_progression
         voice_progression(tcs)
@@ -732,7 +735,7 @@ class NocturneServiceExt(ScalerOps, PatternOps, GuitarOps, CubaseOps, MpeOps, Di
         return self.workflow_compose_from_melody(mel["notes"], title, style, seed=seed)
 
     @op("workflow", "Reference (local file) -> style profile -> composition plan -> composition.", high_level=True)
-    def workflow_compose_from_reference(self, path: str, title: str = "From reference", bars: int = 64, seed: int = 1) -> dict:
+    def workflow_compose_from_reference(self, path: str, title: str = "From reference", bars: int = 64, seed: Optional[int] = None) -> dict:
         prof = self.reference_extract_style_profile([path])
         plan = self.reference_generate_composition_plan(prof, bars)
         style = max(plan["style_blend"], key=plan["style_blend"].get)
@@ -764,7 +767,7 @@ class NocturneServiceExt(ScalerOps, PatternOps, GuitarOps, CubaseOps, MpeOps, Di
         return {"options": [o["kind"] for o in s["options"]], "chosen": opt, "result": self.transition_generate(from_block, to_block, opt["kind"])}
 
     @op("workflow", "Refinement pass: validate, suggest improvements, regenerate weakest block with a new seed (user parts kept).", high_level=True)
-    def workflow_refine_composition(self, seed: int = 5) -> dict:
+    def workflow_refine_composition(self, seed: Optional[int] = None) -> dict:
         val = self.composition_validate()
         weakest = None
         worst = -1.0

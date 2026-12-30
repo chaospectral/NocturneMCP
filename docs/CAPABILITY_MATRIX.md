@@ -33,6 +33,7 @@
 | Guitar chain and string sketch | UNIT (pitch, decay, distortion, filters); not judged by ear |
 | Sound tests, palette, EZdrummer kit | UNIT with synthetic audio (wrong tempo, wrong start, silence are refused); real instrument: OPEN |
 | Stem checks (lows, mono, dynamics, movement, clicks) | UNIT with known faults; thresholds are working values |
+| `workflow_mix_project` | tried on full real exports (39 channels, 18:31) before and after a mix made by hand: finds the same drone, pad and synth solo that had been repaired, and the level lost by it; UNIT with known faults. Treating a mix with it in Cubase: OPEN |
 | MIDI files and packages | UNIT, compared note by note |
 | DAWproject | valid against its schema; import into Cubase: OPEN |
 | Installer | dry run and scripts tested on temporary folders; `install.cmd` on a new computer: OPEN |

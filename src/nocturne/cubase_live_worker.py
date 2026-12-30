@@ -200,11 +200,11 @@ class Live:
         keep = None
         if os.path.exists(self.mid):
             keep = self.mid + f".nocturne-keep-{os.getpid()}"
-            os.rename(self.mid, keep)
+            self.unlocked(lambda: os.rename(self.mid, keep))
         try:
-            for _ in range(3):  # Cubase drops the command while it is still finishing a recording
+            for patience in (12, 12, 20):  # Cubase drops the command while it is still finishing a recording; a big project takes its time (seen live: more than 7 s)
                 self.command("File", "Write MIDI File to Project Folder", undo=False)
-                end = self.now() + 7
+                end = self.now() + patience
                 while self.now() < end:
                     self.sleep(.25)
                     try:
@@ -221,8 +221,19 @@ class Live:
         finally:
             if keep:
                 if os.path.exists(self.mid):
-                    os.remove(self.mid)
-                os.rename(keep, self.mid)
+                    self.unlocked(lambda: os.remove(self.mid))
+                self.unlocked(lambda: os.rename(keep, self.mid))
+
+    def unlocked(self, work, patience: float = 20):
+        """Cubase holds a file for a while that it has just written."""
+        end = self.now() + patience
+        while True:
+            try:
+                return work()
+            except PermissionError:
+                if self.now() > end:
+                    raise LiveError(f"Cubase still holds '{os.path.basename(self.mid)}': wait a moment and repeat") from None
+                self.sleep(.5)
 
     # ---- small steps, each confirmed
     def command(self, category: str, name: str, undo: bool = True):
@@ -418,8 +429,11 @@ class Live:
         missing = [n for n in want if n not in names]
         if missing:
             raise LiveError(f"no such tracks in Cubase: {missing}. Tracks: {names}")
-        out = []
+        out, end = [], self.now() + 40  # the caller does not wait for ever: seen live with 32 tracks
         for n in want:
+            if self.now() > end:
+                out.append({"track": n, "problem": "not looked at, the time was up: ask for this track by name"})
+                continue
             if names.count(n) != 1:
                 out.append({"track": n, "problem": "several tracks have this name"})
                 continue
@@ -486,6 +500,202 @@ class Live:
             if len(chosen) == 1 and self.selected(names) != chosen:
                 self.b.set(f"ch{chosen[0]}.selected", 1.0)
                 self.sleep(LAG)
+
+    # ---- the desk
+    def desk(self, job: dict) -> dict:
+        return {"desk_state": self.desk_state, "play": self.play, "halt": self.halt, "meters": self.meters, "switches": self.switches, "commands": self.known_commands, "command": self.send_command}[job["action"]](job)
+
+    def to_page(self, page: int) -> bool:
+        """Mirror the tracks from page * bank_size on. False: there are none."""
+        if getattr(self.b, "move_bank", None) is None:
+            return page == 0
+        if self.b.move_bank(page) < page:
+            return False
+        self.sleep(.3)
+        self.b.refresh()
+        return True
+
+    def every_track(self) -> list[dict]:
+        """All tracks of the project, also those behind the first bank. The last bank can overlap the one before: ids tell. Afterwards the first bank is mirrored again."""
+        rows, seen = [], set()
+        try:
+            for page in range(16):
+                if page and not self.to_page(page):
+                    break
+                here = [(c.get("bank_slot", i), c["name"]) for i, c in enumerate(self.b.bank_channels())]
+                ids = {}
+                if page or len(here) >= self.b.bank_size:
+                    ids = {i: c.get("uid") or c.get("rid") for i, c in enumerate(self.b.request("runtime_ids")["channels"])}
+                for slot, name in here:
+                    uid = ids.get(slot)
+                    if (ids and any(ids.values()) and not uid) or (uid and uid in seen):
+                        continue
+                    seen.add(uid)
+                    rows.append({"name": name, "page": page, "slot": slot, **{k: bool(self.b.value(f"ch{slot}.{k}")) for k in ("mute", "solo", "rec")}})
+                if len(here) < self.b.bank_size:
+                    break
+        finally:
+            if rows and rows[-1]["page"] or len(rows) >= self.b.bank_size:
+                self.to_page(0)
+        return rows
+
+    def desk_state(self, job: dict) -> dict:
+        return {"ok": True, **self.state(), "tracks": [{k: r[k] for k in ("name", "mute", "solo", "rec")} for r in self.every_track()], "more_tracks_than_mirrored": False}
+
+    def needs_bars(self):
+        """Positions are written and read in the main time format. Both ways around it were tried in Cubase 16.0.5 and are wrong: "Exchange Time Formats" also turns the ruler and the grid of the project,
+        and bars written into the second display are read as hours."""
+        if parse_position(self.b.transport.get("cursor")) is None:
+            raise LiveError(f"the main time format of the Cubase transport is {self.b.transport.get('cursor_format')}: set it to Bars+Beats (click the symbol beside the position in the transport), then repeat. Nothing was moved")
+
+    def play(self, job: dict) -> dict:
+        if self.b.value("transport.record"):
+            raise LiveError("Cubase is recording: nothing was changed")
+        a, z = job.get("from_bar"), job.get("to_bar")
+        if a is not None:
+            self.needs_bars()
+            if self.b.value("transport.play"):
+                self.halt({})
+            if z is not None:
+                self.locate("left", f"{a}.1.1.0")
+                self.locate("right", f"{z}.1.1.0")
+                self.b.set_and_wait("transport.cycle", 1.0)
+            self.locate("cursor", f"{a}.1.1.0")
+        self.b.set("transport.play", 1.0)
+        self.wait(lambda: bool(self.b.value("transport.play")), 5, "playback has started")
+        return {"ok": True, "playing": True, "from": f"bar {a}" if a else "cursor", "loop_to_bar": z, "cycle": bool(self.b.value("transport.cycle"))}
+
+    def halt(self, job: dict) -> dict:
+        if self.b.value("transport.record"):
+            raise LiveError("Cubase is recording: stop it by hand")
+        for _ in range(3):  # seen live: right after the start of a big project Cubase does the stop but answers late
+            try:
+                self.b.set("transport.stop", 1.0)
+                self.sleep(.1)
+                self.b.set("transport.stop", 0.0)
+            except Exception as e:  # noqa: BLE001 - what counts is whether it stands still
+                if type(e).__name__ != "CubaseError":
+                    raise
+                self.sleep(1)
+            if self.b.wait_for(lambda: not self.b.value("transport.play"), 3):
+                return {"ok": True, "playing": False, "cursor": self.b.transport.get("cursor")}
+        raise LiveError("Cubase did not confirm: playback has stopped. Look at the transport")
+
+    def meters(self, job: dict) -> dict:
+        """The highest position of every meter while the passage plays, once per bank of tracks. Cycle and cursor are put back."""
+        if self.b.value("transport.play") or self.b.value("transport.record"):
+            raise LiveError("Cubase is playing or recording: stop it first")
+        self.needs_bars()
+        noted = self.tracks_with_notes(job) if self.mid else None
+        rows, top, looks = self.every_track(), {}, []
+        cycle = bool(self.b.value("transport.cycle"))
+
+        def passage(page: int):
+            self.play({"from_bar": job["from_bar"]})
+            stuck, last, n = self.now(), None, 0
+            while True:
+                self.sleep(.12)
+                for sid, v in self.b.request("meters")["slots"]:
+                    m = re.fullmatch(r"ch(\d+)\.meter", self.b.key_of(sid) or "")  # not .meterpeak and .meterclip: they hold what sounded earlier
+                    if m and isinstance(v, (int, float)):
+                        top[page, int(m[1])] = max(top.get((page, int(m[1])), 0.0), float(v))
+                n += 1
+                at = parse_position(self.b.transport.get("cursor"))
+                if at != last:
+                    stuck, last = self.now(), at
+                if at and tuple(at[:2]) >= (job["to_bar"], 1):
+                    looks.append(n)
+                    return
+                if self.now() - stuck > 6 or not self.b.value("transport.play"):
+                    raise LiveError(f"playback stopped before bar {job['to_bar']}")
+
+        was = parse_position(self.b.transport.get("cursor"))
+        try:
+            if cycle:
+                self.b.set_and_wait("transport.cycle", 0.0)
+            for page in sorted({r["page"] for r in rows}):
+                if page:
+                    self.to_page(page)
+                passage(page)
+                self.halt({})
+        finally:
+            self.halt({})
+            if max((r["page"] for r in rows), default=0):
+                self.to_page(0)
+            if was:
+                self.locate("cursor", "{}.{}.{}.{}".format(*was))
+            if cycle:
+                self.b.set_and_wait("transport.cycle", 1.0)
+        solo = [r["name"] for r in rows if r["solo"]]
+        out = []
+        for r in rows:
+            v = top.get((r["page"], r["slot"]))
+            row = {"track": r["name"], "highest": None if v is None else round(v, 4), "mute": r["mute"]}
+            if noted is not None:
+                row["notes_here"] = noted.get(r["name"], 0)
+            out.append(row)
+        dead = [r for r in out if r["highest"] is not None and r["highest"] < .001 and not r["mute"] and (not solo or r["track"] in solo)]
+        res = {"ok": True, "solo": solo, "no_meter": [r["track"] for r in out if r["highest"] is None], "very_quiet": [r["track"] for r in out if .001 <= (r["highest"] or 0) < .02], "tracks": out, "readings": looks}
+        if noted is None:
+            return {**res, "silent": [r["track"] for r in dead]}
+        return {**res, "silent_although_notes": [r["track"] for r in dead if r["notes_here"]], "silent_without_notes": [r["track"] for r in dead if not r["notes_here"]]}
+
+    def tracks_with_notes(self, job: dict) -> dict:
+        """Number of notes that sound in the passage, per track, out of the MIDI file that Cubase writes."""
+        import mido
+        data = self.read_midi()
+        mf = mido.MidiFile(file=io.BytesIO(data), charset="latin-1")
+        sigs, at = [[1, 0.0, 4.0, 4]], 0
+        for m in mf.tracks[0]:
+            at += m.time
+            if m.type == "time_signature":
+                b, last = at / mf.ticks_per_beat, sigs[-1]
+                new = [last[0] + round((b - last[1]) / last[2]), b, m.numerator * 4 / m.denominator, m.denominator]
+                sigs = [*(s for s in sigs if s[1] < b), new]
+        self.sigs = sigs
+        a, z = self.beat(f"{job['from_bar']}.1.1.0"), self.beat(f"{job['to_bar']}.1.1.0")
+        return {n: sum(s < z - 1e-6 and s + d > a + 1e-6 for _, s, d, *_ in t["notes"]) for n, t in parse_tracks(data).items()}
+
+    def switches(self, job: dict) -> dict:
+        rows, out = self.every_track(), []
+        for c in job["changes"]:
+            n = sum(r["name"] == c["track"] for r in rows)
+            if n != 1:
+                raise LiveError(f"{n} tracks named '{c['track']}' in Cubase, exactly one is needed: nothing was changed. Tracks: {[r['name'] for r in rows]}")
+        page = 0
+        try:
+            for c in job["changes"]:
+                r, row = next(r for r in rows if r["name"] == c["track"]), {"track": c["track"]}
+                if r["page"] != page:
+                    page = r["page"]
+                    self.to_page(page)
+                if self.b.bank_channels()[r["slot"]]["name"] != c["track"]:
+                    raise LiveError(f"the tracks moved while Nocturne was at work: '{c['track']}' was not changed")
+                for k in ("mute", "solo", "rec"):
+                    if k in c:
+                        key, before = f"ch{r['slot']}.{k}", bool(self.b.value(f"ch{r['slot']}.{k}"))
+                        if before != c[k]:
+                            self.b.set(key, float(c[k]))
+                            self.b.wait_for(lambda: bool(self.b.value(key)) == c[k], 4)
+                        self.sleep(LAG)
+                        row[k] = {"before": before, "now": bool(self.b.value(key)), "applied": bool(self.b.value(key)) == c[k]}
+                out.append(row)
+        finally:
+            if page:
+                self.to_page(0)
+        return {"ok": True, "status": "STATE_VERIFIED" if all(v["applied"] for r in out for v in r.values() if isinstance(v, dict)) else "NOT_VERIFIED", "results": out}
+
+    def known_commands(self, job: dict) -> dict:
+        return {"ok": True, "commands": [list(k) for k in self.b.command_ids]}
+
+    def send_command(self, job: dict) -> dict:
+        if (job["category"], job["command"]) not in self.b.command_ids:
+            raise LiveError(f"the bridge does not know '{job['category']} / {job['command']}': take the exact names from cubase_find_commands")
+        if self.b.value("transport.record"):
+            raise LiveError("Cubase is recording: nothing was sent")
+        for _ in range(job["times"]):
+            self.command(job["category"], job["command"], undo=False)
+        return {"ok": True, "sent": f"{job['category']} / {job['command']}", "times": job["times"]}
 
     # ---- the take
     def record(self, ch: int, events: list, length: float, rec: float):
@@ -719,6 +929,8 @@ def main() -> dict:
         return live.enter_steps(job["steps"])
     if job["action"] in ("slots", "params", "set_params", "find_plugins", "load_plugin", "faders"):
         return live.on_tracks(job)
+    if job["action"] in ("desk_state", "play", "halt", "meters", "switches", "commands", "command"):
+        return live.desk(job)
     if job["action"] == "read":
         out = {"ok": True, **live.state(), "midi": live.read_midi()}
     else:

@@ -130,9 +130,16 @@ Create a full arrangement (form A/B/C/D…, intensity curve, instrument entries/
    "type": "string"
   },
   "root": {
-   "default": "D",
-   "title": "Root",
-   "type": "string"
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Root"
   },
   "mode": {
    "anyOf": [
@@ -159,9 +166,16 @@ Create a full arrangement (form A/B/C/D…, intensity curve, instrument entries/
    "title": "Tempo"
   },
   "seed": {
-   "default": 1,
-   "title": "Seed",
-   "type": "integer"
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Seed"
   },
   "roles": {
    "anyOf": [
@@ -198,9 +212,16 @@ Develop one section (new seed / intensity / mode), keeping user-edited parts.
    "type": "string"
   },
   "seed": {
-   "default": 3,
-   "title": "Seed",
-   "type": "integer"
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Seed"
   },
   "intensity": {
    "anyOf": [
@@ -781,6 +802,25 @@ Analyse material (notes or current block): modes with confidence, phrases, motif
 }
 ```
 
+## `composition_choose`
+
+Make a draft of composition_explore the current project.
+
+```json
+{
+ "properties": {
+  "variant_id": {
+   "title": "Variant Id",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "variant_id"
+ ],
+ "type": "object"
+}
+```
+
 ## `composition_create_block`
 
 Create a CompositionBlock (section/phrase/motif) with tonal centre, mode, function and intensity.
@@ -879,9 +919,16 @@ Regenerate the generated (unlocked) parts of a block with a new seed / intensity
    "type": "string"
   },
   "seed": {
-   "default": 2,
-   "title": "Seed",
-   "type": "integer"
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Seed"
   },
   "intensity": {
    "anyOf": [
@@ -918,6 +965,16 @@ Regenerate the generated (unlocked) parts of a block with a new seed / intensity
    ],
    "default": null,
    "title": "Root"
+  },
+  "boldness": {
+   "default": 0.5,
+   "title": "Boldness",
+   "type": "number"
+  },
+  "avoid_old_harmony": {
+   "default": true,
+   "title": "Avoid Old Harmony",
+   "type": "boolean"
   }
  },
  "required": [
@@ -927,9 +984,9 @@ Regenerate the generated (unlocked) parts of a block with a new seed / intensity
 }
 ```
 
-## `composition_generate`
+## `composition_explore`
 
-Compose a complete multi-section piece (harmony, melody, counterpoint, bass, rhythm, transitions, modulations, automation) into the IR.
+Several drafts that are unlike each other and unlike older pieces: many are composed, those farthest apart in harmony, form, melody and scoring are kept. boldness 0..1 = how far from the usual form of the style. Each comes with form, scales, chords and a MIDI file to listen to; nothing becomes a project until composition_choose. Leave out root, mode, tempo, roles and sections where the user has no wish: they are varied then, away from the keys of the latest pieces.
 
 ```json
 {
@@ -945,9 +1002,181 @@ Compose a complete multi-section piece (harmony, melody, counterpoint, bass, rhy
    "type": "string"
   },
   "root": {
-   "default": "D",
-   "title": "Root",
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Root"
+  },
+  "mode": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Mode"
+  },
+  "tempo": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Tempo"
+  },
+  "meter": {
+   "default": 4,
+   "title": "Meter",
+   "type": "integer"
+  },
+  "bars": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Bars"
+  },
+  "sections": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Sections"
+  },
+  "roles": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Roles"
+  },
+  "melody": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Melody"
+  },
+  "concept": {
+   "default": "",
+   "title": "Concept",
    "type": "string"
+  },
+  "boldness": {
+   "default": 0.7,
+   "title": "Boldness",
+   "type": "number"
+  },
+  "count": {
+   "default": 4,
+   "title": "Count",
+   "type": "integer"
+  },
+  "pool": {
+   "default": 14,
+   "title": "Pool",
+   "type": "integer"
+  },
+  "avoid_old_harmony": {
+   "default": true,
+   "title": "Avoid Old Harmony",
+   "type": "boolean"
+  },
+  "reviewed_pairs": {
+   "anyOf": [
+    {
+     "items": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Reviewed Pairs"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `composition_generate`
+
+Compose a complete multi-section piece (harmony, melody, counterpoint, bass, rhythm, transitions, modulations, automation) into the IR. Without seed every call gives another piece; the seed used is returned. boldness 0..1 = how far form, lengths, entries, centres, harmonic rhythm, bass and drone leave the usual form of the style (0 = always that form). avoid_old_harmony: chord turns of older pieces are avoided, and the answer names what still repeats. Without root or mode they are thrown too, away from the keys of the latest pieces. For a choice of several use composition_explore.
+
+```json
+{
+ "properties": {
+  "title": {
+   "default": "Nocturne Piece",
+   "title": "Title",
+   "type": "string"
+  },
+  "style": {
+   "default": "dark_ambient",
+   "title": "Style",
+   "type": "string"
+  },
+  "root": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Root"
   },
   "mode": {
    "anyOf": [
@@ -1022,9 +1251,16 @@ Compose a complete multi-section piece (harmony, melody, counterpoint, bass, rhy
    "title": "Roles"
   },
   "seed": {
-   "default": 1,
-   "title": "Seed",
-   "type": "integer"
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Seed"
   },
   "style_params": {
    "anyOf": [
@@ -1099,6 +1335,16 @@ Compose a complete multi-section piece (harmony, melody, counterpoint, bass, rhy
    ],
    "default": null,
    "title": "Reviewed Pairs"
+  },
+  "boldness": {
+   "default": 0.5,
+   "title": "Boldness",
+   "type": "number"
+  },
+  "avoid_old_harmony": {
+   "default": true,
+   "title": "Avoid Old Harmony",
+   "type": "boolean"
   }
  },
  "type": "object"
@@ -1131,9 +1377,16 @@ Generate and store alternative versions (harmony / melody) of a block as A/B var
    "type": "integer"
   },
   "seed": {
-   "default": 10,
-   "title": "Seed",
-   "type": "integer"
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Seed"
   }
  },
  "required": [
@@ -1212,6 +1465,42 @@ Import a melody (notes or a .mid file) into a block; analyses modes with confide
 }
 ```
 
+## `composition_rate`
+
+Keep what the user thinks of a piece or draft: rating 1..5 and why, in his words. The current project, or variant_id of a draft. composition_explore then stays away from what is like the disliked ones; it does not copy the liked ones. Only after the user has listened and said it.
+
+```json
+{
+ "properties": {
+  "rating": {
+   "title": "Rating",
+   "type": "integer"
+  },
+  "why": {
+   "default": "",
+   "title": "Why",
+   "type": "string"
+  },
+  "variant_id": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Variant Id"
+  }
+ },
+ "required": [
+  "rating"
+ ],
+ "type": "object"
+}
+```
+
 ## `composition_switch_variant`
 
 Activate a stored variant (harmony/melody) in the IR; the original is preserved.
@@ -1227,6 +1516,17 @@ Activate a stored variant (harmony/melody) in the IR; the original is preserved.
  "required": [
   "variant_id"
  ],
+ "type": "object"
+}
+```
+
+## `composition_taste`
+
+What the user liked and disliked so far: judged pieces with his reasons, and what the liked and the disliked have in common. A few judgements are no taste: the count is given.
+
+```json
+{
+ "properties": {},
  "type": "object"
 }
 ```
@@ -1672,6 +1972,23 @@ Note down instruments, inserts and faders of the open Cubase project in the proj
 }
 ```
 
+## `cubase_check_before_export`
+
+Before an export from Cubase: forgotten solo, mutes, armed tracks, cycle, running transport, names that occur twice (stems would get mixed up). mixer=true also looks at every track: empty instrument slot, fader above 0 dB or closed. Reads only.
+
+```json
+{
+ "properties": {
+  "mixer": {
+   "default": false,
+   "title": "Mixer",
+   "type": "boolean"
+  }
+ },
+ "type": "object"
+}
+```
+
 ## `cubase_check_dependencies`
 
 Run the Import Assistant checks (integrity, plugins, libraries) on an export folder.
@@ -1687,6 +2004,66 @@ Run the Import Assistant checks (integrity, plugins, libraries) on an export fol
  "required": [
   "export_root"
  ],
+ "type": "object"
+}
+```
+
+## `cubase_check_sounding`
+
+Which tracks really sound? Plays a passage of the open project and watches the meters of all tracks: silent ones that are not muted are named. With project_path (the .cpr that is open) Cubase also writes its MIDI file, and a track that is silent although it has notes here is told apart from one without a part. Finds a wrong MIDI channel, a missing sample library, a closed filter. Takes as long as the passage, once per 32 tracks; at most 64 bars.
+
+```json
+{
+ "properties": {
+  "from_bar": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "From Bar"
+  },
+  "to_bar": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "To Bar"
+  },
+  "section": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Section"
+  },
+  "project_path": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Project Path"
+  }
+ },
  "type": "object"
 }
 ```
@@ -1991,6 +2368,30 @@ Tempo map as SMF conductor + JSON (ramps approximated with measured error).
 ```json
 {
  "properties": {},
+ "type": "object"
+}
+```
+
+## `cubase_find_commands`
+
+Search the key commands of Cubase that the bridge can send: words out of category and name (English, as in Edit > Key Commands). allowed=false: Nocturne does not send it.
+
+```json
+{
+ "properties": {
+  "query": {
+   "title": "Query",
+   "type": "string"
+  },
+  "limit": {
+   "default": 30,
+   "title": "Limit",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "query"
+ ],
  "type": "object"
 }
 ```
@@ -2513,6 +2914,59 @@ Plan an export (what goes into the package for a mode).
 }
 ```
 
+## `cubase_play`
+
+Play in the open Cubase project, so that the user can listen: from from_bar, or a section of the Nocturne project by name. With loop=true the range up to to_bar repeats (the locators are set). Not while Cubase records.
+
+```json
+{
+ "properties": {
+  "from_bar": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "From Bar"
+  },
+  "to_bar": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "To Bar"
+  },
+  "section": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Section"
+  },
+  "loop": {
+   "default": false,
+   "title": "Loop",
+   "type": "boolean"
+  }
+ },
+ "type": "object"
+}
+```
+
 ## `cubase_prepare_import`
 
 Prepare import (= dependency check + checklist).
@@ -2573,6 +3027,79 @@ Put a track back to the version last received from Cubase.
 ## `cubase_scan_capabilities`
 
 What Nocturne can and cannot do with Cubase 16 (each with its proof).
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `cubase_send_command`
+
+Send one key command to the open Cubase project, by exact category and name from cubase_find_commands, for example Edit / Undo or File / Save New Version. It acts on what is selected in Cubase and may open a window. Commands that delete, close, record, import or render are refused. Without confirm only the plan. Cubase does not say what a command did: look, or read the project again.
+
+```json
+{
+ "properties": {
+  "category": {
+   "title": "Category",
+   "type": "string"
+  },
+  "command": {
+   "title": "Command",
+   "type": "string"
+  },
+  "times": {
+   "default": 1,
+   "title": "Times",
+   "type": "integer"
+  },
+  "confirm": {
+   "default": false,
+   "title": "Confirm",
+   "type": "boolean"
+  }
+ },
+ "required": [
+  "category",
+  "command"
+ ],
+ "type": "object"
+}
+```
+
+## `cubase_set_switches`
+
+Mute, solo and record state of tracks in the open Cubase project: changes = [{track, mute?, solo?, rec?}], read back. Without confirm only the plan.
+
+```json
+{
+ "properties": {
+  "changes": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Changes",
+   "type": "array"
+  },
+  "confirm": {
+   "default": false,
+   "title": "Confirm",
+   "type": "boolean"
+  }
+ },
+ "required": [
+  "changes"
+ ],
+ "type": "object"
+}
+```
+
+## `cubase_stop`
+
+Stop playback in the open Cubase project. A recording is not touched.
 
 ```json
 {
@@ -3368,6 +3895,33 @@ Voice-leading analysis of voicings (parallels, crossings, leaps, motion, common 
 }
 ```
 
+## `harmony_check_repetition`
+
+Does this harmony repeat an older piece? Per section the longest chain of chords that an older piece has too, in whatever key, with its title. chords = symbols in order; default: the current project.
+
+```json
+{
+ "properties": {
+  "chords": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Chords"
+  }
+ },
+ "type": "object"
+}
+```
+
 ## `harmony_detect_scale`
 
 Detect scale/mode candidates with confidence (metric accents, durations, phrase endings).
@@ -3452,7 +4006,7 @@ Plan a modulation (pivot, common-tone pedal, modal degree substitution, chromati
 
 ## `harmony_generate_progression`
 
-Generate chord progressions (several variants) for a mode/style/length.
+Generate chord progressions (several variants) for a mode/style/length. Without seed every call gives others; surprise 0..1 leads away from the usual path; turns of older pieces are avoided.
 
 ```json
 {
@@ -3498,9 +4052,16 @@ Generate chord progressions (several variants) for a mode/style/length.
    "type": "integer"
   },
   "seed": {
-   "default": 0,
-   "title": "Seed",
-   "type": "integer"
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Seed"
   },
   "pedal": {
    "default": false,
@@ -3511,6 +4072,16 @@ Generate chord progressions (several variants) for a mode/style/length.
    "default": 0.5,
    "title": "Complexity",
    "type": "number"
+  },
+  "surprise": {
+   "default": 0.35,
+   "title": "Surprise",
+   "type": "number"
+  },
+  "avoid_old_harmony": {
+   "default": true,
+   "title": "Avoid Old Harmony",
+   "type": "boolean"
   }
  },
  "required": [
@@ -3588,9 +4159,16 @@ Harmonise a melody: ranked distinct variants with voicings, roman numerals, borr
    "type": "integer"
   },
   "seed": {
-   "default": 0,
-   "title": "Seed",
-   "type": "integer"
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Seed"
   },
   "borrow": {
    "default": true,
@@ -3616,10 +4194,84 @@ Harmonise a melody: ranked distinct variants with voicings, roman numerals, borr
    ],
    "default": null,
    "title": "Fixed"
+  },
+  "surprise": {
+   "default": 0.2,
+   "title": "Surprise",
+   "type": "number"
+  },
+  "avoid_old_harmony": {
+   "default": true,
+   "title": "Avoid Old Harmony",
+   "type": "boolean"
   }
  },
  "required": [
   "notes"
+ ],
+ "type": "object"
+}
+```
+
+## `harmony_history`
+
+Older pieces that new harmony is compared with. ignore = titles that shall not count (sketches, versions of the song at work), use_again = titles that count again.
+
+```json
+{
+ "properties": {
+  "ignore": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Ignore"
+  },
+  "use_again": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Use Again"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `harmony_learn`
+
+Take the harmony of older pieces into the memory that new compositions stay away from: MIDI and DAWproject files, folders with them, or the memory.sqlite of another Nocturne or of its predecessor. Own Nocturne projects are known anyway. Files are only read. Needs whole songs or their chord tracks: a single voice has no chords and is listed as skipped. A .cpr cannot be read.
+
+```json
+{
+ "properties": {
+  "paths": {
+   "items": {
+    "type": "string"
+   },
+   "title": "Paths",
+   "type": "array"
+  }
+ },
+ "required": [
+  "paths"
  ],
  "type": "object"
 }
@@ -3703,6 +4355,30 @@ Master analysis: loudness, LRA, true peak, tonal balance, stereo, clipping.
  "properties": {
   "path": {
    "title": "Path",
+   "type": "string"
+  }
+ },
+ "required": [
+  "path"
+ ],
+ "type": "object"
+}
+```
+
+## `mastering_check_platform`
+
+What a streaming platform will do with this master: by how many dB it is turned, whether the true peak leaves room for lossy coding, what to change. platform = spotify, apple_music, tidal, amazon_music, deezer, soundcloud or all. Every figure says whether it comes from the platform or was only observed. Loudness is a playback level, not a goal: quiet, dynamic music may stay quiet.
+
+```json
+{
+ "properties": {
+  "path": {
+   "title": "Path",
+   "type": "string"
+  },
+  "platform": {
+   "default": "all",
+   "title": "Platform",
    "type": "string"
   }
  },
@@ -3940,9 +4616,16 @@ Generate a phrase-planned motivic melody (seeded, register/chord/timbre aware).
    "type": "string"
   },
   "seed": {
-   "default": 0,
-   "title": "Seed",
-   "type": "integer"
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Seed"
   },
   "pitch_range": {
    "anyOf": [
@@ -5712,6 +6395,538 @@ Instrument, inserts, fader, pan and mute of tracks in the open Cubase project. S
    ],
    "default": null,
    "title": "Tracks"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `preset_backup`
+
+Back up the preset catalogue (sounds, ratings, measurements, use in projects) into one file that is read back and compared. Preset files and Cubase projects are not in it. A second copy goes to the backup folder named in the config.
+
+```json
+{
+ "properties": {
+  "label": {
+   "default": "",
+   "title": "Label",
+   "type": "string"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `preset_backup_list`
+
+Backups of the preset catalogue, newest first, each one checked, with what is in it.
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
+## `preset_index`
+
+Take every .vstpreset file on disk into the preset catalogue, which all projects share: name, plug-in, bank, tags of the file. Looks in the VST3 preset folders (OneDrive too), in the preset folders of the config and in folders. Files are only read; ratings and measurements stay when it runs again. Factory sounds inside the browser of a plug-in or in .vstsound are not visible.
+
+```json
+{
+ "properties": {
+  "folders": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Folders"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `preset_rate`
+
+Keep the judgement of the user on a sound in the catalogue: rating 1..5, avoid, a note, own tags (they replace the former own tags), used_in = name of a project it sounds in (preset_use also keeps track and role). The sound: its id, or plugin and preset by name; a new name is taken in, so only names that the user gave or that were read in the plug-in.
+
+```json
+{
+ "properties": {
+  "preset_id": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Preset Id"
+  },
+  "plugin": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Plugin"
+  },
+  "preset": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Preset"
+  },
+  "rating": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Rating"
+  },
+  "avoid": {
+   "anyOf": [
+    {
+     "type": "boolean"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Avoid"
+  },
+  "note": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Note"
+  },
+  "tags": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Tags"
+  },
+  "used_in": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Used In"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `preset_release`
+
+A preset no longer sounds in a project: close its record (it stays in the history), by track and slot, by role, or by id for all its places. mistake=true deletes a record that was wrong from the beginning.
+
+```json
+{
+ "properties": {
+  "track": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Track"
+  },
+  "role": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Role"
+  },
+  "preset_id": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Preset Id"
+  },
+  "project": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Project"
+  },
+  "slot": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Slot"
+  },
+  "mistake": {
+   "default": false,
+   "title": "Mistake",
+   "type": "boolean"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `preset_restore`
+
+Bring the preset catalogue back from a backup: file = a name from preset_backup_list, or a path. It replaces the present catalogue; projects and preset files are not touched. Without confirm only what would be lost and what comes back. The present state is backed up first.
+
+```json
+{
+ "properties": {
+  "file": {
+   "title": "File",
+   "type": "string"
+  },
+  "confirm": {
+   "default": false,
+   "title": "Confirm",
+   "type": "boolean"
+  }
+ },
+ "required": [
+  "file"
+ ],
+ "type": "object"
+}
+```
+
+## `preset_search`
+
+Find sounds for a task in the preset catalogue. kind = a timbre kind of sound_design_create_plan; targets = own ranges of measured values, e.g. {"attack_s": [2, 10], "spectral_centroid_hz": [80, 700], "pitched": true}; text = words that all have to appear in name, plug-in, bank, tags or note; note_range = [lowest, highest] MIDI note of the part; not_used_in = projects whose sounds shall not come back. 'measured' is ranked by exported audio, 'by_name_only' is a guess from words: measure before praising. Sounds marked avoid are left out.
+
+```json
+{
+ "properties": {
+  "kind": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Kind"
+  },
+  "text": {
+   "default": "",
+   "title": "Text",
+   "type": "string"
+  },
+  "plugin": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Plugin"
+  },
+  "targets": {
+   "anyOf": [
+    {
+     "additionalProperties": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "items": {
+         "type": "number"
+        },
+        "type": "array"
+       }
+      ]
+     },
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Targets"
+  },
+  "note_range": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "integer"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Note Range"
+  },
+  "not_used_in": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Not Used In"
+  },
+  "min_rating": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Min Rating"
+  },
+  "limit": {
+   "default": 8,
+   "title": "Limit",
+   "type": "integer"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `preset_usage`
+
+Which presets sound in which project. With project (or the current one): every track with its preset, what was there before, and sounds shared with other projects. all_projects=true: the projects, the most used presets, and those used in several projects. The id of a preset: every place of one preset. check_cubase=true compares with the open Cubase project: tracks without a record, another plug-in, changed settings.
+
+```json
+{
+ "properties": {
+  "project": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Project"
+  },
+  "preset_id": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Preset Id"
+  },
+  "all_projects": {
+   "default": false,
+   "title": "All Projects",
+   "type": "boolean"
+  },
+  "check_cubase": {
+   "default": false,
+   "title": "Check Cubase",
+   "type": "boolean"
+  }
+ },
+ "type": "object"
+}
+```
+
+## `preset_use`
+
+Record that a preset now sounds in a project: on a track (slot 0 = instrument, 1.. = inserts), or in a role if there is no track yet. The preset that was there before goes into the history. project: default the current one. The sound: its id, or plugin and preset by name. check_cubase=true also keeps the plug-in settings of the track in the open Cubase project, so that preset_usage can notice changes. Call it whenever the user has loaded or changed a sound; Nocturne cannot see the name of a preset in Cubase.
+
+```json
+{
+ "properties": {
+  "preset_id": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Preset Id"
+  },
+  "plugin": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Plugin"
+  },
+  "preset": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Preset"
+  },
+  "track": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Track"
+  },
+  "role": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Role"
+  },
+  "project": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Project"
+  },
+  "slot": {
+   "default": 0,
+   "title": "Slot",
+   "type": "integer"
+  },
+  "note": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Note"
+  },
+  "check_cubase": {
+   "default": false,
+   "title": "Check Cubase",
+   "type": "boolean"
   }
  },
  "type": "object"
@@ -10581,9 +11796,16 @@ Step sequencer (probability, ratchets, octave jumps, accents, direction, gradual
    "type": "number"
   },
   "seed": {
-   "default": 0,
-   "title": "Seed",
-   "type": "integer"
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Seed"
   },
   "pattern": {
    "anyOf": [
@@ -11176,7 +12398,7 @@ Compare measured sounds with the wanted kind of timbre and rank them. results = 
 
 ## `sound_test_measure`
 
-Measure the exported audio of a sound_test_midi test: attack, release, brightness, register, response to velocity, rules for composing. choose=true makes it the sound of the role in the current project (palette); choose=false keeps it as a candidate for sound_design_evaluate. cubase_track (and slot): also remember the plug-in settings, so that palette_status can notice changes.
+Measure the exported audio of a sound_test_midi test: attack, release, brightness, register, response to velocity, rules for composing. choose=true makes it the sound of the role in the current project (palette); choose=false keeps it as a candidate for sound_design_evaluate. cubase_track (and slot): also remember the plug-in settings, so that palette_status can notice changes. plugin and preset (their exact names), or the id from preset_search: keep the measurement in the preset catalogue for all projects.
 
 ```json
 {
@@ -11210,6 +12432,42 @@ Measure the exported audio of a sound_test_midi test: attack, release, brightnes
    "default": 0,
    "title": "Slot",
    "type": "integer"
+  },
+  "plugin": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Plugin"
+  },
+  "preset": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Preset"
+  },
+  "preset_id": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Preset Id"
   }
  },
  "required": [
@@ -11599,9 +12857,16 @@ Chord progression -> melody -> counterpoint -> arrangement.
    "type": "string"
   },
   "seed": {
-   "default": 1,
-   "title": "Seed",
-   "type": "integer"
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Seed"
   }
  },
  "required": [
@@ -11644,9 +12909,16 @@ Melody -> modes -> harmonisations -> counterpoint -> bass -> arrangement.
    "type": "integer"
   },
   "seed": {
-   "default": 1,
-   "title": "Seed",
-   "type": "integer"
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Seed"
   }
  },
  "required": [
@@ -11678,9 +12950,16 @@ Reference (local file) -> style profile -> composition plan -> composition.
    "type": "integer"
   },
   "seed": {
-   "default": 1,
-   "title": "Seed",
-   "type": "integer"
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Seed"
   }
  },
  "required": [
@@ -11706,9 +12985,16 @@ Composition written for measured sounds: refuses until every role of the style h
    "type": "string"
   },
   "root": {
-   "default": "D",
-   "title": "Root",
-   "type": "string"
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Root"
   },
   "mode": {
    "anyOf": [
@@ -11756,9 +13042,16 @@ Composition written for measured sounds: refuses until every role of the style h
    "title": "Sections"
   },
   "seed": {
-   "default": 1,
-   "title": "Seed",
-   "type": "integer"
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Seed"
   },
   "roles": {
    "anyOf": [
@@ -11814,9 +13107,16 @@ Full arrangement from a style and a section plan, then its analysis.
    "type": "string"
   },
   "root": {
-   "default": "D",
-   "title": "Root",
-   "type": "string"
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Root"
   },
   "mode": {
    "anyOf": [
@@ -11841,9 +13141,16 @@ Full arrangement from a style and a section plan, then its analysis.
    "type": "string"
   },
   "seed": {
-   "default": 1,
-   "title": "Seed",
-   "type": "integer"
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Seed"
   }
  },
  "required": [
@@ -11925,19 +13232,103 @@ Timbre-aware counterpoint for a block using measured profiles.
 
 ## `workflow_mix_project`
 
-Mix pass on audio exported from Cubase: check, analyse, plan. roles = {track: lead | counter | pad | drone | bass | rhythm...} (default: roles of the project). Returns fader moves for mixing_apply and EQ advice; changes nothing itself.
+MIX THE PIECE. Call it when the user says «микшируем», «сводим», «сведи», «сведение», 'mix it' or 'mixdown'. The whole pass on an export of all tracks from Cubase, in five steps: phase conflicts, frequency conflicts, resonances, analogue saturation, dynamics. Returns the findings, a treatment for every track in the order of its chain, and `process`: the steps to follow in Cubase. Without folder only the process. before = the export from before the treatment: proves what changed and warns of lost level, flattened peaks, new clipping. inside = tracks that already sound inside an exported group. roles = {track: lead | counter | pad | drone | bass | rhythm...} gives fader moves too. Reads files only, 1-3 minutes per export of a long song.
 
 ```json
 {
  "properties": {
   "folder": {
-   "title": "Folder",
-   "type": "string"
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Folder"
+  },
+  "before": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Before"
   },
   "from_bar": {
    "default": 1,
    "title": "From Bar",
    "type": "integer"
+  },
+  "sections": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Sections"
+  },
+  "bpm": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Bpm"
+  },
+  "meter": {
+   "default": 4,
+   "title": "Meter",
+   "type": "integer"
+  },
+  "tempo": {
+   "anyOf": [
+    {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Tempo"
+  },
+  "inside": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Inside"
   },
   "roles": {
    "anyOf": [
@@ -11967,9 +13358,6 @@ Mix pass on audio exported from Cubase: check, analyse, plan. roles = {track: le
    "title": "Style"
   }
  },
- "required": [
-  "folder"
- ],
  "type": "object"
 }
 ```
@@ -12073,9 +13461,16 @@ Refinement pass: validate, suggest improvements, regenerate weakest block with a
 {
  "properties": {
   "seed": {
-   "default": 5,
-   "title": "Seed",
-   "type": "integer"
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Seed"
   }
  },
  "type": "object"

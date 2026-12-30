@@ -111,7 +111,7 @@ def test_exports_that_do_not_belong_together(svc, folder, tmp_path):
 
 def test_mix_plan_gives_fader_moves(svc, folder):
     r = svc.workflow_mix_project(str(folder))
-    assert r["check"]["problems"] and all(set(m) == {"track", "by_db", "why"} for m in r["fader_moves"]) and any(m["track"] == "Drone" for m in r["fader_moves"])
+    assert set(r["steps"]) == {"phase", "frequencies", "resonances", "saturation", "dynamics"} and all(set(m) == {"track", "by_db", "why"} for m in r["fader_moves"]) and any(m["track"] == "Drone" for m in r["fader_moves"])
     assert svc.mixing_apply(r["fader_moves"])["status"] == "PLAN_ONLY"  # the plan fits the operation that would do it
 
 

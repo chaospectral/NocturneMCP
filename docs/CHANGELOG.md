@@ -1,5 +1,64 @@
 # CHANGELOG
 
+## Nocturne 1.9.0 — 2026-12-30
+Mixing by one word. The process comes from the mix of a real piece (18 minutes, 39 channels).
+* `workflow_mix_project` is the whole pass now, for «микшируем», «сводим», «сведи», 'mix it': phase conflicts, frequency conflicts, resonances, analogue saturation, dynamics. One call measures an export and gives a treatment for every track in the order of its chain, with the process to follow in Cubase; without `folder` it gives the process only.
+* `before` = the export from before the treatment: what changed on every track, and warnings for lost level, flattened peaks and new clipping.
+* Resonances are found without notes: a semitone that sticks out of its neighbours on both sides. What is probably just the note played most is marked and gets no cut.
+* `inside` = tracks that already sound in an exported group, so that they do not count twice. `sections`, `tempo` and `bpm` as in the other checks; without them the song is cut into equal parts.
+* Changed: the result has `steps` and `treatment` in place of `check`, `analysis` and `plan`. Fader moves only for tracks whose role is known.
+* New prompt `mix`, new command `/mix` of the Claude plug-in.
+* Fixed: a test of the preset catalogue read the presets of the user when the Documents folder lies in OneDrive.
+
+## Nocturne 1.8.2 — 2026-12-29, released with 1.9.0
+The desk after its first run in the real Cubase 16.0.5, on a copy of a project with 34 channels.
+* Fixed: with seconds as the main time format of the transport a passage could not be located, with a misleading error and possibly a moved cursor. Now it is said before anything is touched.
+* Fixed: `cubase_stop` reported a timeout although Cubase had stopped.
+* Fixed: quiet tracks and effect busses were called silent. They are listed as `very_quiet` now.
+* Fixed: on a big project Cubase writes its MIDI file late and holds it for a while; reading waits for it now. A look at all plug-ins ends after 40 s and names the tracks it did not reach.
+* All tracks are seen, not only the first 32: `cubase_check_sounding`, `cubase_check_before_export`, `cubase_set_switches`.
+* `cubase_check_sounding` with `project_path` tells a track that is silent although it has notes from one that has no part in the passage.
+
+## Nocturne 1.8.1 — 2026-12-29, released with 1.9.0
+* Fixed: without `root` and `mode` every piece stood in D and in the most usual mode of the style; four drafts of `composition_explore` were all D Phrygian. Now key and mode are thrown as well, seldom those of the latest pieces, and the drafts of one series differ in them. A melody that was given keeps its own key. `boldness=0` still means D and the usual mode.
+
+## Nocturne 1.8.0 — 2026-12-29, released with 1.9.0
+After a comparison with yoka-cubase-mcp (AGPL-3.0). Only ideas were taken: no code and no data of that project is in here, everything goes through the bridge that Nocturne has. Tested on a model of Cubase, not in the real one.
+* New `cubase_play`, `cubase_stop`: a passage or a section by name, on request in a loop.
+* New `cubase_check_sounding`: plays a passage, watches the meters and names the tracks that stay silent. Why: eight tracks were silent for a long time because of a MIDI channel, and nobody noticed.
+* New `cubase_check_before_export`: forgotten solo, mutes, armed tracks, cycle, names used twice; with `mixer=true` empty instrument slots and faders.
+* New `cubase_set_switches`: mute, solo, record state, read back.
+* New `cubase_find_commands`, `cubase_send_command`: key commands by name. What deletes, closes, records, imports or renders is refused.
+* New `mastering_check_platform`: what a streaming platform does with a master, with the origin of every figure.
+* New `composition_rate`, `composition_taste`: the verdict of the user on pieces and drafts; `composition_explore` stays away from what is like the disliked ones.
+
+## Nocturne 1.7.0 — 2026-12-29, released with 1.9.0
+Pieces that do not repeat. Measured before: 20 seeds gave one form, one harmonic rhythm and one drone, and without a seed every call gave the same piece.
+* Without `seed` the composing operations throw dice and return the seed they used. `composition_generate`, `composition_develop_block`, `composition_generate_variants`, `harmony_generate_progression`, `harmony_harmonize_melody`, `melody_generate`, `sequence_generate`, the workflows.
+* New `boldness` 0..1 in `composition_generate` (0.5 by default): order, number and length of sections, place of the climax, entries, centres and modes, harmonic rhythm, bass, drone, steps of the sequence, tempo. 0 keeps the usual form of the style. What the user gives is kept.
+* Harmony is compared with older pieces without regard to key, sevenths or held chords; the search avoids turns of three chords that an older piece has. In a row of 30 pieces of 64 bars the share of worn turns in the last ten fell from 0.60 to 0.04 (dark ambient) and to 0.15 (dark Berlin school).
+* New `harmony_learn` (MIDI, DAWproject, folders, the memory of another Nocturne or RMIM), `harmony_history` (leave out sketches), `harmony_check_repetition` (which older piece has the same chain of chords, and in which key).
+* New `composition_explore` and `composition_choose`: several drafts far apart in harmony, form, melody and scoring, each with a MIDI file. Only the chosen one becomes a project.
+* Fixed: the path of a modulation could be written into a far earlier part of a pad or choir that is silent in the section before.
+* `preset_use` and `preset_usage` go through `nocturne_call` now: the list of direct tools stays below 80.
+
+## Nocturne 1.6.0 — 2026-12-29, released with 1.9.0
+Which preset sounds where, and a way back for the catalogue. Tested on models of Cubase and on files made by the tests.
+* New `preset_use`: a preset on a track (or in a role) of a project. A new sound on the same track puts the former one into the history. `sound_test_measure` with `choose=true` and a named preset records it by itself.
+* New `preset_usage`: one project, one preset or all projects; sounds that several projects share. `check_cubase=true` finds tracks without a record, another plug-in and changed settings in the open project. New `preset_release`: a sound was removed, or a record was wrong.
+* `preset_search(not_used_in=...)` looks at sounds that are in use now; one that was replaced is free again.
+* New `preset_backup`, `preset_backup_list`, `preset_restore`: the catalogue alone in one file, compared after writing. A restore shows first what would be lost, saves the present state, and arrives whole or not at all; the memory of the projects is not touched.
+* `preset_index` makes a backup by itself before it changes the catalogue, at most one a day; ten are kept. `preset_backup_dir` in the config adds a second copy, best on another disk.
+* Uses recorded by 1.5.0 are taken over at the first start.
+
+## Nocturne 1.5.0 — 2026-12-29, released with 1.9.0
+One catalogue of presets for all projects. Tried only on files written by the tests in the layout of the VST3 SDK, not yet on presets of real plug-ins.
+* New `preset_index`: takes in every `.vstpreset` with plug-in, bank and the tags of the file. Unchanged files are skipped; a moved file keeps rating and measurements; a file that is gone is marked, not deleted; files that lie only in the cloud are listed by name and not downloaded.
+* New `preset_search`: by timbre kind, own ranges, register, words, plug-in, rating, and without the sounds of other projects. Sounds measured on exported audio and guesses by name are two separate lists.
+* New `preset_rate`: rating, avoid, note, tags, use in a project. Factory sounds without a file are kept by plug-in and name.
+* `sound_test_measure` takes `plugin` and `preset` (or `preset_id`) and keeps the measurement in the catalogue. Before, neither name was stored and a measured sound was known to one project only.
+* Fixed: `plugin_list_presets` and `plugin_scan_capabilities` did not look into a Documents folder that OneDrive has moved. Now the folder is read from Windows, with the usual OneDrive names besides. `preset_dirs` in the config adds folders.
+
 ## Nocturne 1.4.0 — 2026-12-27
 From the repair of version 7 of the same song: an overload in the interlude, notes that broke off, and a last part that should get faster in steps instead of steadily. The checks were tried on its two full exports, before and after the repair.
 * New `tempo_in_steps`: a stair of tempi with its rises at places of the arrangement and about `hold_s` seconds on every step. Equal ratios; the bars are chosen by a search over all given places. `finale_accelerate` takes `hold_s` for the same.

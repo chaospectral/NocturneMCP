@@ -62,7 +62,7 @@ class CubaseOps:
     def plugin_scan_capabilities(self, track: str, slot: int = 0) -> dict:
         scan = self.plugin_get_parameters(track, slot, limit=8192)
         name = scan["plugin"] or ""
-        files = pi.find_vstpresets(name)
+        files = pi.find_vstpresets(name, extra_dirs=self.cfg.preset_dirs)
         prof = {**pi.capability_profile(name, scan, files), "track": track, "slot": slot, "vstpreset_examples": files[:20]}
         (self.cfg.ws / "presets" / f"capability_{_label(name or 'plugin')}.json").write_text(json.dumps(prof, indent=1, ensure_ascii=False), encoding="utf-8")
         return prof
@@ -99,7 +99,7 @@ class CubaseOps:
     @op("plugin", "List .vstpreset files on disk for a plug-in, ranked by the words of a timbre kind when one is given. Loading one is a click in the header of the plug-in window.")
     def plugin_list_presets(self, plugin_name: str, kind: Optional[str] = None, limit: int = 30) -> dict:
         from .compose.sound_design import TimbreSpec
-        files = pi.find_vstpresets(plugin_name)
+        files = pi.find_vstpresets(plugin_name, extra_dirs=self.cfg.preset_dirs)
         rows = [{"name": Path(f).stem, "path": f} for f in files]
         if kind:
             spec = TimbreSpec.from_kind(kind)

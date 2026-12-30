@@ -228,19 +228,29 @@ class MixOps:
         r = self.cubase_export_project("MIXING_STEMS", stems=stems, reference_mix=str(main) if main else None)
         return {**r, "files_without_track": sorted(set(files) - set(stems)), "tracks_without_file": sorted(names - set(stems))}
 
-    @op("workflow", "Mix pass on audio exported from Cubase: check, analyse, plan. roles = {track: lead | counter | pad | drone | bass | rhythm...} (default: roles of the project). Returns fader moves for "
-        "mixing_apply and EQ advice; changes nothing itself.", high_level=True)
-    def workflow_mix_project(self, folder: str, from_bar: int = 1, roles: Optional[dict[str, str]] = None, style: Optional[str] = None) -> dict:
-        from .audio.stems import find
-        files, _ = find(self._stem_dir(folder))
-        known = {t.name: t.role for t in self.project.tracks} if self.project else {}
-        r = self.mixing_check_stems(folder, from_bar) if self.project else self.mixing_check_stems(folder, from_bar, bpm=120)
-        use = {n: {"path": str(f), "role": (roles or {}).get(n) or known.get(n, "other")} for n, f in files.items() if not r["tracks"][n]["silent"]}
-        an = self.mixing_analyze(use)
-        plan = self.mixing_create_plan(an, style or (next(iter(self.project.style), "dark_ambient") if self.project else "dark_ambient"))
-        moves = [{"track": m["stem"], "by_db": m["db"], "why": m["why"]} for m in plan["moves"] if m["action"] == "gain"]
-        return {"check": r, "analysis": an, "plan": plan, "fader_moves": moves, "next": "the targets are averages per role, not taste: show them, change what the user wants, then mixing_apply. After it export and check again"}
-
+    @op("workflow", "MIX THE PIECE. Call it when the user says «микшируем», «сводим», «сведи», «сведение», 'mix it' or 'mixdown'. The whole pass on an export of all tracks from Cubase, in five steps: phase conflicts, frequency conflicts, resonances, analogue saturation, dynamics. Returns the "
+        "findings, a treatment for every track in the order of its chain, and `process`: the steps to follow in Cubase. Without folder only the process. before = the export from before the treatment: proves what changed and warns of lost level, flattened peaks, new clipping. "
+        "inside = tracks that already sound inside an exported group. roles = {track: lead | counter | pad | drone | bass | rhythm...} gives fader moves too. Reads files only, 1-3 minutes per export of a long song.", high_level=True)
+    def workflow_mix_project(self, folder: Optional[str] = None, before: Optional[str] = None, from_bar: int = 1, sections: Optional[list[dict]] = None, bpm: Optional[float] = None, meter: int = 4, tempo: Optional[list[dict]] = None, inside: Optional[list[str]] = None,
+                             roles: Optional[dict[str, str]] = None, style: Optional[str] = None) -> dict:
+        from .audio import mixdown
+        if folder is None:
+            if before is not None:
+                raise ValueError("folder = the new export, before = the old one")
+            return {"status": "PLAN_ONLY", "process": mixdown.PROCESS, "how_to_export": EXPORT}
+        secs = self._sections(sections, from_bar, bpm, meter, tempo)[0]
+        m = mixdown.measure(self._stem_dir(folder), secs)
+        r = mixdown.session(m, inside or [])
+        known = {**({t.name: t.role for t in self.project.tracks} if self.project else {}), **(roles or {})}
+        an = {"stems": {n: {"role": known[n], "integrated_lufs": p["lufs"], "silent": False} for n, p in m["tracks"].items() if n in known and not p["silent"]}}
+        moves = []
+        if an["stems"]:
+            plan = self.mixing_create_plan(an, style or (next(iter(self.project.style), "dark_ambient") if self.project else "dark_ambient"))
+            moves = [{"track": x["stem"], "by_db": x["db"], "why": x["why"]} for x in plan["moves"] if x["action"] == "gain"]
+        out = {"level": Level.AUDIO_VERIFIED.value, "sections": [s["name"] for s in m["sections"]], **r, "fader_moves": moves}
+        if before is not None:
+            out["proof"] = mixdown.proof(m, mixdown.measure(self._stem_dir(before), m["sections"]))
+        return {**out, "process": mixdown.PROCESS, "note": "measured on the files: places to treat, not taste. Fader moves are averages per role; a balance the user has made stays unless they ask"}
     @op("verification", "Which tracks are silent in an export from Cubase, and which tracks of the project are missing in it. folder = one export with 'Multiple'.", high_level=True)
     def verify_tracks_audible(self, folder: str) -> dict:
         from .audio.analysis import load

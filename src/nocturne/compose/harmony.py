@@ -188,11 +188,19 @@ def _boundary(cur: Candidate, scale: Scale, style: StyleProfile, first: bool, la
     return s
 
 
+def _tail(path: list[Candidate]) -> list[tuple[int, str]]:
+    """The last two different chords, for the comparison with older pieces."""
+    from .variety import merged
+    return merged([(c.chord.root, c.chord.quality) for c in path[-12:]])[-2:]
+
+
 def harmonize(melody: Sequence, root: int | str | None = None, mode: str | None = None, *, meter: int = 4,
               beats_per_chord: float | None = None, style: str | StyleProfile = "dark_ambient", variants: int = 3,
               beam: int = 48, seed: int = 0, borrow: bool = True, complexity: float = .5,
-              fixed: dict[int, str] | None = None, min_difference: float = .3, length_beats: float | None = None) -> dict:
-    """Harmonise a melody. Returns detected mode hypotheses and `variants` ranked progressions."""
+              fixed: dict[int, str] | None = None, min_difference: float = .3, length_beats: float | None = None, surprise: float = 0.0, history=None,
+              slots: Sequence[tuple[float, float]] | None = None) -> dict:
+    """Harmonise a melody. Returns detected mode hypotheses and `variants` ranked progressions.
+    surprise 0..1: how far the seed may lead away from the best-scored path; history: turns of older pieces that are to be avoided; slots: (start, length) of every chord."""
     from ..theory.core import parse_chord, pc as to_pc
     st = get_style(style) if isinstance(style, str) else style
     mel = [n for n in notes_from(melody)]
@@ -215,7 +223,7 @@ def harmonize(melody: Sequence, root: int | str | None = None, mode: str | None 
         beats_per_chord = bars * meter
         while beats_per_chord > total / 2 and beats_per_chord > meter / 2:
             beats_per_chord /= 2
-    slots = _slots(total, beats_per_chord, meter)
+    slots = list(slots) if slots else _slots(total, beats_per_chord, meter)
     cands = chord_candidates(scale, st, borrow, complexity)
     fixed_c = {int(k): parse_chord(v) for k, v in (fixed or {}).items()}
     # precompute local scores
@@ -240,14 +248,19 @@ def harmonize(melody: Sequence, root: int | str | None = None, mode: str | None 
     rng = random.Random(seed)
     previous: list[list[Chord]] = []
     for v in range(variants):
-        noise = {(i, id(c)): rng.gauss(0, .12 * (v > 0)) for i, row in enumerate(local) for c, _ in row}
+        noise = {(i, id(c)): rng.gauss(0, .12 * (v > 0) + .6 * surprise) for i, row in enumerate(local) for c, _ in row}
         beams: list[tuple[float, list[Candidate]]] = [(0.0, [])]
         for i, row in enumerate(local):
             nxt = []
             for sc, path in beams:
                 prev = path[-1] if path else None
+                tail = _tail(path) if history else None
                 for c, ls in row:
                     s = sc + ls + _transition(prev, c, st, scale) + noise[(i, id(c))]
+                    if surprise and prev is not None and prev.chord == c.chord and i not in fixed_c:
+                        s -= 1.1 * surprise  # standing still is the cheapest way to repeat nothing
+                    if history and i not in fixed_c:
+                        s -= history.penalty(tail, (c.chord.root, c.chord.quality))
                     # avoid long verbatim chord repetition (static styles may hold a chord, but not forever)
                     rep = 0
                     for q in reversed(path):
@@ -379,11 +392,12 @@ def analyze_voice_leading(timed_or_voicings: Sequence, allow_parallels: bool = F
 
 # ----------------------------------------------------------------------------- progressions
 def generate_progression(root, mode: str, bars: int = 8, *, meter: int = 4, style: str = "dark_ambient", seed: int = 0,
-                         beats_per_chord: float | None = None, complexity: float = .5, pedal: bool = False, count: int = 3) -> dict:
+                         beats_per_chord: float | None = None, complexity: float = .5, pedal: bool = False, count: int = 3,
+                         surprise: float = 0.0, history=None) -> dict:
     """Progression(s) without a melody: harmonise an empty line using the same grammar; adds pedal option."""
     from ..theory.core import pc as to_pc
     res = harmonize([], to_pc(root), mode, meter=meter, beats_per_chord=beats_per_chord, style=style, variants=count, seed=seed,
-                    complexity=complexity, length_beats=bars * meter)
+                    complexity=complexity, length_beats=bars * meter, surprise=surprise, history=history)
     if pedal:
         for v in res["variants"]:
             for c in v["chords"]:

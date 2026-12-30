@@ -107,11 +107,32 @@ def resolve_all(params: list[dict]) -> dict[str, list[dict]]:
     return {k: resolve(params, k) for k in SEMANTIC}
 
 
+def _documents() -> list[Path]:
+    """The Documents folder of the user. OneDrive moves it, and its name on disk then follows the language of Windows."""
+    home = Path(os.environ.get("USERPROFILE", str(Path.home())))
+    out = []
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders") as k:
+            out.append(Path(os.path.expandvars(winreg.QueryValueEx(k, "Personal")[0])))
+    except (ImportError, OSError):
+        pass
+    out.append(home / "Documents")
+    clouds = [os.environ.get(v) for v in ("OneDrive", "OneDriveConsumer", "OneDriveCommercial")] + [str(home / "OneDrive")]
+    return out + [Path(c) / n for c in clouds if c for n in ("Documents", "Документы", "Документи")]
+
+
+def preset_roots() -> list[Path]:
+    """Standard folders of VST3 presets on this machine, each once. They need not exist."""
+    home = os.environ.get("USERPROFILE", str(Path.home()))
+    every = [d / "VST3 Presets" for d in _documents()] + [Path(os.environ.get("APPDATA", home)) / "VST3 Presets",
+                                                         Path(os.environ.get("PROGRAMDATA", r"C:\ProgramData")) / "VST3 Presets"]
+    return list({os.path.normcase(os.path.realpath(p)): p for p in reversed(every)}.values())[::-1]
+
+
 def find_vstpresets(plugin_name: str, vendor: str | None = None, extra_dirs: list[str] | None = None, limit: int = 2000) -> list[str]:
     """Search standard VST3 preset locations (and configured library roots such as D:/Z:) for .vstpreset files."""
-    home = Path(os.environ.get("USERPROFILE", str(Path.home())))
-    roots = [home / "Documents" / "VST3 Presets", Path(os.environ.get("PROGRAMDATA", r"C:\ProgramData")) / "VST3 Presets",
-             Path(os.environ.get("APPDATA", str(home))) / "VST3 Presets"] + [Path(d) for d in (extra_dirs or [])]
+    roots = preset_roots() + [Path(d) for d in (extra_dirs or [])]
     key = re.sub(r"[^a-z0-9]", "", plugin_name.lower())
     found = []
     for r in roots:
@@ -128,14 +149,49 @@ def find_vstpresets(plugin_name: str, vendor: str | None = None, extra_dirs: lis
     return found
 
 
-def vstpreset_info(path: str) -> dict:
-    """Read the VST3 preset header (class id) without loading the plugin."""
+# attribute ids of the VST3 SDK (vstpresetkeys.h) that say something about the sound
+_TAG_IDS = ("MusicalInstrument", "MusicalStyle", "MusicalCharacter", "MusicalCategory", "MusicalSubCategory")
+
+
+def read_vstpreset(path: str | Path) -> dict:
+    """Class id, and from the Info chunk the plug-in name and tags, without loading the plug-in. Layout: 'VST3', version, class id (32 characters),
+    offset of the chunk list; there 'List', count, then id, offset and size per chunk."""
     with open(path, "rb") as f:
         head = f.read(48)
-    if head[:4] != b"VST3":
-        return {"path": path, "valid": False}
-    class_id = head[8:40].decode("ascii", "replace")
-    return {"path": path, "valid": True, "version": int.from_bytes(head[4:8], "little"), "class_id": class_id}
+        if len(head) < 48 or head[:4] != b"VST3":
+            return {"path": str(path), "valid": False}
+        out: dict = {"path": str(path), "valid": True, "version": int.from_bytes(head[4:8], "little"), "class_id": head[8:40].decode("ascii", "replace"), "plugin": None, "tags": []}
+        size = os.fstat(f.fileno()).st_size
+        at = int.from_bytes(head[40:48], "little")
+        if not 48 <= at <= size - 8:
+            return out
+        f.seek(at)
+        table = f.read(8 + 20 * 128)
+        if table[:4] != b"List":
+            return out
+        for i in range(min(int.from_bytes(table[4:8], "little"), 128)):
+            e = table[8 + 20 * i:28 + 20 * i]
+            start, n = int.from_bytes(e[4:12], "little"), int.from_bytes(e[12:20], "little")
+            if e[:4] == b"Info" and 0 < n <= 1 << 20 and start + n <= size:
+                f.seek(start)
+                attrs = _meta_info(f.read(n))
+                out["plugin"] = (attrs.get("PlugInName") or "").strip() or None
+                out["tags"] = list(dict.fromkeys(t.strip() for k in _TAG_IDS for t in re.split(r"[|;,]", attrs.get(k, "")) if t.strip()))
+    return out
+
+
+def _meta_info(xml: bytes) -> dict[str, str]:
+    from lxml import etree
+    try:
+        root = etree.fromstring(xml.strip(b"\0 \r\n\t"), etree.XMLParser(resolve_entities=False, no_network=True))
+    except (etree.XMLSyntaxError, ValueError):
+        return {}
+    return {a.get("id"): a.get("value") or "" for a in root.iter("{*}Attribute") if a.get("id")} if root is not None else {}
+
+
+def vstpreset_info(path: str) -> dict:
+    """Read the VST3 preset header (class id) without loading the plugin."""
+    return {k: v for k, v in read_vstpreset(path).items() if k not in ("plugin", "tags")}
 
 
 def score_preset_name(name: str, keywords: list[str], avoid: list[str] | None = None) -> float:
