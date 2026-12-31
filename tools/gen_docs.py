@@ -8,14 +8,14 @@ from nocturne.config import Config  # noqa: E402
 from nocturne.gateway.server import build  # noqa: E402
 from nocturne import registry  # noqa: E402
 
-build(Config(home=os.environ["NOCTURNE_HOME"]))
+build(Config(home=os.environ["NOCTURNE_HOME"], scaler_enabled=True))  # documented completely, also what is off by default
 R = registry.REGISTRY
 cats = {}
 for s in R.values():
     cats.setdefault(s.category, []).append(s)
-lines = ["# MCP_TOOLS — Nocturne operations\n", f"Total operations: **{len(R)}**, direct tools: **{sum(s.high_level for s in R.values())} + 3 discovery tools**.\n"]
+lines = ["# MCP_TOOLS — Nocturne operations\n", f"Total operations: **{len(R)}**, direct tools: **{sum(s.high_level for s in R.values())} + 3 discovery tools**. Off by default: **{len(cats['scaler'])} operations of Scaler** (`scaler_enabled` in `config/nocturne.json`).\n"]
 for c in sorted(cats):
-    lines.append(f"\n## {c}\n\n| Operation | Direct | Open Cubase | Summary |\n|---|---|---|---|")
+    lines.append(f"\n## {c}{' (off by default)' if c in registry.SWITCHES else ''}\n\n| Operation | Direct | Open Cubase | Summary |\n|---|---|---|---|")
     for s in sorted(cats[c], key=lambda x: x.name):
         lines.append(f"| `{s.name}` | {'✔' if s.high_level else ''} | {'changes' if s.mutates_cubase else ('reads' if s.needs_cubase else '')} | {s.summary} |")
 (ROOT / "docs" / "MCP_TOOLS.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")

@@ -30,6 +30,7 @@ class Config:
     http_enabled: bool = False
     http_host: str = "127.0.0.1"
     http_port: int = 8765
+    scaler_enabled: bool = False  # the scaler_* operations, the prompt /scaler and their part of the instructions
     cubase_bridge_python: str | None = None  # Python with the neocp package; None = the MusicAI installation
 
     def __post_init__(self):

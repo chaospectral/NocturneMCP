@@ -27,4 +27,4 @@
 19. **Repetition**: compares chords (root steps and colour), not voicing, rhythm or sound. Chords of MIDI files are estimated once per bar; single voices and `.cpr` files teach nothing. A seed gives the same piece only with the same parameters, the same Nocturne and the same older pieces (or `avoid_old_harmony=false`). Unlike is not the same as good: listen to the drafts.
 20. **Desk**: `cubase_check_sounding` sees that a meter moves, not what is heard. Passages need Bars+Beats as the main time format of the transport. A key command is sent, its effect is not proved. Export settings, locators against the length of the song and tails are not visible.
 21. **Platforms**: only the figures of Spotify come from its own help page; the others were reported or observed (2026-12-29) and can change.
-22. **Scaler**: see `SCALER_REPORT_RU.md`.
+22. **Scaler**: off by default (`scaler_enabled`); see `SCALER_REPORT_RU.md`.

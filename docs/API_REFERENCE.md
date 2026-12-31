@@ -2578,7 +2578,7 @@ Open a Cubase project for refinement: reads a MIDI file or DAWproject exported f
 
 ## `cubase_pattern_bass`
 
-Compose a bass under voices that are already there, and plan it as patterns for the Melodic Pattern Sequencer. Per chord one low tone that makes no second, seventh or tritone with drone, melody, counterpoints and sequence and no muddy third with other low notes. grooves = {part or bars: hold | half | pulse | drive}: a part by letter or name, bars as '13-16' (they win); what is left out stays silent. export_id = an export of scaler_export_to_cubase; under = plan_ids of other patterns (e.g. the sequence) to respect. 4/4, 4-bar thinking. PLAN_ONLY.
+Compose a bass under voices that are already there, and plan it as patterns for the Melodic Pattern Sequencer. Per chord one low tone that makes no second, seventh or tritone with drone, melody, counterpoints and sequence and no muddy third with other low notes. grooves = {part or bars: hold | half | pulse | drive}: a part by letter or name, bars as '13-16' (they win); what is left out stays silent. export_id = an earlier export of Scaler; under = plan_ids of other patterns (e.g. the sequence) to respect. 4/4, 4-bar thinking. PLAN_ONLY.
 
 ```json
 {
@@ -2723,7 +2723,7 @@ Play the notes of one planned pattern into the Pattern Editor that is OPEN in Cu
 
 ## `cubase_pattern_plan`
 
-Plan a one-voice part (sequence, bass, arpeggio) as pattern events for Cubase's Melodic Pattern Sequencer: one pattern per chord, cut at the Arranger parts, with steps, resolution, velocities, gates, ties, and root and scale from the Chord Track. Notes: given (beats, 0 = bar 1) or a MIDI file. Chords, parts and scales: from an export of scaler_export_to_cubase, or chords = [{bar, bars, chord}], parts = [{name, from_bar, to_bar}], scales = [{from_bar, to_bar, root, scale}]. octave moves the whole part. Cubase is not touched: PLAN_ONLY.
+Plan a one-voice part (sequence, bass, arpeggio) as pattern events for Cubase's Melodic Pattern Sequencer: one pattern per chord, cut at the Arranger parts, with steps, resolution, velocities, gates, ties, and root and scale from the Chord Track. Notes: given (beats, 0 = bar 1) or a MIDI file. Chords, parts and scales: from an earlier export of Scaler (export_id), or chords = [{bar, bars, chord}], parts = [{name, from_bar, to_bar}], scales = [{from_bar, to_bar, root, scale}]. octave moves the whole part. Cubase is not touched: PLAN_ONLY.
 
 ```json
 {

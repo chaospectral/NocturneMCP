@@ -22,8 +22,9 @@ def test_no_reaper_in_code_and_scripts():
     assert not bad
 
 
-def test_tool_texts_name_no_missing_operation(tmp_path):
-    srv, _ = server.build(Config(home=str(tmp_path)))
+@pytest.mark.parametrize("scaler", [False, True])
+def test_tool_texts_name_no_missing_operation(tmp_path, scaler):
+    srv, _ = server.build(Config(home=str(tmp_path), scaler_enabled=scaler))
     text = server.INSTRUCTIONS + Path(server.__file__).read_text(encoding="utf-8") + " ".join(s.summary for s in registry.REGISTRY.values())
     known = set(registry.REGISTRY) | {"nocturne_search_capabilities", "nocturne_describe", "nocturne_call"}
     heads = {n.split("_")[0] for n in registry.REGISTRY} - {"automation", "bassline", "midi", "memory", "nocturne", "melody", "rhythm", "audio", "sequence", "scaler", "guitar", "project"}
@@ -40,5 +41,37 @@ def test_reaper_operations_are_gone(tmp_path, old):
 
 def test_scaler_is_not_loaded_blindly(tmp_path):
     """The user opens Scaler in Cubase; no operation may promise to do it."""
-    server.build(Config(home=str(tmp_path)))
+    server.build(Config(home=str(tmp_path), scaler_enabled=True))
     assert not [n for n in registry.REGISTRY if n.startswith("scaler_") and "load_plugin" in n]
+
+
+def _seen(srv):
+    """What a client gets from the server: tools with their texts, and prompts."""
+    import asyncio
+    tools, prompts = asyncio.run(srv.list_tools()), asyncio.run(srv.list_prompts())
+    return {t.name: t.description or "" for t in tools}, {p.name for p in prompts}
+
+
+def test_scaler_is_off_by_default(tmp_path):
+    srv, svc = server.build(Config(home=str(tmp_path)))
+    tools, prompts = _seen(srv)
+    assert not [n for n in registry.REGISTRY if n.startswith("scaler_")] and "scaler" not in prompts and not [n for n in tools if n.startswith("scaler_")]
+    texts = server.instructions(svc.cfg.scaler_enabled) + " ".join(tools.values()) + " ".join(s.summary for s in registry.REGISTRY.values())
+    assert "scaler_" not in texts and not registry.search("scaler_compose")
+    for f in (registry.call, registry.get):
+        with pytest.raises(KeyError, match="scaler_enabled"):
+            f("scaler_connect")
+    with pytest.raises(KeyError, match="unknown operation"):
+        registry.call("no_such_thing")
+    assert "38 operations" in svc.project_get_capabilities()["switched_off"]["scaler"]
+    from nocturne.scaler import midi_io  # patterns, archives and the mix read MIDI with it
+    assert midi_io.named_tracks
+
+
+def test_scaler_can_be_switched_on(tmp_path):
+    f = tmp_path / "nocturne.json"
+    f.write_text('{"home": "%s", "scaler_enabled": true}' % tmp_path.as_posix())
+    srv, svc = server.build(Config.load(f))
+    tools, prompts = _seen(srv)
+    assert len([n for n in registry.REGISTRY if n.startswith("scaler_")]) == 38 and "scaler" in prompts and "scaler_compose" in tools and not registry.OFF
+    assert svc.project_get_capabilities()["switched_off"] == {}

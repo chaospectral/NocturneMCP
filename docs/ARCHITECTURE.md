@@ -11,7 +11,7 @@
 | Patterns, MPE melodies | `cubase_patterns.py`, `midi/mpe.py` |
 | Files for Cubase | `export/*`, `cubase_refine.py` |
 | Audio | `audio/analysis.py`, `timbre.py`, `stems.py`, `faults.py`, `compare.py`, `part_sound.py`, `mixing.py`, `reference.py` |
-| Scaler 3 | `scaler/*` (window through UI Automation, exact voices through MIDI, readback by Scaler's own export) |
+| Scaler 3 | `scaler/*` (window through UI Automation, exact voices through MIDI, readback by Scaler's own export); off unless `scaler_enabled`. `scaler/midi_io.py` is also used by patterns, archives, dialogue and the mix |
 | Verification, memory | `verify/engine.py`, `memory/store.py` |
 
 ## Three ways to Cubase

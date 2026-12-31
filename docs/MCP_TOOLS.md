@@ -1,6 +1,6 @@
 # MCP_TOOLS — Nocturne operations
 
-Total operations: **244**, direct tools: **75 + 3 discovery tools**.
+Total operations: **244**, direct tools: **75 + 3 discovery tools**. Off by default: **38 operations of Scaler** (`scaler_enabled` in `config/nocturne.json`).
 
 
 ## arrangement
@@ -103,10 +103,10 @@ Total operations: **244**, direct tools: **75 + 3 discovery tools**.
 | `cubase_live_open` | ✔ |  | Work on the project that is OPEN in Cubase, no manual export: reads its notes, controllers, tempo and markers. project_path is the .cpr file (tells the folder; the file itself is not touched). The first call makes a Nocturne project, later calls take over what was edited in Cubase. Then edit with midi_read_track / midi_write_track or generators and write back with cubase_live_apply. Muted tracks are not readable. |
 | `cubase_live_status` |  |  | Is Cubase reachable, and what is in the project open right now: tracks with mute/solo/record state, tempo, position. Reads only. |
 | `cubase_open_project` | ✔ |  | Open a Cubase project for refinement: reads a MIDI file or DAWproject exported from Cubase (.cpr cannot be read), makes a Nocturne project of it (tracks, tempo, sections from markers, detected scales and chords) and remembers the original. Sections can be given: [{name, bar, bars}]. Then edit with midi_read_track / midi_write_track or any generator, and return the result with cubase_export_changes. |
-| `cubase_pattern_bass` |  |  | Compose a bass under voices that are already there, and plan it as patterns for the Melodic Pattern Sequencer. Per chord one low tone that makes no second, seventh or tritone with drone, melody, counterpoints and sequence and no muddy third with other low notes. grooves = {part or bars: hold | half | pulse | drive}: a part by letter or name, bars as '13-16' (they win); what is left out stays silent. export_id = an export of scaler_export_to_cubase; under = plan_ids of other patterns (e.g. the sequence) to respect. 4/4, 4-bar thinking. PLAN_ONLY. |
+| `cubase_pattern_bass` |  |  | Compose a bass under voices that are already there, and plan it as patterns for the Melodic Pattern Sequencer. Per chord one low tone that makes no second, seventh or tritone with drone, melody, counterpoints and sequence and no muddy third with other low notes. grooves = {part or bars: hold | half | pulse | drive}: a part by letter or name, bars as '13-16' (they win); what is left out stays silent. export_id = an earlier export of Scaler; under = plan_ids of other patterns (e.g. the sequence) to respect. 4/4, 4-bar thinking. PLAN_ONLY. |
 | `cubase_pattern_check` |  |  | Prove that the patterns of a plan are placed in the project OPEN in Cubase: Cubase writes its own MIDI file, every pattern is compared note by note (pitch, start, length, velocity). Tells apart a missing pattern, a transposition by the root note and notes moved by a wrong scale. Reads only; the track must not be muted. project_path = the .cpr file. |
 | `cubase_pattern_enter` |  |  | Play the notes of one planned pattern into the Pattern Editor that is OPEN in Cubase, step by step over MIDI. Before it by hand: the empty pattern with the planned number of steps, resolution, root and scale is on screen, Step Input and 'Record Note On Velocity' are on, the cursor is on the first step to fill. Without confirm only what would be sent. The bridge cannot see the editor: look at it, then place the pattern and prove it with cubase_pattern_check. |
-| `cubase_pattern_plan` |  |  | Plan a one-voice part (sequence, bass, arpeggio) as pattern events for Cubase's Melodic Pattern Sequencer: one pattern per chord, cut at the Arranger parts, with steps, resolution, velocities, gates, ties, and root and scale from the Chord Track. Notes: given (beats, 0 = bar 1) or a MIDI file. Chords, parts and scales: from an export of scaler_export_to_cubase, or chords = [{bar, bars, chord}], parts = [{name, from_bar, to_bar}], scales = [{from_bar, to_bar, root, scale}]. octave moves the whole part. Cubase is not touched: PLAN_ONLY. |
+| `cubase_pattern_plan` |  |  | Plan a one-voice part (sequence, bass, arpeggio) as pattern events for Cubase's Melodic Pattern Sequencer: one pattern per chord, cut at the Arranger parts, with steps, resolution, velocities, gates, ties, and root and scale from the Chord Track. Notes: given (beats, 0 = bar 1) or a MIDI file. Chords, parts and scales: from an earlier export of Scaler (export_id), or chords = [{bar, bars, chord}], parts = [{name, from_bar, to_bar}], scales = [{from_bar, to_bar, root, scale}]. octave moves the whole part. Cubase is not touched: PLAN_ONLY. |
 | `cubase_pattern_sound` |  |  | Measure what the instrument makes of a planned part, on the exported audio of this ONE track (Cubase: Export Audio Mixdown, Multiple): in which octave it really sounds compared with the written notes, how much energy lies below 60 Hz and above 250 Hz (boomy or clear), how far long notes fade. Notes and meters show none of this. from_bar = the bar where the export begins; constant tempo. Reads files only. |
 | `cubase_plan_export` |  |  | Plan an export (what goes into the package for a mode). |
 | `cubase_play` |  | changes | Play in the open Cubase project, so that the user can listen: from from_bar, or a section of the Nocturne project by name. With loop=true the range up to to_bar repeats (the locators are set). Not while Cubase records. |
@@ -284,7 +284,7 @@ Total operations: **244**, direct tools: **75 + 3 discovery tools**.
 | `rhythm_generate_fill` |  |  | Fill-in for transitions. |
 | `rhythm_generate_timbre_aware` |  |  | Rhythm using the stored drum TimbreProfile and the discovered drum map of the loaded kit (never assumes GM). |
 
-## scaler
+## scaler (off by default)
 
 | Operation | Direct | Open Cubase | Summary |
 |---|---|---|---|

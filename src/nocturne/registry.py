@@ -43,6 +43,8 @@ class OpSpec:
 
 
 REGISTRY: dict[str, OpSpec] = {}
+OFF: dict[str, str] = {}  # operations that exist but are switched off in the configuration -> how to switch them on
+SWITCHES = {"scaler": "scaler_enabled"}  # category -> key in config/nocturne.json; without such a key in the service's configuration the category is on
 
 
 def op(category: str, summary: str, *, high_level: bool = False, mutates_cubase: bool = False, needs_cubase: bool = False,
@@ -56,10 +58,16 @@ def op(category: str, summary: str, *, high_level: bool = False, mutates_cubase:
 
 def collect(service) -> dict[str, OpSpec]:
     REGISTRY.clear()
+    OFF.clear()
+    cfg = getattr(service, "cfg", None)
     for attr in dir(service):
         fn = getattr(service, attr)
         spec = getattr(fn, "_nocturne_op", None)
         if spec is None:
+            continue
+        key = SWITCHES.get(spec.category)
+        if key and not getattr(cfg, key, True):
+            OFF.update({n: f"switched off: set \"{key}\": true in config/nocturne.json and restart the MCP client" for n in (spec.name, *spec.aliases)})
             continue
         bound = OpSpec(spec.name, spec.category, fn, spec.summary, spec.high_level, spec.mutates_cubase, spec.needs_cubase, spec.aliases)
         REGISTRY[spec.name] = bound
@@ -68,10 +76,16 @@ def collect(service) -> dict[str, OpSpec]:
     return REGISTRY
 
 
-def call(name: str, args: dict | None = None) -> Any:
+def get(name: str) -> OpSpec:
+    if name in OFF:
+        raise KeyError(f"operation '{name}' is {OFF[name]}")
     if name not in REGISTRY:
         raise KeyError(f"unknown operation '{name}'. Use nocturne_search_capabilities.")
-    spec = REGISTRY[name]
+    return REGISTRY[name]
+
+
+def call(name: str, args: dict | None = None) -> Any:
+    spec = get(name)
     from pydantic import validate_call
     return validate_call(spec.func)(**(args or {}))
 

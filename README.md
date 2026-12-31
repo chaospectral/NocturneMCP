@@ -1,6 +1,6 @@
 # Nocturne MCP
 
-A composition-first MCP server for **Cubase 16 Pro** on Windows 11: harmony, melody, counterpoint, arrangement, guitar parts, sequences and basses as patterns, work inside Scaler 3, measured sounds, mix checks.
+A composition-first MCP server for **Cubase 16 Pro** on Windows 11: harmony, melody, counterpoint, arrangement, guitar parts, sequences and basses as patterns, measured sounds, mix checks.
 The MCP client (Claude, Codex, ...) plans; Nocturne computes music locally and proves every change it makes in the open project.
 
 ```
@@ -9,7 +9,7 @@ MCP client --stdio--> Nocturne gateway (direct tools + nocturne_call for everyth
                         |  guitar engine (riffs, solos, key switches, Expression Map tables), guitar sound as audio
                         |  measured timbres, mix checks on exported stems, project memory (SQLite)
                         |--> NeoCP bridge (MIDI Remote + loopMIDI) --> the project open in Cubase: notes, patterns, plug-ins, faders
-                        |--> window of Scaler 3
+                        |--> window of Scaler 3 (off by default)
                         `--> files: MIDI, DAWproject, packages
 ```
 

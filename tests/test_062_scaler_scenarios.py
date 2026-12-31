@@ -15,7 +15,7 @@ from test_061_scaler_live import quick  # noqa: F401  (fixture)
 
 @pytest.fixture
 def mcp(tmp_path, quick):  # noqa: F811
-    srv, svc = build(Config(workspace=str(tmp_path)))
+    srv, svc = build(Config(workspace=str(tmp_path), scaler_enabled=True))
     f = FakeScaler()
     svc._sie_adapter = lambda: ScalerAdapter(f, FakePlayer(f), quick.sleep)
 

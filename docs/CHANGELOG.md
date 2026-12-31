@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## Nocturne 1.10.0 — 2026-12-31
+The operations of Scaler are off by default. Nocturne writes harmony itself, and in practice Scaler was only a place to put it.
+* New setting `scaler_enabled` (default `false`) in `config/nocturne.json`. Off: no `scaler_*` operation, no prompt `scaler`, no word about it in the instructions; a call says how to switch it on. `project_get_capabilities` names it under `switched_off`.
+* The code, its tests and documents stay. `scripts/install_scaler.ps1` switches it on. Exports made earlier still work in `cubase_pattern_plan` and `cubase_pattern_bass` (`export_id`).
+
 ## Nocturne 1.9.0 — 2026-12-30
 Mixing by one word. The process comes from the mix of a real piece (18 minutes, 39 channels).
 * `workflow_mix_project` is the whole pass now, for «микшируем», «сводим», «сведи», 'mix it': phase conflicts, frequency conflicts, resonances, analogue saturation, dynamics. One call measures an export and gives a treatment for every track in the order of its chain, with the process to follow in Cubase; without `folder` it gives the process only.

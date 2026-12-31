@@ -1,6 +1,6 @@
 # DEVELOPMENT_STATE
 
-Version 1.9.0, branch `nocturne`, 2026-12-30. Fork of RMIM 0.9.0.
+Version 1.10.0, branch `nocturne`, 2026-12-31. Fork of RMIM 0.9.0.
 
 Open, in this order, always on a copy of a Cubase project:
 0. The desk: proved in Cubase 16.0.5 on 2026-12-29 are play, stop, check_sounding, set_switches (mute), send_command and check_before_export. Open: a loop, solo and record state, `project_path` of check_sounding.

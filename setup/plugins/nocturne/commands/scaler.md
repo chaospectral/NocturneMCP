@@ -1,7 +1,9 @@
 ---
-description: Mode /scaler - compose, harmonise and modulate inside the open Scaler 3 (Cubase 16 or standalone), verified by readback
+description: Mode /scaler (off by default in Nocturne) - compose, harmonise and modulate inside the open Scaler 3 (Cubase 16 or standalone), verified by readback
 argument-hint: "[what to write, in Russian or English]"
 ---
+
+These operations are off by default since 1.10.0. If they answer "switched off", say so and name the way on (`"scaler_enabled": true` in `config/nocturne.json`, then restart the client); do not change it unasked.
 
 Work inside the Scaler 3 window that is already open, through the `scaler_*` operations of the Nocturne MCP server.
 `scaler_compose` is a direct tool; call every other one with `nocturne_call(name, args)` and look up its schema with `nocturne_describe`.

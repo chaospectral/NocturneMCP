@@ -1,5 +1,6 @@
 # Switches on the Scaler Intelligence Engine (SIE) in this Nocturne folder: checks, backup, missing settings only, self-test, diagnosis.
-# -DryRun shows every step and changes nothing. Never touched: Scaler, Cubase, plug-ins, MCP client settings, existing values in config.
+# Since 1.10.0 the operations are off by default; this script sets scaler_enabled = true in config\nocturne.json. Off again: set it to false there.
+# -DryRun shows every step and changes nothing. Never touched: Scaler, Cubase, plug-ins, MCP client settings, other existing values in config.
 param([switch]$DryRun, [switch]$SkipTests, [string]$ConfigPath)
 . (Join-Path $PSScriptRoot '_common.ps1')
 if (-not $ConfigPath) { $ConfigPath = Join-Path $NOCTURNE_ROOT 'config\nocturne.json' }
@@ -29,11 +30,12 @@ Step "Backup of the program: $archive" {
 if (-not $have -and (Test-Path $player)) {
   Step "Config: add the missing value cubase_bridge_python = $player (MIDI player)" { Merge-NocturneConfig $ConfigPath @{ cubase_bridge_python = $player } @() }
 } else { Write-Ok $(if ($have) { "MIDI player already set: $have" } else { 'no Python with python-rtmidi found: planning works, exact voices cannot be recorded' }) }
+Step 'Config: scaler_enabled = true' { Merge-NocturneConfig $ConfigPath @{ scaler_enabled = $true } @('scaler_enabled') }
 Step 'Folder workspace\scaler' { New-Item -ItemType Directory -Force (Join-Path $NOCTURNE_ROOT 'workspace\scaler') | Out-Null }
 
 try {
   Write-Step 'Operations'
-  & $NOCTURNE_PY -c "import tempfile; from nocturne.config import Config; from nocturne.gateway.server import build; from nocturne import registry; build(Config(workspace=tempfile.mkdtemp())); n=[k for k in registry.REGISTRY if k.startswith('scaler_')]; assert 'scaler_compose' in n and len(n) >= 36, n; print('  %d operations of Nocturne, %d of them scaler_*' % (len(registry.REGISTRY), len(n)))"
+  & $NOCTURNE_PY -c "import tempfile; from nocturne.config import Config; from nocturne.gateway.server import build; from nocturne import registry; build(Config(workspace=tempfile.mkdtemp(), scaler_enabled=True)); n=[k for k in registry.REGISTRY if k.startswith('scaler_')]; assert 'scaler_compose' in n and len(n) >= 36, n; print('  %d operations of Nocturne, %d of them scaler_*' % (len(registry.REGISTRY), len(n)))"
   Assert-ExitCode 'loading the server'
   if ($DryRun -or $SkipTests) { Write-Host '  tests: not run' -ForegroundColor DarkGray }
   else {

@@ -66,7 +66,7 @@ class PatternOps:
                 "next": "show the plan. Tracks, patterns, root and scale, gates, names and placing are mouse work in Cubase (Pattern_Steps.md); cubase_pattern_enter plays the notes, long ones too, into the open pattern; cubase_pattern_check proves the notes, cubase_pattern_sound the sound"}
 
     @op("cubase", "Plan a one-voice part (sequence, bass, arpeggio) as pattern events for Cubase's Melodic Pattern Sequencer: one pattern per chord, cut at the Arranger parts, with steps, resolution, velocities, gates, ties, and root and scale from the "
-        "Chord Track. Notes: given (beats, 0 = bar 1) or a MIDI file. Chords, parts and scales: from an export of scaler_export_to_cubase, or chords = [{bar, bars, chord}], parts = [{name, from_bar, to_bar}], scales = [{from_bar, to_bar, root, scale}]. "
+        "Chord Track. Notes: given (beats, 0 = bar 1) or a MIDI file. Chords, parts and scales: from an earlier export of Scaler (export_id), or chords = [{bar, bars, chord}], parts = [{name, from_bar, to_bar}], scales = [{from_bar, to_bar, root, scale}]. "
         "octave moves the whole part. Cubase is not touched: PLAN_ONLY.")
     def cubase_pattern_plan(self, track: str, notes: Optional[NoteList] = None, midi_path: Optional[str] = None, export_id: Optional[str] = None, chords: Optional[list[dict]] = None, parts: Optional[list[dict]] = None,
                             scales: Optional[list[dict]] = None, meter: int = 4, octave: int = 0) -> dict:
@@ -92,7 +92,7 @@ class PatternOps:
         return r
 
     @op("cubase", "Compose a bass under voices that are already there, and plan it as patterns for the Melodic Pattern Sequencer. Per chord one low tone that makes no second, seventh or tritone with drone, melody, counterpoints and sequence and no muddy "
-        "third with other low notes. grooves = {part or bars: hold | half | pulse | drive}: a part by letter or name, bars as '13-16' (they win); what is left out stays silent. export_id = an export of scaler_export_to_cubase; under = plan_ids of other patterns (e.g. the sequence) to respect. "
+        "third with other low notes. grooves = {part or bars: hold | half | pulse | drive}: a part by letter or name, bars as '13-16' (they win); what is left out stays silent. export_id = an earlier export of Scaler; under = plan_ids of other patterns (e.g. the sequence) to respect. "
         "4/4, 4-bar thinking. PLAN_ONLY.")
     def cubase_pattern_bass(self, export_id: str, grooves: dict[str, Groove], track: str = "Bass", under: Optional[list[str]] = None, low: int = 24, high: int = 38) -> dict:
         song = self._pat_song(export_id, None, None, None, 4)

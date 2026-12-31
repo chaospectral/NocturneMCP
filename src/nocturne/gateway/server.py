@@ -59,7 +59,13 @@ After every change of effects or balance export the same bars again and call mix
 Drums only when wanted: ezdrummer_midi (test) -> export -> ezdrummer_probe with the confirmed kit; no default metal workflow.
 Guitar: gie_capabilities -> gie_studio_maps or gie_test_articulations + export + gie_measure_articulations -> gie_generate (bpm of the project) -> gie_to_project (key switches OR Expression Map, never both on a track) ->
 cubase_live_apply. Sound: guitar_tone_plan (inserts), guitar_process_audio (a dry DI file), guitar_render (a sketch without a guitar library). Keep the user's own takes.
-Mode /scaler (only when the user asks to work INSIDE Scaler 3). scaler_compose is a direct tool; every other scaler_* operation goes through
+One-voice parts for Cubase (sequence, bass, arpeggio) belong into its Melodic Pattern Sequencer when the user works with patterns: cubase_pattern_plan (or cubase_pattern_bass, a bass that does not rub against the voices there), via
+nocturne_call -> show the plan -> make the patterns in the Pattern Editor by hand or screen control in the order of Pattern_Steps.md: number of steps, resolution, ROOT AND SCALE WHILE THE PATTERN IS EMPTY (a root chosen later
+transposes the notes), then the notes with cubase_pattern_enter (long ones included), gates, name, placing -> cubase_pattern_check. Report VERIFIED_IN_CUBASE only from that check.
+It proves notes, not sound: before praising a part, export the audio of its track and call cubase_pattern_sound (bass presets often play one or two octaves below the written notes, or only rumble)."""
+
+# added only when the operations are switched on (scaler_enabled)
+SCALER_INSTRUCTIONS = """Mode /scaler (only when the user asks to work INSIDE Scaler 3). scaler_compose is a direct tool; every other scaler_* operation goes through
 nocturne_call(name, args), schema via nocturne_describe. scaler_connect to the Scaler window that is already open. Order: PLAN (scaler_compose, scaler_plan_modulation,
 scaler_reharmonize, scaler_generate_counterpoint...) -> PREVIEW (show the variants, let the user choose) -> APPLY with confirm=true only after the
 user's yes -> READBACK -> VERIFY (done by the operation). Fill the structured task yourself from the user's words; explicit user values override
@@ -69,11 +75,11 @@ Verified notes say nothing about the sound: new tracks start with 'Felt Piano' a
 it), tell the user in plain words what is masked, and offer scaler_set_sounds with its suggestion.
 Scaler's voices on Cubase instruments: one MIDI channel per track (scaler_midi_channels). Let the Main Track itself feed the chord instrument, never a copy, so that every change of its chords is heard; it strikes chords
 anew per slot, so give that instrument a slow attack and a long release. Prove routes by arriving notes. Hand-over to Cubase as MIDI: scaler_export_to_cubase (ties the repeated chords, plans Chord Track, scales and Arranger
-Track), then scaler_check_in_cubase. Afterwards Monitor off on these tracks and the Chord Track muted, or notes sound twice; say that the parts no longer follow Scaler. Chord and Arranger Track have no interface: look.
-One-voice parts for Cubase (sequence, bass, arpeggio) belong into its Melodic Pattern Sequencer when the user works with patterns: cubase_pattern_plan (or cubase_pattern_bass, a bass that does not rub against the voices there), via
-nocturne_call -> show the plan -> make the patterns in the Pattern Editor by hand or screen control in the order of Pattern_Steps.md: number of steps, resolution, ROOT AND SCALE WHILE THE PATTERN IS EMPTY (a root chosen later
-transposes the notes), then the notes with cubase_pattern_enter (long ones included), gates, name, placing -> cubase_pattern_check. Report VERIFIED_IN_CUBASE only from that check.
-It proves notes, not sound: before praising a part, export the audio of its track and call cubase_pattern_sound (bass presets often play one or two octaves below the written notes, or only rumble)."""
+Track), then scaler_check_in_cubase. Afterwards Monitor off on these tracks and the Chord Track muted, or notes sound twice; say that the parts no longer follow Scaler. Chord and Arranger Track have no interface: look."""
+
+
+def instructions(scaler: bool = False) -> str:
+    return INSTRUCTIONS + ("\n" + SCALER_INSTRUCTIONS if scaler else "")
 
 log = logging.getLogger("nocturne")
 
@@ -97,7 +103,7 @@ def _wrap(fn):
 def build(cfg: Config | None = None) -> tuple[Any, NocturneServiceExt]:
     svc = NocturneServiceExt(cfg)
     reg = registry.collect(svc)
-    server = _Server(name="nocturne", instructions=INSTRUCTIONS)
+    server = _Server(name="nocturne", instructions=instructions(svc.cfg.scaler_enabled))
     protocol = getattr(server, "_mcp_server", None)
     if hasattr(protocol, "version"):
         protocol.version = __version__
@@ -112,7 +118,7 @@ def build(cfg: Config | None = None) -> tuple[Any, NocturneServiceExt]:
 
     def nocturne_describe(name: str) -> dict:
         """Full JSON schema and flags of one operation."""
-        return registry.REGISTRY[name].describe()
+        return registry.get(name).describe()
 
     def nocturne_call(name: str, args: Optional[dict] = None) -> Any:
         """Call any registered Nocturne operation by name with JSON arguments (validated against its schema)."""
@@ -181,13 +187,15 @@ def build(cfg: Config | None = None) -> tuple[Any, NocturneServiceExt]:
         return ("Mix the piece that is open in Cubase: phase conflicts, frequency conflicts, resonances, analogue saturation, dynamics, in this order. Tool: workflow_mix_project.\n" + "\n".join(PROCESS)
                 + (f"\nThe export is already here: {folder}" if folder else ""))
 
-    @server.prompt(name="scaler")
     def p_scaler(request: str = "") -> str:
         return ("Mode /scaler: work inside the Scaler 3 window that is already open. scaler_compose is a direct tool, the other scaler_* operations are called with nocturne_call. 1) scaler_connect(mode='SCALER_FIRST'); if it fails, say what the "
                 "user has to open and continue with plans only. 2) scaler_get_state and scaler_analyze when existing material matters. 3) Make a plan and show at "
                 "least three variants with their reasons. 4) Ask which one to write and where (Main Track, Sketch lanes, new User Tracks). 5) Apply with confirm=true "
                 "and report the status exactly as returned. Never replace existing chords unless the user agreed; every change can be undone with scaler_rollback."
                 + (f" The user's request: {request}" if request else ""))
+
+    if svc.cfg.scaler_enabled:
+        server.prompt(name="scaler")(p_scaler)
 
     @server.prompt(name="new_dark_piece")
     def p_new(style: str = "dark_ambient", mood: str = "ritual, cavernous") -> str:

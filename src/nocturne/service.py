@@ -122,7 +122,7 @@ class NocturneService:
     @op("project", "What this installation can really do right now (verified vs. not). check_cubase=true also asks the open Cubase.", high_level=True)
     def project_get_capabilities(self, check_cubase: bool = False) -> dict:
         from .cubase_live import DEFAULT_PYTHON
-        from .registry import REGISTRY
+        from .registry import OFF, REGISTRY
         cats: dict[str, int] = {}
         for s in REGISTRY.values():
             cats[s.category] = cats.get(s.category, 0) + 1
@@ -135,7 +135,7 @@ class NocturneService:
             except Exception as e:  # noqa: BLE001
                 bridge.update(connected=False, reason=str(e))
         f = Path(self.cfg.home) / "docs" / "verified_capabilities.json"
-        return {"version": __version__, "runtime": self.nocturne_version(), "operations_by_category": cats, "cubase_bridge": bridge,
+        return {"version": __version__, "runtime": self.nocturne_version(), "operations_by_category": cats, "switched_off": {"scaler": f"{len(OFF)} operations, scaler_enabled in config/nocturne.json"} if OFF else {}, "cubase_bridge": bridge,
                 "verified_on_this_machine": json.loads(f.read_text(encoding="utf-8")) if f.exists() else "see docs/CAPABILITY_MATRIX.md", "workspace": str(self.cfg.ws)}
 
     @op("project", "Analyse the current project: form/dramaturgy, harmony, counterpoint quality, repetition.", high_level=True)

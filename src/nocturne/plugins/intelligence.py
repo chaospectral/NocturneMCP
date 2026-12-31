@@ -59,7 +59,7 @@ ADAPTERS: dict[str, dict] = {
                      "limits": ["kit note maps differ per kit: never assume General MIDI"]},
     "EZdrummer 3": {"match": r"ezdrummer", "kind": "drum instrument", "control": ["ezdrummer_scan", "ezdrummer_midi", "ezdrummer_probe", "rhythm via measured palette"], "limits": ["Confirm version, kit and note names. No direct EZX browser access assumed."]},
     "Scaler 3": {"match": r"scaler", "kind": "harmony assistant (MIDI effect/instrument)",
-                 "control": ["the scaler_* operations work in its open window (UI Automation, read back and verified)", "MIDI in and out on Cubase tracks"],
+                 "control": ["the scaler_* operations work in its open window (UI Automation, read back and verified); off unless scaler_enabled is set in the configuration", "MIDI in and out on Cubase tracks"],
                  "limits": ["no documented API: what cannot be read back is reported as MANUAL_ACTION_REQUIRED"]},
 }
 

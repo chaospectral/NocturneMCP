@@ -365,7 +365,7 @@ OLD = ["scaler_import_harmony"]
 
 @pytest.fixture
 def mcp(tmp_path, quick):
-    srv, svc = build(Config(workspace=str(tmp_path)))
+    srv, svc = build(Config(workspace=str(tmp_path), scaler_enabled=True))
     f = FakeScaler()
     svc._sie_adapter = lambda: ScalerAdapter(f, FakePlayer(f), quick.sleep)
 
@@ -493,7 +493,8 @@ def test_matrix_in_a_daw_claims_nothing_unproved(tmp_path):
 
 def test_server_text_and_prompt():
     from nocturne.gateway import server
-    assert "/scaler" in server.INSTRUCTIONS and "scaler_connect" in server.INSTRUCTIONS
+    on, off = server.instructions(True), server.instructions()
+    assert "/scaler" in on and "scaler_connect" in on and on.startswith(off) and "scaler" not in off.lower()
 
 def test_rollback_to_an_earlier_session(mcp):
     mcp("connect")

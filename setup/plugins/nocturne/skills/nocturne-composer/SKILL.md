@@ -94,7 +94,7 @@ the project -> `gie_to_project` (key switches **or** Expression Map) -> `cubase_
 `guitar_process_audio` for a dry recording, `guitar_render` for a sketch without a library. Never replace the user's own takes.
 
 ## Inside Scaler 3 (mode /scaler)
-Only when the user asks to work in Scaler itself. `scaler_compose` is direct, the other `scaler_*` operations go through `nocturne_call`:
+Off by default since 1.10.0 (`scaler_enabled` in `config/nocturne.json`); harmony is written by Nocturne itself. Only when the user asks to work in Scaler itself. `scaler_compose` is direct, the other `scaler_*` operations go through `nocturne_call`:
 `scaler_connect` -> plan -> show three variants -> the user's yes -> the same operation with `confirm=true`. Report the returned status
 literally; only `VERIFIED_IN_SCALER` means it is there. Undo: `scaler_rollback`.
 
