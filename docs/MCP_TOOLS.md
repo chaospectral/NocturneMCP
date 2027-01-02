@@ -1,6 +1,6 @@
 # MCP_TOOLS — Nocturne operations
 
-Total operations: **244**, direct tools: **75 + 3 discovery tools**. Off by default: **38 operations of Scaler** (`scaler_enabled` in `config/nocturne.json`).
+Total operations: **249**, direct tools: **77 + 3 discovery tools**. Off by default: **38 operations of Scaler** (`scaler_enabled` in `config/nocturne.json`).
 
 
 ## arrangement
@@ -274,6 +274,11 @@ Total operations: **244**, direct tools: **75 + 3 discovery tools**. Off by defa
 | `reference_extract_style_profile` | ✔ |  | Build a ReferenceStyleProfile from one or more references (principles only, never notes). |
 | `reference_generate_composition_plan` |  |  | Turn a ReferenceStyleProfile into a composition plan (style blend, tempo, modes, section plan). |
 | `reference_import` |  |  | Import a local reference file (audio/MIDI) into the workspace (links/streams: only with permitted local copies). |
+| `sound_profile_add_piece` |  |  | Measure a finished piece and keep it in a sound profile. mix_path = the final WAV; stems_folder + roles = {role: [track names]} (pad, drone, bass, sequence, lead, drums, choir, brass...) add what every role does, its level against all roles together: so name every track that is heard, a group or its inner tracks but not both. facts = {tempo: number or [numbers], keys: [..], form, style_blend: {style: weight}, notes}. The same title again needs replace=true. Stores numbers only, no audio. 1-2 minutes with stems. |
+| `sound_profile_compare` | ✔ |  | Does a mix sound like the album? Compares a WAV with a sound profile: loudness, dynamics, tone in seven regions, width; what lies outside the range of the finished pieces and the smallest step back. stems_folder + roles as in sound_profile_add_piece also compare the level of the roles. Nothing is stored. |
+| `sound_profile_get` | ✔ |  | START A NEW PIECE OR ALBUM IN A KNOWN SOUND. What the finished pieces of a sound profile have in common: loudness, dynamics, tone, width, course, level and colour of every role, tempo, keys used so far, style blend for the composing operations, and the rules of the user (wanted, avoid, harmony, form, instruments, mix). Without subprofile over all albums of the profile. full=true adds every single piece. |
+| `sound_profile_guide` |  |  | Write down the rules of a sound profile in the words of the user: guide = {wanted | avoid | harmony | form | instruments | mix: [sentences]}, about = one line. Adds to what is there; replace=true exchanges the named lists. |
+| `sound_profile_list` |  |  | The stored sound profiles: profile (artist, series), sub-profiles (albums), the pieces in each. A profile keeps how the finished pieces of the user sound, for the next ones. |
 
 ## rhythm
 
@@ -378,6 +383,6 @@ Total operations: **244**, direct tools: **75 + 3 discovery tools**. Off by defa
 | `workflow_create_transition` | ✔ |  | Create a transition between two blocks: analyse -> options -> realise chosen option. |
 | `workflow_export_to_cubase` | ✔ |  | Package for a new Cubase project: export, verification, import assistant. |
 | `workflow_generate_timbre_aware_counterpoint` | ✔ |  | Timbre-aware counterpoint for a block using measured profiles. |
-| `workflow_mix_project` | ✔ |  | MIX THE PIECE. Call it when the user says «микшируем», «сводим», «сведи», «сведение», 'mix it' or 'mixdown'. The whole pass on an export of all tracks from Cubase, in five steps: phase conflicts, frequency conflicts, resonances, analogue saturation, dynamics. Returns the findings, a treatment for every track in the order of its chain, and `process`: the steps to follow in Cubase. Without folder only the process. before = the export from before the treatment: proves what changed and warns of lost level, flattened peaks, new clipping. inside = tracks that already sound inside an exported group. roles = {track: lead | counter | pad | drone | bass | rhythm...} gives fader moves too. Reads files only, 1-3 minutes per export of a long song. |
+| `workflow_mix_project` | ✔ |  | MIX THE PIECE. Call it when the user says «микшируем», «сводим», «сведи», «сведение», 'mix it' or 'mixdown'. The whole pass on an export of all tracks from Cubase, in five steps: phase conflicts, frequency conflicts, resonances, analogue saturation, dynamics. Returns the findings, a treatment for every track in the order of its chain, and `process`: the steps to follow in Cubase. Without folder only the process. before = the export from before the treatment: proves what changed and warns of lost level, flattened peaks, new clipping. inside = tracks that already sound inside an exported group. roles = {track: lead | counter | pad | drone | bass | rhythm...} gives fader moves too. sound_profile = 'profile/sub-profile' also compares the mix with the finished pieces of an album. Reads files only, 1-3 minutes per export of a long song. |
 | `workflow_record_and_harmonize` | ✔ |  | Quantize a melody, map it to a mode if wanted, analyse and harmonise it. track = a track of the current project, for example one the user played into Cubase and cubase_live_open read; or notes. |
 | `workflow_refine_composition` | ✔ |  | Refinement pass: validate, suggest improvements, regenerate weakest block with a new seed (user parts kept). |

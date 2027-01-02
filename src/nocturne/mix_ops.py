@@ -230,15 +230,17 @@ class MixOps:
 
     @op("workflow", "MIX THE PIECE. Call it when the user says «микшируем», «сводим», «сведи», «сведение», 'mix it' or 'mixdown'. The whole pass on an export of all tracks from Cubase, in five steps: phase conflicts, frequency conflicts, resonances, analogue saturation, dynamics. Returns the "
         "findings, a treatment for every track in the order of its chain, and `process`: the steps to follow in Cubase. Without folder only the process. before = the export from before the treatment: proves what changed and warns of lost level, flattened peaks, new clipping. "
-        "inside = tracks that already sound inside an exported group. roles = {track: lead | counter | pad | drone | bass | rhythm...} gives fader moves too. Reads files only, 1-3 minutes per export of a long song.", high_level=True)
+        "inside = tracks that already sound inside an exported group. roles = {track: lead | counter | pad | drone | bass | rhythm...} gives fader moves too. sound_profile = 'profile/sub-profile' also compares the mix with the finished pieces of an album. Reads files only, 1-3 minutes per export of a long song.", high_level=True)
     def workflow_mix_project(self, folder: Optional[str] = None, before: Optional[str] = None, from_bar: int = 1, sections: Optional[list[dict]] = None, bpm: Optional[float] = None, meter: int = 4, tempo: Optional[list[dict]] = None, inside: Optional[list[str]] = None,
-                             roles: Optional[dict[str, str]] = None, style: Optional[str] = None) -> dict:
+                             roles: Optional[dict[str, str]] = None, style: Optional[str] = None, sound_profile: Optional[str] = None) -> dict:
         from .audio import mixdown
         if folder is None:
             if before is not None:
                 raise ValueError("folder = the new export, before = the old one")
             return {"status": "PLAN_ONLY", "process": mixdown.PROCESS, "how_to_export": EXPORT}
         secs = self._sections(sections, from_bar, bpm, meter, tempo)[0]
+        if sound_profile:
+            self._shelf().read(*(x or None for x in sound_profile.partition("/")[::2]))  # a wrong name is told before the long work
         m = mixdown.measure(self._stem_dir(folder), secs)
         r = mixdown.session(m, inside or [])
         known = {**({t.name: t.role for t in self.project.tracks} if self.project else {}), **(roles or {})}
@@ -250,6 +252,11 @@ class MixOps:
         out = {"level": Level.AUDIO_VERIFIED.value, "sections": [s["name"] for s in m["sections"]], **r, "fader_moves": moves}
         if before is not None:
             out["proof"] = mixdown.proof(m, mixdown.measure(self._stem_dir(before), m["sections"]))
+        if sound_profile:
+            from .audio.sound_profile import mix_numbers, scan
+            from .audio.stems import find
+            main = find(self._stem_dir(folder))[1]
+            out["against_profile"] = self._against(sound_profile, mix_numbers(scan([main]))) if main else {"profile": sound_profile, "missing": "no Stereo Out in this export"}
         return {**out, "process": mixdown.PROCESS, "note": "measured on the files: places to treat, not taste. Fader moves are averages per role; a balance the user has made stays unless they ask"}
     @op("verification", "Which tracks are silent in an export from Cubase, and which tracks of the project are missing in it. folder = one export with 'Multiple'.", high_level=True)
     def verify_tracks_audible(self, folder: str) -> dict:

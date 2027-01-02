@@ -1,6 +1,6 @@
 # DEVELOPMENT_STATE
 
-Version 1.10.0, branch `nocturne`, 2026-12-31. Fork of RMIM 0.9.0.
+Version 1.11.0, branch `nocturne`, 2027-01-02. Fork of RMIM 0.9.0.
 
 Open, in this order, always on a copy of a Cubase project:
 0. The desk: proved in Cubase 16.0.5 on 2026-12-29 are play, stop, check_sounding, set_switches (mute), send_command and check_before_export. Open: a loop, solo and record state, `project_path` of check_sounding.
@@ -13,4 +13,5 @@ Open, in this order, always on a copy of a Cubase project:
 6. `melody_dialogue` and `sequence_fade_out` from the plan to the placed parts. The dialogue and the ending of the song were made with scripts of the same method, before these operations existed.
 7. A file of `cubase_archive_write` imported into Cubase (curves, patterns, notes), then `cubase_archive_compare`; `finale_accelerate` from the plan to the placed parts. The finale of the song was made with scripts of the same method.
    Likewise a stair of `tempo_in_steps`: the one in the song came from a script of the same method and was imported there.
+   Sound profiles (1.11.0): Quasar Wind / cd-1 was measured from three real pieces and their stems; composing and mixing a new piece from it: open.
 8. A project with meter changes, folders, more than 32 tracks; import of a DAWproject.

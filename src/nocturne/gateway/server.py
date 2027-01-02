@@ -41,6 +41,7 @@ Sound is judged on audio that the user exports from Cubase, never on names or pa
 squashed dynamics, clicks), mixing_check_overload, mixing_check_movement (does a pad really move), verify_tracks_audible. A composition for measured sounds: palette_status, then workflow_create_complete_composition; composition_generate alone is a sketch.
 The user wants music that does not repeat: composition_explore gives several unlike drafts with MIDI to listen to, composition_choose takes one. Leave seed out, leave out what the user did not ask for, and do not fall back on the same key, form or progression as last time.
 After listening keep the verdict: composition_rate, in the words of the user.
+A new piece or album in the sound of finished ones: sound_profile_list -> sound_profile_get(profile, subprofile) gives target and rules; mix against it with workflow_mix_project(sound_profile='profile/sub-profile'); a finished piece goes in with sound_profile_add_piece.
 Harmony must not repeat older pieces: harmony_learn takes in old songs once (MIDI, DAWproject, another memory.sqlite), harmony_check_repetition says which older piece has the same chain of chords. Check chords that you write
 yourself too, before they go into the project.
 Which sound for a part: preset_search over all plug-ins (preset_index first, once and after new presets). Measured hits come first; the others are only guesses by name. Offer a few with reasons, the user loads and hears them, then

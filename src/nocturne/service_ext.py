@@ -22,11 +22,12 @@ from .mix_ops import MixOps
 from .mpe_ops import MpeOps
 from .preset_ops import PresetOps
 from .production import Production
+from .profile_ops import ProfileOps
 from .scaler.ops import ScalerOps
 from .variety_ops import VarietyOps
 
 
-class NocturneServiceExt(ScalerOps, PatternOps, GuitarOps, CubaseOps, MpeOps, DialogueOps, ArchiveOps, MixOps, PresetOps, VarietyOps, DeskOps, Production, NocturneService):
+class NocturneServiceExt(ScalerOps, PatternOps, GuitarOps, CubaseOps, MpeOps, DialogueOps, ArchiveOps, MixOps, PresetOps, VarietyOps, DeskOps, ProfileOps, Production, NocturneService):
     # ================================================================== arrangement.*
     @op("arrangement", "Create a full arrangement (form A/B/C/D…, intensity curve, instrument entries/exits, transitions) — alias of composition_generate with an explicit section plan.",
         high_level=True)

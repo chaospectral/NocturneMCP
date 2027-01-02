@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## Nocturne 1.11.0 — 2027-01-02
+Sound profiles: how the finished pieces of an album sound, kept for the next ones. Profile = artist or series, sub-profile = one album.
+* `sound_profile_add_piece` measures a final mix (loudness, dynamics, tone in thirds, width, course) and, with `stems_folder` and `roles`, the level, share of time, width and colour of every role. Facts: tempo, keys, form, style blend. Numbers only, no audio.
+* `sound_profile_get` gives the range and the middle of all pieces, tempo, keys used so far, style blend, and the rules of the user; `sound_profile_guide` keeps these rules in six lists (wanted, avoid, harmony, form, instruments, mix); `sound_profile_list` shows what is there.
+* `sound_profile_compare` and the new argument `sound_profile` of `workflow_mix_project` say what of a new mix lies outside the range of the album, and the smallest step back. Inside the range nothing is proposed.
+* Files: `config/sound_profiles/<profile>/<sub-profile>.json`. The first one is Quasar Wind / cd-1 with three pieces.
+
 ## Nocturne 1.10.0 — 2026-12-31
 The operations of Scaler are off by default. Nocturne writes harmony itself, and in practice Scaler was only a place to put it.
 * New setting `scaler_enabled` (default `false`) in `config/nocturne.json`. Off: no `scaler_*` operation, no prompt `scaler`, no word about it in the instructions; a call says how to switch it on. `project_get_capabilities` names it under `switched_off`.

@@ -12396,6 +12396,260 @@ Compare measured sounds with the wanted kind of timbre and rank them. results = 
 }
 ```
 
+## `sound_profile_add_piece`
+
+Measure a finished piece and keep it in a sound profile. mix_path = the final WAV; stems_folder + roles = {role: [track names]} (pad, drone, bass, sequence, lead, drums, choir, brass...) add what every role does, its level against all roles together: so name every track that is heard, a group or its inner tracks but not both. facts = {tempo: number or [numbers], keys: [..], form, style_blend: {style: weight}, notes}. The same title again needs replace=true. Stores numbers only, no audio. 1-2 minutes with stems.
+
+```json
+{
+ "properties": {
+  "profile": {
+   "title": "Profile",
+   "type": "string"
+  },
+  "subprofile": {
+   "title": "Subprofile",
+   "type": "string"
+  },
+  "title": {
+   "title": "Title",
+   "type": "string"
+  },
+  "mix_path": {
+   "title": "Mix Path",
+   "type": "string"
+  },
+  "stems_folder": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Stems Folder"
+  },
+  "roles": {
+   "anyOf": [
+    {
+     "additionalProperties": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Roles"
+  },
+  "facts": {
+   "anyOf": [
+    {
+     "additionalProperties": true,
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Facts"
+  },
+  "replace": {
+   "default": false,
+   "title": "Replace",
+   "type": "boolean"
+  }
+ },
+ "required": [
+  "profile",
+  "subprofile",
+  "title",
+  "mix_path"
+ ],
+ "type": "object"
+}
+```
+
+## `sound_profile_compare`
+
+Does a mix sound like the album? Compares a WAV with a sound profile: loudness, dynamics, tone in seven regions, width; what lies outside the range of the finished pieces and the smallest step back. stems_folder + roles as in sound_profile_add_piece also compare the level of the roles. Nothing is stored.
+
+```json
+{
+ "properties": {
+  "profile": {
+   "title": "Profile",
+   "type": "string"
+  },
+  "mix_path": {
+   "title": "Mix Path",
+   "type": "string"
+  },
+  "subprofile": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Subprofile"
+  },
+  "stems_folder": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Stems Folder"
+  },
+  "roles": {
+   "anyOf": [
+    {
+     "additionalProperties": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Roles"
+  }
+ },
+ "required": [
+  "profile",
+  "mix_path"
+ ],
+ "type": "object"
+}
+```
+
+## `sound_profile_get`
+
+START A NEW PIECE OR ALBUM IN A KNOWN SOUND. What the finished pieces of a sound profile have in common: loudness, dynamics, tone, width, course, level and colour of every role, tempo, keys used so far, style blend for the composing operations, and the rules of the user (wanted, avoid, harmony, form, instruments, mix). Without subprofile over all albums of the profile. full=true adds every single piece.
+
+```json
+{
+ "properties": {
+  "profile": {
+   "title": "Profile",
+   "type": "string"
+  },
+  "subprofile": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Subprofile"
+  },
+  "full": {
+   "default": false,
+   "title": "Full",
+   "type": "boolean"
+  }
+ },
+ "required": [
+  "profile"
+ ],
+ "type": "object"
+}
+```
+
+## `sound_profile_guide`
+
+Write down the rules of a sound profile in the words of the user: guide = {wanted | avoid | harmony | form | instruments | mix: [sentences]}, about = one line. Adds to what is there; replace=true exchanges the named lists.
+
+```json
+{
+ "properties": {
+  "profile": {
+   "title": "Profile",
+   "type": "string"
+  },
+  "subprofile": {
+   "title": "Subprofile",
+   "type": "string"
+  },
+  "guide": {
+   "anyOf": [
+    {
+     "additionalProperties": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Guide"
+  },
+  "about": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "About"
+  },
+  "replace": {
+   "default": false,
+   "title": "Replace",
+   "type": "boolean"
+  }
+ },
+ "required": [
+  "profile",
+  "subprofile"
+ ],
+ "type": "object"
+}
+```
+
+## `sound_profile_list`
+
+The stored sound profiles: profile (artist, series), sub-profiles (albums), the pieces in each. A profile keeps how the finished pieces of the user sound, for the next ones.
+
+```json
+{
+ "properties": {},
+ "type": "object"
+}
+```
+
 ## `sound_test_measure`
 
 Measure the exported audio of a sound_test_midi test: attack, release, brightness, register, response to velocity, rules for composing. choose=true makes it the sound of the role in the current project (palette); choose=false keeps it as a candidate for sound_design_evaluate. cubase_track (and slot): also remember the plug-in settings, so that palette_status can notice changes. plugin and preset (their exact names), or the id from preset_search: keep the measurement in the preset catalogue for all projects.
@@ -13232,7 +13486,7 @@ Timbre-aware counterpoint for a block using measured profiles.
 
 ## `workflow_mix_project`
 
-MIX THE PIECE. Call it when the user says «микшируем», «сводим», «сведи», «сведение», 'mix it' or 'mixdown'. The whole pass on an export of all tracks from Cubase, in five steps: phase conflicts, frequency conflicts, resonances, analogue saturation, dynamics. Returns the findings, a treatment for every track in the order of its chain, and `process`: the steps to follow in Cubase. Without folder only the process. before = the export from before the treatment: proves what changed and warns of lost level, flattened peaks, new clipping. inside = tracks that already sound inside an exported group. roles = {track: lead | counter | pad | drone | bass | rhythm...} gives fader moves too. Reads files only, 1-3 minutes per export of a long song.
+MIX THE PIECE. Call it when the user says «микшируем», «сводим», «сведи», «сведение», 'mix it' or 'mixdown'. The whole pass on an export of all tracks from Cubase, in five steps: phase conflicts, frequency conflicts, resonances, analogue saturation, dynamics. Returns the findings, a treatment for every track in the order of its chain, and `process`: the steps to follow in Cubase. Without folder only the process. before = the export from before the treatment: proves what changed and warns of lost level, flattened peaks, new clipping. inside = tracks that already sound inside an exported group. roles = {track: lead | counter | pad | drone | bass | rhythm...} gives fader moves too. sound_profile = 'profile/sub-profile' also compares the mix with the finished pieces of an album. Reads files only, 1-3 minutes per export of a long song.
 
 ```json
 {
@@ -13356,6 +13610,18 @@ MIX THE PIECE. Call it when the user says «микшируем», «сводим
    ],
    "default": null,
    "title": "Style"
+  },
+  "sound_profile": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Sound Profile"
   }
  },
  "type": "object"
